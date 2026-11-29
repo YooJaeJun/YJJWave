@@ -619,7 +619,7 @@ struct FYJJUILayout
 	UPROPERTY() float SeasoningGap = 0.f;   // 넣은 양념 그림 사이
 	UPROPERTY() float CardPickGap = 0.f;   // 카드 사이
 	UPROPERTY() float CardTitleY = 0.f;   // 카드 고르기 제목 y
-	// ---- 국자 뜨기 (국자 하나가 솥에서 재료를 하나씩 떠 카드에 던진다, 슬롯처럼 멈춤) ----
+	// ---- 국자 뜨기 (국자 하나가 솥에서 재료를 하나씩 떠 카드에 던진다, 슬롯처럼 멈춤. 셋 다 2초 안) ----
 	UPROPERTY() float ScoopDipTime = 0.f;   // 국자가 솥에 들어가는 시간 (초)
 	UPROPERTY() float ScoopRiseTime = 0.f;   // 국자가 솥에서 올라오는 시간
 	UPROPERTY() float ScoopSpinTime = 0.f;   // 첫 재료가 휙휙 바뀌는 시간 (솥에 들어갈 때부터)
