@@ -40,6 +40,17 @@ ACTIONS = {
 if os.path.exists(os.path.join(HERE, 'dazed.png')):
     SHEETS['dazed.png'] = (1, 1, 0)
     ACTIONS['dazed'] = ('dazed.png', [0, 0])
+# 유닛별 바꿔 쓰기 (_src/<이름>/layout.json): {"attack.png": {"count": 8, "attack": [0, 1, 2, 5, 6, 7]}}
+#   Gemini 가 칸 수를 다르게 그렸거나 이상한 칸을 빼고 쓸 때. count = 시트의 캐릭터 수, 동작 이름 = 쓸 칸 번호
+LAYOUT = os.path.join(HERE, 'layout.json')
+if os.path.exists(LAYOUT):
+    import json
+    for sheet, spec in json.load(open(LAYOUT, encoding='utf-8')).items():
+        c, r, ref = SHEETS[sheet]
+        SHEETS[sheet] = (spec.get('count', c), spec.get('rows', r), ref)
+        for action, idx in spec.items():
+            if action in ACTIONS:
+                ACTIONS[action] = (sheet, idx)
 DAZED_TILT = (4, -4)   # 어질: 같은 그림을 발 축으로 좌우 기우뚱
 MERGED_RATIO = 1.6    # 가장 큰 덩어리가 n번째보다 이 배 넘게 크면 두 캐릭터가 붙은 것
 
