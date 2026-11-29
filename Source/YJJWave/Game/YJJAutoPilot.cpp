@@ -137,14 +137,16 @@ void FYJJAutoPilot::Tick(float RealDeltaSeconds)
 	if (HUD)
 	{
 		HUD->SetTreeOpen(false);
-		if (ZoomShotStep < 2 && Battle.Level >= ZoomShotWave && !Battle.IsChoosing())
+		if (ZoomShotStep < ZoomShotSteps && Battle.Level >= ZoomShotWave && !Battle.IsChoosing())
 		{
 			// 줌 확인: 가장 멀리(전장 가운데) → 가장 가까이(영웅) 한 장씩, 저장될 때까지 그 줌을 잡고 있는다
+			// 0: 전장 전체, 1: 영웅 가까이, 2: 성문 가까이 (성벽·건설 터 확인)
 			const bool bOut = ZoomShotStep == 0;
-			HUD->FocusWorld(bOut ? FVector2f(Battle.FieldWidth * 0.5f, Battle.FieldHeight * 0.5f) : Battle.HeroPos(), bOut ? ZoomOutShot : ZoomInShot);
+			const bool bWall = ZoomShotStep == 2;
+			HUD->FocusWorld(bOut ? FVector2f(Battle.FieldWidth * 0.5f, Battle.FieldHeight * 0.5f) : bWall ? FVector2f(Battle.CampEdgeX, Battle.FieldHeight * 0.5f) : Battle.HeroPos(), bOut ? ZoomOutShot : ZoomInShot);
 			if (ZoomShotHold <= 0.f)
 			{
-				Mode->TakeShot(FString::Printf(TEXT("%s%s%d"), ShotPrefix, bOut ? TEXT("ZoomOut") : TEXT("ZoomIn"), Battle.Stage + 1));
+				Mode->TakeShot(FString::Printf(TEXT("%s%s%d"), ShotPrefix, bOut ? TEXT("ZoomOut") : bWall ? TEXT("Wall") : TEXT("ZoomIn"), Battle.Stage + 1));
 				ZoomShotHold = ZoomShotHoldTime;
 			}
 			ZoomShotHold -= RealDeltaSeconds;

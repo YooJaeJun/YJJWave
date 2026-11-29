@@ -174,13 +174,26 @@ void AYJJWaveHUD::DrawWorldMap()
 		const bool bOpen = Mode->IsStageOpen(Stage);
 		const bool bCleared = Mode->StageStars(Stage) > 0;
 		// P = 깃대가 꽂힌 흙더미 자리. 깃발 그림은 그 위로 선다
-		const FVector2f FlagCenter = P - FVector2f(0.f, L.StageFlagSize * L.StageFlagLift);
+		// 깃대 밑동이 P (땅)에 꽂힌다. 떠 있지 않게 발밑에 그림자, 새 곳은 깃발만 바람에 살랑 (통통 뛰지 않는다)
+		const FVector2f FlagCenter = P - FVector2f(0.f, L.StageFlagSize * Half);
 		const bool bHover = bOpen && FVector2f::Distance(Mouse, FlagCenter) <= L.StageFlagSize * Half;
 		const float Size = L.StageFlagSize * (bHover ? L.StageNodeHover : 1.f);
 		const bool bNew = bOpen && !bCleared;
-		const float Bob = bNew ? FMath::Abs(FMath::Sin(AnimClock * L.StageFlagBobSpeed)) * L.StageFlagBob : 0.f;
 		const int32 Flag = FMath::RoundToInt(!bOpen ? L.UiFlagLocked : bCleared ? L.UiFlagCleared : L.UiFlagNew);
-		DrawIcon(Flag, P.X - Size * Half, P.Y - Size * (Half + L.StageFlagLift) - Bob, Size, bNew ? FMath::Lerp(FLinearColor::White, YJJUI::Highlight, Pulse * L.StageFlagGlow) : FLinearColor::White);
+		if (FxAtlas.Texture)
+		{
+			const FYJJQuadBatch Shadow = BeginBatch(Canvas->Canvas, FxAtlas.Texture, 1);
+			const float SW = Size * L.StageFlagShadowW;
+			AddQuad(Shadow, ViewOffset + (P - FVector2f(SW * Half, SW * L.BuildingShadowHeight * Half)) * ViewScale, FVector2f(SW, SW * L.BuildingShadowHeight) * ViewScale, FxAtlas.UV(FMath::RoundToInt(L.FxShadow)), FxAtlas.CellUV, FLinearColor(1.f, 1.f, 1.f, L.BuildingShadowAlpha), false);
+		}
+		const float Sway = bNew ? FMath::Sin(AnimClock * L.StageFlagBobSpeed) * L.StageFlagSway : 0.f;
+		if (UiAtlas.Texture)
+		{
+			// 밑동을 축으로 살짝 기울인다 (밑동은 땅에 그대로)
+			const FYJJQuadBatch FlagBatch = BeginBatch(Canvas->Canvas, UiAtlas.Texture, 1);
+			const FVector2f Pivot = P + FVector2f(0.f, -Size * (L.StageFlagFoot - Half)).GetRotated(FMath::RadiansToDegrees(Sway));
+			AddQuadRotated(FlagBatch, ViewOffset + Pivot * ViewScale, FVector2f(Size * ViewScale), Sway, UiAtlas.UV(Flag), UiAtlas.CellUV, bNew ? FMath::Lerp(FLinearColor::White, YJJUI::Highlight, Pulse * L.StageFlagGlow) : FLinearColor::White, false);
+		}
 		// 이름 + 별 (어두운 띠 위)
 		const FString Name = YJJLoc::Get(Stages[Stage].NameKey);
 		float NameW = 0.f;

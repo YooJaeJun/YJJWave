@@ -28,6 +28,7 @@ void FYJJHorde::Reset(const FVector2f& FieldSize, int32 InCapacity)
 	Config.RetargetTicks = FMath::Max(1, T.RetargetTicks);
 	Config.MaxNeighbors = T.MaxNeighbors;
 	Config.SeparationStiffness = T.SeparationStiffness;
+	Config.SeparationScale = T.SeparationScale;
 	Config.MaxPushPerTick = T.MaxPushPerTick;
 	Config.CrowdSlide = T.CrowdSlide;
 	Config.Acceleration = T.UnitAcceleration;
@@ -431,7 +432,7 @@ FVector2f FYJJHorde::Separation(int32 Slot) const
 		}
 		const FYJJUnitDef& OtherDef = YJJData::Unit(Type[Other]);
 		const FVector2f Delta = P - Pos[Other];
-		const float MinDist = Def.Radius + OtherDef.Radius;
+		const float MinDist = (Def.Radius + OtherDef.Radius) * Config.SeparationScale;
 		const float DistSq = Delta.SizeSquared();
 		if (DistSq >= MinDist * MinDist)
 		{
@@ -444,7 +445,7 @@ FVector2f FYJJHorde::Separation(int32 Slot) const
 		Push += Dir * ((MinDist - Dist) * Share);
 	};
 
-	const int32 Rings = FMath::CeilToInt((Def.Radius + MaxNormalRadius) / Config.CellSize);
+	const int32 Rings = FMath::CeilToInt((Def.Radius + MaxNormalRadius) * Config.SeparationScale / Config.CellSize);
 	for (const FYJJGrid& Grid : Grids)
 	{
 		const FIntPoint C = Grid.CellOf(P);

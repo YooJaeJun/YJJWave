@@ -116,6 +116,7 @@ private:
 	static constexpr int32 ZoomShotWave = 2;
 	static constexpr float ZoomOutShot = 0.01f;
 	static constexpr float ZoomInShot = 100.f;
+	static constexpr int32 ZoomShotSteps = 3;   // 전장 전체 · 영웅 · 성문
 	static constexpr float ZoomShotHoldTime = 0.6f;
 	/** 큰 스킬: 쾅 고리가 이만큼 퍼졌을 때, 보스 예고 원이 이만큼 찼을 때, 싹쓸이 글자가 이만큼 떴을 때 */
 	static constexpr float SkillBlastShotAt = 0.25f;

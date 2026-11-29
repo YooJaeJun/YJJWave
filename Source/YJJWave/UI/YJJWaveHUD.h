@@ -585,6 +585,8 @@ private:
 	static constexpr int32 EffectQuadsGuess = 12;
 	/** 길목 하나를 채우는 바위 줄 수 어림 (배치 예약용) */
 	static constexpr int32 BlockerRowsGuess = 16;
+	/** 길목 바위 자리 (x, y, 크기, 종류 + 뒤집기). 프레임마다 다시 채운다 */
+	TArray<FVector4f> RockSpots;
 	/** 불꽃 각도를 자리로 정하는 씨앗 */
 	static constexpr float SparkAngleSeed = 0.0137f;
 	// 냄비 거품·김·뚜껑 모양 (자리를 번호로 흩는 씨앗과 퍼지는 비율)

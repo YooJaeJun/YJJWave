@@ -63,35 +63,57 @@ void AYJJWaveHUD::DrawFrontLines()
 
 void AYJJWaveHUD::DrawBlockers()
 {
-	// 길목 지형: 타원을 위에서 아래로 바위 무더기 줄로 채운다 (아래 줄이 위 줄을 덮는다)
+	// 길목 지형: 타원 안에 바위·덤불 조각(Props.png 칸들)을 자리·크기·종류·뒤집기를 무작위로 흩뿌린다 (길목마다 씨앗 고정).
+	// 위에서 아래 순서로 그려 아래 바위가 위 바위를 덮는다
 	const FYJJBattle* Current = Battle();
 	if (!PropTexture || Current->StageDef().Blockers.Num() == 0)
 	{
 		return;
 	}
 	const FYJJUILayout& L = UI();
-	const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, PropTexture, Current->StageDef().Blockers.Num() * BlockerRowsGuess);
-	for (const FVector4f& Share : Current->StageDef().Blockers)
+	const int32 Cols = FMath::Max(L.RockCols, 1);
+	const int32 Rows = FMath::Max(L.RockRows, 1);
+	const int32 Pieces = FMath::Clamp(L.RockPieces, 1, Cols * Rows);
+	const FVector2f CellUV(1.f / Cols, 1.f / Rows);
+	RockSpots.Reset();
+	for (int32 Index = 0; Index < Current->StageDef().Blockers.Num(); ++Index)
 	{
+		const FVector4f& Share = Current->StageDef().Blockers[Index];
+		FRandomStream Rand(L.RockSeed + Index * L.RockSeedStep);
 		const FVector2f Center(Share.X * Current->FieldWidth, Share.Y * Current->FieldHeight);
 		const FVector2f Radius(Share.Z * Current->FieldWidth, Share.W * Current->FieldHeight);
-		const float RowH = Radius.X * 2.f * L.RockWidthPad / FMath::Max(L.RockAspect, 1.f);
-		// 전장 위·아래 끝에 닿은 길목은 둘레 배경 끝까지 이어 쌓는다 (멀리 볼 때 바위가 중간에 끊기지 않게)
+		const float Piece = Radius.X * 2.f * L.RockPieceSize;
+		const float Step = Piece / FMath::Max(L.RockAspect, 1.f) * L.RockRowOverlap;
+		// 전장 위·아래 끝에 닿은 길목은 둘레 배경 끝까지 이어 쌓는다
 		const float Top = Center.Y - Radius.Y <= 0.f ? -L.ViewMarginY : Center.Y - Radius.Y;
 		const float Bottom = Center.Y + Radius.Y >= Current->FieldHeight ? Current->FieldHeight + L.ViewMarginY : Center.Y + Radius.Y;
-		const int32 Rows = FMath::Max(1, FMath::CeilToInt((Bottom - Top) / FMath::Max(RowH * L.RockRowOverlap, 1.f)));
-		for (int32 Row = 0; Row < Rows; ++Row)
+		const int32 Lines = FMath::Max(1, FMath::CeilToInt((Bottom - Top) / FMath::Max(Step, 1.f)));
+		for (int32 Line = 0; Line < Lines; ++Line)
 		{
-			const float Y = Top + (Row + Half) * (Bottom - Top) / Rows;
-			// 전장 밖은 전장 끝에서의 너비 그대로
+			const float Y = Top + (Line + Half + Rand.FRandRange(-L.RockJitterY, L.RockJitterY)) * (Bottom - Top) / Lines;
 			const float InsideY = FMath::Clamp(Y, 0.f, Current->FieldHeight);
 			const float Across = FMath::Sqrt(FMath::Max(1.f - FMath::Square((InsideY - Center.Y) / FMath::Max(Radius.Y, 1.f)), 0.f));
-			const float W = FMath::Max(Radius.X * 2.f * L.RockWidthPad * Across, RowH);
-			const float Shift = (Row % 2 == 0 ? 1.f : -1.f) * Radius.X * L.RockJitter;
-			const FVector2f Feet = WorldToScreen(FVector2f(Center.X + Shift, Y + RowH * Half));
-			const FVector2f Size = FVector2f(W, W / FMath::Max(L.RockAspect, 1.f)) * Zoom;
-			AddQuad(Batch, Feet - FVector2f(Size.X * Half, Size.Y), Size, FVector2f::ZeroVector, FVector2f::UnitVector, FLinearColor::White, Row % 2 == 1);
+			const float W = FMath::Max(Radius.X * 2.f * L.RockWidthPad * Across, Piece * L.RockSizeMin);
+			const int32 Count = FMath::Max(1, FMath::RoundToInt(W / Piece));
+			for (int32 K = 0; K < Count; ++K)
+			{
+				const float X = Center.X - W * Half + (K + Half) * W / Count + Rand.FRandRange(-L.RockJitter, L.RockJitter) * Piece;
+				const float Size = FMath::Max(W / Count, Piece * L.RockSizeMin) * Rand.FRandRange(L.RockSizeMin, L.RockSizeMax);
+				const int32 Kind = Rand.RandHelper(Pieces);
+				const bool bFlip = Rand.FRand() < Half;
+				RockSpots.Add(FVector4f(X, Y, Size, Kind + (bFlip ? Pieces : 0)));
+			}
 		}
+	}
+	RockSpots.Sort([](const FVector4f& A, const FVector4f& B) { return A.Y < B.Y; });
+	const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, PropTexture, RockSpots.Num());
+	for (const FVector4f& Spot : RockSpots)
+	{
+		const int32 Code = FMath::RoundToInt(Spot.W);
+		const int32 Kind = Code % Pieces;
+		const FVector2f Feet = WorldToScreen(FVector2f(Spot.X, Spot.Y));
+		const FVector2f Size = FVector2f(Spot.Z, Spot.Z / FMath::Max(L.RockAspect, 1.f)) * Zoom;
+		AddQuad(Batch, Feet - FVector2f(Size.X * Half, Size.Y), Size, FVector2f((Kind % Cols) * CellUV.X, (Kind / Cols) * CellUV.Y), CellUV, FLinearColor::White, Code >= Pieces);
 	}
 }
 
@@ -111,15 +133,15 @@ void AYJJWaveHUD::DrawWall()
 	const float FirstY = GateY - FMath::CeilToFloat((GateY + L.ViewMarginY) / Seg) * Seg;
 	const int32 Count = FMath::CeilToInt((Current->FieldHeight + L.ViewMarginY * 2.f) / Seg) + 2;
 	const FLinearColor Tint = Current->WallFlash > 0.f ? FMath::Lerp(FLinearColor::White, YJJUI::HitTint, Current->WallFlash / FMath::Max(YJJData::Tune().WallFlashTime, KINDA_SMALL_NUMBER)) : FLinearColor::White;
-	// 성벽·성문 탑 그림자: 성벽 밑을 따라 길게
+	// 성벽 그림자: 성벽 밑동을 따라 끊김 없는 띠 (오른쪽 아래로 조금 비껴 땅에 드리운다). 성문 자리도 탑 그림자가 이어진다
 	if (FxAtlas.Texture)
 	{
 		const FYJJQuadBatch Shadows = BeginBatch(Canvas->Canvas, FxAtlas.Texture, Count + 2);
+		const FVector2f Size = FVector2f(L.WallDrawSize * L.WallShadowW, Seg * L.WallShadowH) * Zoom;
 		for (int32 Index = 0; Index < Count; ++Index)
 		{
-			const FVector2f Feet = WorldToScreen(FVector2f(Current->CampEdgeX, FirstY + Index * Seg));
-			const float SW = L.WallDrawSize * Zoom * L.BuildingShadowWidth;
-			AddQuad(Shadows, Feet - FVector2f(SW * Half, SW * L.BuildingShadowHeight * Half), FVector2f(SW, SW * L.BuildingShadowHeight), FxAtlas.UV(FMath::RoundToInt(L.FxShadow)), FxAtlas.CellUV, FLinearColor(1.f, 1.f, 1.f, L.BuildingShadowAlpha), false);
+			const FVector2f Feet = WorldToScreen(FVector2f(Current->CampEdgeX + L.WallDrawSize * L.WallShadowShift, FirstY + Index * Seg));
+			AddQuad(Shadows, Feet - Size * Half, Size, FxAtlas.UV(FMath::RoundToInt(L.FxShadow)), FxAtlas.CellUV, FLinearColor(1.f, 1.f, 1.f, L.WallShadowAlpha), false);
 		}
 	}
 	const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, BuildingAtlas.Texture, Count + 2);
@@ -327,12 +349,16 @@ void AYJJWaveHUD::DrawCamp()
 	{
 		return;
 	}
-	// 병영 그림자 (땅에 붙어 보이게)
+	// 병영 그림자 (땅에 붙어 보이게). 빈 건설 터는 땅에 깔린 흙이라 그림자가 없다
 	if (FxAtlas.Texture)
 	{
 		const FYJJQuadBatch Shadows = BeginBatch(Canvas->Canvas, FxAtlas.Texture, Current->Plots.Num());
 		for (const FYJJPlot& Plot : Current->Plots)
 		{
+			if (Plot.Building == INDEX_NONE)
+			{
+				continue;
+			}
 			const FVector2f Feet = WorldToScreen(Plot.Pos);
 			const float SW = UI().PlotDrawSize * Zoom * UI().BuildingShadowWidth;
 			const float SH = SW * UI().BuildingShadowHeight;
@@ -393,8 +419,9 @@ void AYJJWaveHUD::DrawUnits()
 			Visible.Add(Slot);
 		}
 	}
-	const int32 NumBuckets = FMath::Max(FMath::RoundToInt(UI().SortBuckets), 1);
-	const float BucketScale = NumBuckets / FMath::Max(WorldMax.Y - WorldMin.Y, KINDA_SMALL_NUMBER);
+	// 앞뒤 정렬: 세계 높이 SortStep 마다 한 줄 (밀치며 몇 픽셀 흔들려도 같은 줄이면 슬롯 순서로 고정 = 깜빡이지 않는다)
+	const float BucketScale = 1.f / FMath::Max(UI().SortStep, KINDA_SMALL_NUMBER);
+	const int32 NumBuckets = FMath::Clamp(FMath::CeilToInt((WorldMax.Y - WorldMin.Y) * BucketScale) + 1, 1, FMath::RoundToInt(UI().SortBuckets));
 	// SetNumZeroed는 이미 같은 크기면 지우지 않으므로 비우고 다시 채운다
 	BucketStart.Reset();
 	BucketStart.AddZeroed(NumBuckets + 1);

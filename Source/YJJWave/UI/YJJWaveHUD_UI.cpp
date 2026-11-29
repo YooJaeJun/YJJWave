@@ -1542,32 +1542,43 @@ void AYJJWaveHUD::PickSeasoning(int32 Choice)
 
 float AYJJWaveHUD::DrawSeasonings(float X, float Y, float W)
 {
-	// 좌측 패널: 이번 판 냄비에 넣은 양념 (그림을 가리키면 효과)
+	// 좌측 패널 맨 아래: 이번 판 냄비에 넣은 양념 한 줄 (제목 옆에 그림, 넘치면 +N). 화면 아래 끝을 넘지 않게 남은 높이에 맞춘다
 	const FYJJBattle* Current = Battle();
 	const FYJJUILayout& L = UI();
 	const float Pad = L.PanelPad;
-	const float Icon = L.SeasoningIcon;
-	const int32 PerRow = FMath::Max(FMath::FloorToInt((W - Pad * 2.f + L.SeasoningGap) / (Icon + L.SeasoningGap)), 1);
-	const int32 Rows = FMath::Max(FMath::DivideAndRoundUp(Current->CardsTaken.Num(), PerRow), 1);
-	const float H = Pad * 2.f + L.SmallText + Pad * Half + Rows * Icon + (Rows - 1) * L.SeasoningGap;
+	const float Room = VirtualHeight - Pad * Half - Y;
+	const float Icon = FMath::Clamp(Room - Pad, L.SeasoningIconMin, L.SeasoningIcon);
+	const float H = Icon + Pad;
 	DrawPanel(X, Y, W, H, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanelDark));
-	DrawLabel(YJJLoc::Get(TEXT("UI.Seasonings")), X + Pad, Y + Pad, L.SmallText, YJJUI::Muted);
-	const float IconsY = Y + Pad + L.SmallText + Pad * Half;
-	if (Current->CardsTaken.Num() == 0)
+	const FString Title = YJJLoc::Get(TEXT("UI.Seasonings"));
+	float TitleW = 0.f;
+	MakeFont(Title, L.SmallText, 1.f, 0.f, TitleW);
+	const float MidY = Y + H * Half;
+	DrawLabelLeftMiddle(Title, X + Pad, MidY, L.SmallText, YJJUI::Muted, 0.f);
+	const float IconsX = X + Pad + TitleW + Pad;
+	const float IconsW = X + W - Pad - IconsX;
+	const int32 Taken = Current->CardsTaken.Num();
+	if (Taken == 0)
 	{
-		DrawLabel(YJJLoc::Get(TEXT("UI.SeasoningsNone")), X + Pad, IconsY + (Icon - L.TinyText) * Half, L.TinyText, YJJUI::Muted, 0.f, W - Pad * 2.f);
+		DrawLabelLeftMiddle(YJJLoc::Get(TEXT("UI.SeasoningsNone")), IconsX, MidY, L.TinyText, YJJUI::Muted, 0.f);
 		return H;
 	}
-	for (int32 Index = 0; Index < Current->CardsTaken.Num(); ++Index)
+	const int32 Fit = FMath::Max(FMath::FloorToInt((IconsW + L.SeasoningGap) / (Icon + L.SeasoningGap)), 1);
+	const int32 Shown = Taken > Fit ? Fit - 1 : Taken;
+	for (int32 Index = 0; Index < Shown; ++Index)
 	{
 		const FYJJPerkDef& Def = YJJData::Cards()[Current->CardsTaken[Index]];
-		const float IX = X + Pad + (Index % PerRow) * (Icon + L.SeasoningGap);
-		const float IY = IconsY + (Index / PerRow) * (Icon + L.SeasoningGap);
+		const float IX = IconsX + Index * (Icon + L.SeasoningGap);
+		const float IY = MidY - Icon * Half;
 		if (Def.Icon != INDEX_NONE)
 		{
 			DrawIcon(Def.Icon, IX, IY, Icon);
 		}
 		AddButton(EButton::Seasoning, Index, IX, IY, Icon, Icon);
+	}
+	if (Shown < Taken)
+	{
+		DrawLabelCentered(FString::Printf(TEXT("+%d"), Taken - Shown), IconsX + Shown * (Icon + L.SeasoningGap) + Icon * Half, MidY, L.SmallText, YJJUI::Paper);
 	}
 	return H;
 }

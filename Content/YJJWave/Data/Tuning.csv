@@ -35,6 +35,7 @@ GridCellSize,32,이웃 찾기 격자 칸 크기 (작은 유닛 지름의 1.5~2�
 RetargetTicks,8,몇 틱마다 대상을 다시 찾나 (유닛마다 엇갈림)
 ReorderTicks,30,"몇 틱마다 유닛 슬롯을 격자 칸 순서로 다시 모으나 (캐시 적중, 0이면 끔)"
 MaxNeighbors,28,밀어내기 검사 최대 이웃 수
+SeparationScale,1.4,유닛끼리 떨어지는 거리 = 반지름 합 x 이 배 (빽빽함)
 SeparationStiffness,0.7,겹친 만큼 밀어내는 비율 (틱마다)
 MaxPushPerTick,5,한 틱에 밀려나는 최대 거리
 CrowdSlide,1,앞이 막히면 막힌 쪽으로 가려는 속도를 이 비율만큼 빼서 옆으로 비켜 간다 (0이면 그냥 파고듦)

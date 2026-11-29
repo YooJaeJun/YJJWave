@@ -187,6 +187,8 @@ struct FYJJHordeConfig
 	int32 RetargetTicks = 1;
 	int32 MaxNeighbors = 0;
 	float SeparationStiffness = 0.f;
+	/** 서로 떨어지는 거리 = 반지름 합 x 이 배 (근접 공격 거리는 그대로) */
+	float SeparationScale = 1.f;
 	float MaxPushPerTick = 0.f;
 	float CrowdSlide = 0.f;
 	float Acceleration = 0.f;

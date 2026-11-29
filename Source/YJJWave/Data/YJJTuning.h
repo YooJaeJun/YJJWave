@@ -53,6 +53,7 @@ struct FYJJTuning
 	UPROPERTY() int32 RetargetTicks = 0;   // 몇 틱마다 대상을 다시 찾나 (유닛마다 엇갈림)
 	UPROPERTY() int32 ReorderTicks = 0;   // 몇 틱마다 유닛 슬롯을 격자 칸 순서로 다시 모으나 (캐시 적중, 0이면 끔)
 	UPROPERTY() int32 MaxNeighbors = 0;   // 밀어내기 검사 최대 이웃 수
+	UPROPERTY() float SeparationScale = 0.f;   // 유닛끼리 떨어지는 거리 = 반지름 합 x 이 배 (빽빽함)
 	UPROPERTY() float SeparationStiffness = 0.f;   // 겹친 만큼 밀어내는 비율 (틱마다)
 	UPROPERTY() float MaxPushPerTick = 0.f;   // 한 틱에 밀려나는 최대 거리
 	UPROPERTY() float CrowdSlide = 0.f;   // 앞이 막히면 막힌 쪽으로 가려는 속도를 이 비율만큼 빼서 옆으로 비켜 간다 (0이면 그냥 파고듦)
@@ -283,7 +284,16 @@ struct FYJJUILayout
 	UPROPERTY() float RockAspect = 0.f;   // Props.png 바위 무더기 칸 가로/세로
 	UPROPERTY() float RockRowOverlap = 0.f;   // 바위 줄 사이 (그림 높이 비율, 작을수록 촘촘)
 	UPROPERTY() float RockWidthPad = 0.f;   // 바위 그림을 타원 너비보다 이만큼 넓게
-	UPROPERTY() float RockJitter = 0.f;   // 바위 줄마다 옆으로 어긋나는 비율
+	UPROPERTY() float RockJitter = 0.f;   // 바위가 옆으로 어긋나는 정도 (조각 너비 비율)
+	UPROPERTY() float RockJitterY = 0.f;   // 바위 줄 높이가 흔들리는 정도 (줄 간격 비율)
+	UPROPERTY() int32 RockCols = 0;   // Props.png 바위 조각 칸 가로 수
+	UPROPERTY() int32 RockRows = 0;   // Props.png 바위 조각 칸 세로 수
+	UPROPERTY() int32 RockPieces = 0;   // 바위 조각 종류 수 (칸 순서대로)
+	UPROPERTY() float RockPieceSize = 0.f;   // 바위 조각 기준 크기 (길목 타원 너비 비율)
+	UPROPERTY() float RockSizeMin = 0.f;   // 바위 조각 크기 흔들기 아래
+	UPROPERTY() float RockSizeMax = 0.f;   // 바위 조각 크기 흔들기 위
+	UPROPERTY() int32 RockSeed = 0;   // 길목 바위 무작위 씨앗
+	UPROPERTY() int32 RockSeedStep = 0;   // 길목마다 씨앗 차이
 	UPROPERTY() float BigLogicalCols = 0.f;   // BigUnits.png: 유닛 한 줄의 논리 칸 수 (generate_art BIG_LOGICAL)
 	UPROPERTY() float FxSlash = 0.f;   // Fx 칸: 붓 초승달 (영웅·보스 휘두르기)
 	UPROPERTY() float FxImpact = 0.f;   // Fx 칸: 먹 튀김 (맞은 자리)
@@ -322,6 +332,10 @@ struct FYJJUILayout
 	UPROPERTY() float GateCol = 0.f;   // Buildings 칸: 성문 탑
 	UPROPERTY() float WallSegment = 0.f;   // 성벽 조각 간격 (월드)
 	UPROPERTY() float WallDrawSize = 0.f;   // 성벽 조각 그림 크기 (월드)
+	UPROPERTY() float WallShadowW = 0.f;   // 성벽 그림자 띠 너비 (성벽 그림 크기 비율)
+	UPROPERTY() float WallShadowH = 0.f;   // 성벽 그림자 한 조각 높이 (조각 간격 비율, 1 넘어야 이어진다)
+	UPROPERTY() float WallShadowShift = 0.f;   // 그림자가 성벽보다 오른쪽으로 비껴 드리우는 정도 (그림 크기 비율)
+	UPROPERTY() float WallShadowAlpha = 0.f;   // 성벽 그림자 진하기
 	UPROPERTY() float GateTowerSize = 0.f;   // 성문 탑 그림 크기 (월드)
 	UPROPERTY() float WallAnchor = 0.f;   // 성벽 그림 바닥 자리 (칸 높이 비율)
 	UPROPERTY() float WallBarW = 0.f;   // 성문 위 체력 너비
@@ -385,7 +399,9 @@ struct FYJJUILayout
 	UPROPERTY() float StageNodeSize = 0.f;   // 스테이지 자리 크기
 	UPROPERTY() float StageFlagSize = 0.f;   // 월드맵 스테이지 깃발 크기
 	UPROPERTY() float StageFlagLift = 0.f;   // 깃발 가운데가 꽂힌 자리보다 이만큼 위 (깃발 크기 비율)
-	UPROPERTY() float StageFlagBob = 0.f;   // 새 스테이지 깃발이 통통 뛰는 높이
+	UPROPERTY() float StageFlagFoot = 0.f;   // 깃발 칸에서 깃대 밑동 높이 (칸 비율)
+	UPROPERTY() float StageFlagSway = 0.f;   // 새 스테이지 깃발이 밑동을 축으로 살랑이는 각도 (라디안)
+	UPROPERTY() float StageFlagShadowW = 0.f;   // 깃발 밑동 그림자 너비 (깃발 크기 비율)
 	UPROPERTY() float StageFlagBobSpeed = 0.f;   // 통통 뛰는 빠르기
 	UPROPERTY() float StageFlagGlow = 0.f;   // 새 스테이지 깃발이 금빛으로 반짝이는 정도
 	UPROPERTY() float UiFlagNew = 0.f;   // UI 칸: 새 스테이지 깃발 (빨강)
@@ -495,7 +511,8 @@ struct FYJJUILayout
 	UPROPERTY() float GroundTargetWidth = 0.f;   // 피·시체가 쌓이는 바닥 렌더 타깃 너비 (높이는 전장 비율)
 	UPROPERTY() float FootAnchor = 0.f;   // 유닛 그림에서 발 위치 (위=0 아래=1)
 	UPROPERTY() float CullMargin = 0.f;   // 화면 밖 여유 (월드)
-	UPROPERTY() float SortBuckets = 0.f;   // 앞뒤 정렬 버킷 수
+	UPROPERTY() float SortBuckets = 0.f;   // 앞뒤 정렬 줄 수 상한
+	UPROPERTY() float SortStep = 0.f;   // 앞뒤 정렬 줄 높이 (세계). 이 안의 흔들림으로는 순서가 안 바뀐다
 	UPROPERTY() float ShadowMinZoom = 0.f;   // 이보다 멀리 보면 그림자 생략
 	UPROPERTY() float ShadowAlpha = 0.f;   // 그림자 진하기
 	UPROPERTY() float ShadowWidth = 0.f;   // 그림자 너비 (그림 크기 비율)
@@ -616,6 +633,7 @@ struct FYJJUILayout
 	UPROPERTY() float CardSubGap = 0.f;   // 양념 고르기 제목과 설명 사이
 	UPROPERTY() float CardLineGap = 0.f;   // 맛 설명 줄 사이
 	UPROPERTY() float SeasoningIcon = 0.f;   // 좌측 패널 넣은 양념 그림 크기
+	UPROPERTY() float SeasoningIconMin = 0.f;   // 화면 아래 자리가 모자라면 양념 그림을 이만큼까지 줄인다
 	UPROPERTY() float SeasoningGap = 0.f;   // 넣은 양념 그림 사이
 	UPROPERTY() float CardPickGap = 0.f;   // 카드 사이
 	UPROPERTY() float CardTitleY = 0.f;   // 카드 고르기 제목 y

@@ -1882,15 +1882,34 @@ STAR_WHITE_LIFT = 70               # 흰 별: 밝기를 이만큼 올린다
 def gemini_icons(sheet):
     """판 하나를 열×줄 칸으로 나눠 칸마다 그림 둘레로 자른다 (바탕은 art_source 가 지운다)"""
     ART_UNITS.setdefault(sheet, dict(file=sheet + ".png", flip=False))
+    import cv2
+    import numpy as np
     img = art_source(sheet)
     cols, rows = GEMINI_ICON_SHEETS[sheet]
     w, h = img.size
+    # 칸 경계에서 자르지 않는다: 덩어리마다 가운데가 놓인 칸으로 보내 칸 경계를 넘친 그림도 온전히 (빈 건설 터가 오른쪽이 잘렸었다)
+    alpha = np.asarray(img.split()[3])
+    n, lab, st, cen = cv2.connectedComponentsWithStats((alpha > 0).astype(np.uint8), 8)
+    owner = {}
+    for i in range(1, n):
+        c = min(int(cen[i][0] * cols / w), cols - 1)
+        r = min(int(cen[i][1] * rows / h), rows - 1)
+        owner.setdefault(r * cols + c, []).append(i)
     icons = []
-    for r in range(rows):
-        for c in range(cols):
-            cell = img.crop((c * w // cols, r * h // rows, (c + 1) * w // cols, (r + 1) * h // rows))
-            box = cell.getbbox()
-            icons.append(cell.crop(box) if box else cell)
+    for k in range(cols * rows):
+        ids = owner.get(k, [])
+        if not ids:
+            c, r = k % cols, k // cols
+            icons.append(img.crop((c * w // cols, r * h // rows, (c + 1) * w // cols, (r + 1) * h // rows)))
+            continue
+        x0 = min(st[i, 0] for i in ids)
+        y0 = min(st[i, 1] for i in ids)
+        x1 = max(st[i, 0] + st[i, 2] for i in ids)
+        y1 = max(st[i, 1] + st[i, 3] for i in ids)
+        keep = np.isin(lab[y0:y1, x0:x1], ids)
+        piece = img.crop((x0, y0, x1, y1))
+        piece.putalpha(Image.fromarray(np.where(keep, alpha[y0:y1, x0:x1], 0).astype("uint8")))
+        icons.append(piece)
     return icons
 
 
@@ -1981,7 +2000,83 @@ AI_GROUND_BRIGHTNESS = 0.86   # 바닥 밝기
 AI_ROAD_BOTTOM = 0.68    # 흙길 아래끝
 FIELD_ROAD_TOP = 0.3     # 전장에서 흙길이 놓일 자리 (전장 높이 비율)
 FIELD_ROAD_BOTTOM = 0.72
-CAMP_INK = 5             # 진지 흙마당 가장자리 먹선 두께 (기준 픽셀)
+CAMP_BLEND = 14          # 진지 흙마당 가장자리 들쭉날쭉 폭 (기준 픽셀)
+
+
+GROUND_DECOR_DIST = 60        # 바탕 색과 이만큼(RGB 차 합) 다르면 풀 포기·꽃·돌 같은 장식
+GROUND_DECOR_GROW = 3         # 장식 둘레를 이만큼 넓혀 먹선까지 (원본 픽셀)
+GROUND_DECOR_MIN = 25         # 이보다 작은 점은 버린다 (원본 픽셀 수)
+GROUND_DECOR_SOFT = (25, 70)  # 장식 알파: 바탕 색과 차이가 앞 값이면 투명, 뒤 값 이상이면 불투명
+GROUND_DECOR_SCALE = (0.8, 1.2)   # 뿌릴 때 크기 흔들기
+GROUND_PATCHES = 0.00006      # 바탕 얼룩 수 (넓이당)
+GROUND_PATCH_R = (40, 160)    # 얼룩 반지름 (원본 배율 픽셀)
+GROUND_PATCH_TONE = 9         # 얼룩 밝기 차
+GROUND_PATCH_BLUR = 30        # 얼룩 번짐
+
+
+def _decor_pieces(img):
+    """바닥 원본 띠에서 장식(풀 포기·꽃·돌·덤불)을 하나씩 떼어 낸다.
+    덩어리 = 바탕 색과 다른 곳(둘레를 조금 넓혀 먹선까지). 알파는 바탕 색에서 멀수록 진하게 (바탕 빛 테두리가 안 남게).
+    띠 끝에 걸쳐 잘린 덩어리는 버린다"""
+    import numpy as np
+    rgb = np.asarray(img.convert("RGB")).astype(int)
+    base = np.median(rgb.reshape(-1, 3), axis=0)
+    dist = np.abs(rgb - base).sum(axis=2)
+    matte = np.clip((dist - GROUND_DECOR_SOFT[0]) / (GROUND_DECOR_SOFT[1] - GROUND_DECOR_SOFT[0]), 0, 1)
+    mask = Image.fromarray(((dist > GROUND_DECOR_DIST) * 255).astype("uint8")).filter(ImageFilter.MaxFilter(GROUND_DECOR_GROW * 2 + 1))
+    m = np.asarray(mask) > 0
+    h, w = m.shape
+    seen = np.zeros_like(m)
+    pieces = []
+    for y0 in range(h):
+        for x0 in np.nonzero(m[y0] & ~seen[y0])[0]:
+            if seen[y0, x0]:
+                continue
+            stack, pts = [(y0, x0)], []
+            seen[y0, x0] = True
+            while stack:
+                y, x = stack.pop()
+                pts.append((y, x))
+                for yy, xx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                    if 0 <= yy < h and 0 <= xx < w and m[yy, xx] and not seen[yy, xx]:
+                        seen[yy, xx] = True
+                        stack.append((yy, xx))
+            if len(pts) < GROUND_DECOR_MIN:
+                continue
+            ys = [q[0] for q in pts]
+            xs = [q[1] for q in pts]
+            bx0, by0, bx1, by1 = min(xs), min(ys), max(xs) + 1, max(ys) + 1
+            if by0 <= 0 or by1 >= h or bx0 <= 0 or bx1 >= w:
+                continue
+            a = np.zeros((by1 - by0, bx1 - bx0))
+            for y, x in pts:
+                a[y - by0, x - bx0] = matte[y, x]
+            piece = img.convert("RGBA").crop((bx0, by0, bx1, by1))
+            piece.putalpha(Image.fromarray((a * 255).astype("uint8")))
+            pieces.append(piece)
+    return pieces, tuple(int(c) for c in base)
+
+
+def _scatter_fill(size, base, pieces, count, rnd):
+    """바탕 색 + 큰 얼룩 + 장식을 마구 흩뿌린 한 장 (같은 무늬가 줄지어 반복되지 않게)"""
+    W, H = size
+    img = Image.new("RGBA", (W, H), base + (255,))
+    d = ImageDraw.Draw(img)
+    for _ in range(int(W * H * GROUND_PATCHES)):
+        x, y = rnd.uniform(0, W), rnd.uniform(0, H)
+        r = rnd.uniform(*GROUND_PATCH_R)
+        tone = rnd.uniform(-GROUND_PATCH_TONE, GROUND_PATCH_TONE)
+        d.ellipse([x - r, y - r * 0.6, x + r, y + r * 0.6], fill=tuple(max(0, min(255, round(c + tone))) for c in base) + (255,))
+    img = img.filter(ImageFilter.GaussianBlur(GROUND_PATCH_BLUR))
+    spots = sorted(((rnd.uniform(0, W), rnd.uniform(0, H), rnd.randrange(len(pieces))) for _ in range(count)), key=lambda s: s[1])
+    for x, y, i in spots:
+        pc = pieces[i]
+        if rnd.random() < 0.5:
+            pc = pc.transpose(Image.FLIP_LEFT_RIGHT)
+        k = rnd.uniform(*GROUND_DECOR_SCALE)
+        pc = pc.resize((max(1, round(pc.size[0] * k)), max(1, round(pc.size[1] * k))), Image.LANCZOS)
+        img.alpha_composite(pc, (round(x - pc.size[0] / 2), round(y - pc.size[1])))
+    return img
 
 
 def _ai_ground_whole(P):
@@ -2012,63 +2107,45 @@ def _ai_ground_whole(P):
     bottom_band = src.crop((0, round(r1 + (sh - r1) * 0.1), sw, sh))
     road_top = field[1] + FIELD_ROAD_TOP * FH * t
     road_bottom = field[1] + FIELD_ROAD_BOTTOM * FH * t
-    column = Image.new("RGBA", (sw, H), (0, 0, 0, 0))
-    # 위 풀밭 (뒤집어 가며 위로)
-    y = road_top - r0
-    k = 0
-    while y > 0:
-        band = top_band if k % 2 == 0 else top_band.transpose(Image.FLIP_TOP_BOTTOM)
-        y -= band.size[1]
-        column.alpha_composite(band, (0, max(round(y), 0)), (0, max(-round(y), 0)))
-        k += 1
-    # 아래 풀밭
-    y = road_bottom + (sh - r1)
-    k = 0
-    while y < H:
-        band = bottom_band if k % 2 == 0 else bottom_band.transpose(Image.FLIP_TOP_BOTTOM)
-        column.alpha_composite(band, (0, round(y)))
-        y += band.size[1]
-        k += 1
-    # 흙길 속을 이어 붙이고, 위·아래 가장자리를 덮는다
-    y = road_top + edge
-    k = 0
-    while y < road_bottom - edge:
-        column.alpha_composite(inner if k % 2 == 0 else inner.transpose(Image.FLIP_TOP_BOTTOM), (0, round(y)))
-        y += inner.size[1]
-        k += 1
-    column.alpha_composite(lower, (0, round(road_bottom - edge)))
-    column.alpha_composite(upper, (0, max(round(road_top - r0), 0)), (0, max(-round(road_top - r0), 0)))
-    # 가로: 좌우를 뒤집어 가며 이어 이음매가 안 보이게
-    img = Image.new("RGBA", (W, H), (0, 0, 0, 255))
-    x = 0
-    k = 0
+    rnd = random.Random(29)
+    # 풀밭: 원본 풀밭 띠의 풀 포기·꽃·돌을 떼어 전체에 흩뿌린다 (원본과 같은 밀도)
+    grass_pieces, grass_base = _decor_pieces(top_band)
+    more, _ = _decor_pieces(bottom_band)
+    grass_pieces += more
+    grass_area = (top_band.size[0] * top_band.size[1] + bottom_band.size[0] * bottom_band.size[1])
+    img = _scatter_fill((W, H), grass_base, grass_pieces, int(len(grass_pieces) * W * H / grass_area), rnd)
+    # 흙길 속: 흙길 띠의 조약돌·금을 흩뿌린다
+    road_pieces, road_base = _decor_pieces(inner)
+    ry0, ry1 = round(road_top + edge), round(road_bottom - edge)
+    road_area = inner.size[0] * inner.size[1]
+    road = _scatter_fill((W, ry1 - ry0), road_base, road_pieces or grass_pieces[:1], int(len(road_pieces) * W * (ry1 - ry0) / max(road_area, 1)), rnd)
+    img.alpha_composite(road, (0, ry0))
+    # 흙길 위·아래 가장자리 (풀 → 흙 넘어가는 띠): 원본 띠를 좌우로 뒤집어 가며 잇되 풀 쪽 끝은 흐리게 (흩뿌린 풀밭과 섞이게)
+    fade = edge * 2
+    up = src.crop((0, max(r0 - fade, 0), sw, r0 + edge))
+    lo = src.crop((0, r1 - edge, sw, min(r1 + fade, sh)))
+    up.putalpha(Image.linear_gradient("L").resize(up.size))
+    lo.putalpha(Image.linear_gradient("L").rotate(180).resize(lo.size))
+    x, k = 0, 0
     while x < W:
-        img.alpha_composite(column if k % 2 == 0 else column.transpose(Image.FLIP_LEFT_RIGHT), (x, 0))
+        img.alpha_composite(up if k % 2 == 0 else up.transpose(Image.FLIP_LEFT_RIGHT), (x, round(road_top - (r0 - max(r0 - fade, 0)))))
+        img.alpha_composite(lo if k % 2 == 0 else lo.transpose(Image.FLIP_LEFT_RIGHT), (x, round(road_bottom - edge)))
         x += sw
         k += 1
-    # 진지 흙마당 (성벽 왼쪽 전부): 흙길 색으로 다지고, 얼룩·먹선 조약돌, 오른쪽 가장자리에 먹선
+    # 진지 흙마당 (성벽 왼쪽 전부): 흙길과 같은 바탕에 흙길의 조약돌·금을 흩뿌리고, 성벽 쪽 끝은 풀밭으로 흐리게 섞는다
     camp_x = field[0] + round(520 * t)
-    road = inner.convert("RGB")
-    base = road.resize((1, 1), Image.LANCZOS).getpixel((0, 0))
-    yard = Image.new("RGBA", (camp_x, H), base + (255,))
-    yd = ImageDraw.Draw(yard)
-    rnd = random.Random(17)
-    k_ink = GROUND_FIELD_PX / GROUND_BASE[0]
-    for _ in range(int(camp_x * H / 4000)):
-        x, y = rnd.uniform(0, camp_x), rnd.uniform(0, H)
-        r = rnd.uniform(8, 30) * k_ink
-        tone = rnd.choice((-14, -8, 8, 12))
-        yd.ellipse([x - r, y - r * 0.6, x + r, y + r * 0.6], fill=tuple(max(0, min(255, c + tone)) for c in base) + (255,))
-    yard = yard.filter(ImageFilter.GaussianBlur(4 * k_ink))
-    yd = ImageDraw.Draw(yard)
-    for _ in range(int(camp_x * H / 60000)):
-        x, y = rnd.uniform(0, camp_x), rnd.uniform(0, H)
-        r = rnd.uniform(3, 7) * k_ink
-        yd.ellipse([x - r - k_ink, y - r * 0.7 - k_ink, x + r + k_ink, y + r * 0.7 + k_ink], fill=GROUND_INK)
-        yd.ellipse([x - r, y - r * 0.7, x + r, y + r * 0.7], fill=rgba("#A79C8E"))
-    img.paste(yard, (0, 0))
-    d = ImageDraw.Draw(img)
-    d.line([(camp_x, 0), (camp_x, H)], fill=GROUND_INK, width=round(CAMP_INK * k_ink))
+    yard = _scatter_fill((camp_x, H), road_base, road_pieces or grass_pieces[:1], int(len(road_pieces) * camp_x * H / max(road_area, 1)), rnd)
+    # 가장자리는 들쭉날쭉 (곧은 세로선이 안 보이게), 성벽이 이 위에 선다
+    blend = CAMP_BLEND * GROUND_FIELD_PX / GROUND_BASE[0]
+    mask = Image.new("L", (camp_x, H), 0)
+    md = ImageDraw.Draw(mask)
+    pts, y = [(0, 0)], 0
+    while y < H:
+        pts.append((camp_x - rnd.uniform(0, blend), y))
+        y += rnd.uniform(blend * 0.3, blend)
+    pts += [(camp_x - rnd.uniform(0, blend), H), (0, H)]
+    md.polygon(pts, fill=255)
+    img.paste(yard, (0, 0), mask.filter(ImageFilter.GaussianBlur(3)))
     return img, field
 
 
