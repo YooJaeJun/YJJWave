@@ -1,4 +1,5 @@
 #include "UI/YJJWaveHUD.h"
+#include "Async/Async.h"
 #include "BatchedElements.h"
 #include "CanvasItem.h"
 #include "CanvasTypes.h"
@@ -92,35 +93,219 @@ void AYJJWaveHUD::BeginPlay()
 
 void AYJJWaveHUD::LoadArt()
 {
-	UnitTexture = FYJJTextureLoader::Load(TEXT("Units.png"), true);
-	FxTexture = FYJJTextureLoader::Load(TEXT("Fx.png"), true);
-	BuildingTexture = FYJJTextureLoader::Load(TEXT("Buildings.png"), true);
-	UiTexture = FYJJTextureLoader::Load(TEXT("UI.png"), true);
-	PropTexture = FYJJTextureLoader::Load(TEXT("Props.png"), true);
-	GroundTexture = GroundFor(0);
-	WorldMapTexture = FYJJTextureLoader::Load(WorldMapFile, false);
+	const double Start = FPlatformTime::Seconds();
+	// 늘 쓰는 그림은 코어마다 동시에 푼다. 큰 유닛(보스·영웅·진지)은 판마다 그 판에 나오는 것만 (PrepareBattleArt)
+	const TArray<FString> MipFiles = { TEXT("Units.png"), TEXT("Fx.png"), TEXT("Buildings.png"), TEXT("UI.png"), TEXT("Props.png") };
+	const TArray<UTexture2D*> Mipped = FYJJTextureLoader::LoadMany(MipFiles, true);
+	UnitTexture = Mipped[0];
+	FxTexture = Mipped[1];
+	BuildingTexture = Mipped[2];
+	UiTexture = Mipped[3];
+	PropTexture = Mipped[4];
+	const FString MenuGround = GroundFileFor(0, false);
+	const TArray<FString> FlatFiles = { MenuGround, FString(WorldMapFile) };
+	const TArray<UTexture2D*> Flat = FYJJTextureLoader::LoadMany(FlatFiles, false);
+	GroundTextures.Add(MenuGround, Flat[0]);
+	GroundTexture = Flat[0];
+	WorldMapTexture = Flat[1];
 	UnitAtlas.Init(UnitTexture, UI().UnitCell);
-	// 큰 유닛(보스·영웅·진지): 유닛마다 Big_이름.png, 칸 크기는 최대 확대에서 화면 크기에 맞춘 Units.csv BigCell
 	BigUnitTextures.Reset();
 	BigAtlases.Reset();
+	PendingBigArt.Reset();
 	for (const FYJJUnitDef& Def : YJJData::Units())
 	{
-		if (Def.BigRow == INDEX_NONE)
-		{
-			continue;
-		}
-		if (BigAtlases.Num() <= Def.BigRow)
+		if (Def.BigRow != INDEX_NONE && BigAtlases.Num() <= Def.BigRow)
 		{
 			BigAtlases.SetNum(Def.BigRow + 1);
 			BigUnitTextures.SetNum(Def.BigRow + 1);
 		}
-		BigUnitTextures[Def.BigRow] = FYJJTextureLoader::Load(FString::Printf(TEXT("Big_%s.png"), *Def.Id.ToString()), true);
-		BigAtlases[Def.BigRow].Init(BigUnitTextures[Def.BigRow], Def.BigCell, Def.BigSub, FMath::RoundToInt(UI().BigLogicalCols));
 	}
 	FxAtlas.Init(FxTexture, UI().FxCell);
 	BuildingAtlas.Init(BuildingTexture, UI().BuildingCell);
 	UiAtlas.Init(UiTexture, UI().UiCell);
 	BaseFont = LoadObject<UFont>(nullptr, BaseFontPath);
+	UE_LOG(LogYJJWave, Display, TEXT("[Art] 기본 그림 %d장 %.0fms"), MipFiles.Num() + FlatFiles.Num(), (FPlatformTime::Seconds() - Start) * MsPerSecond);
+	LogArtMemory(TEXT("시작"));
+}
+
+TBitArray<> AYJJWaveHUD::BattleUnits() const
+{
+	const TConstArrayView<FYJJUnitDef> Units = YJJData::Units();
+	TBitArray<> Wanted(false, Units.Num());
+	const FYJJBattle* Current = Battle();
+	if (!Current || !YJJData::Stages().IsValidIndex(Current->Stage))
+	{
+		return Wanted;
+	}
+	TArray<int32> Open;
+	const auto Add = [&Wanted, &Open, &Units](int32 Unit)
+	{
+		if (Units.IsValidIndex(Unit) && !Wanted[Unit])
+		{
+			Wanted[Unit] = true;
+			Open.Add(Unit);
+		}
+	};
+	const FYJJStageDef& Stage = YJJData::Stages()[Current->Stage];
+	for (const FYJJWaveLevel& Wave : Stage.Waves)
+	{
+		for (const FYJJWaveSpawn& Spawn : Wave.Spawns)
+		{
+			Add(Spawn.Unit);
+		}
+	}
+	for (const FYJJCampSpot& Camp : Stage.Camps)
+	{
+		Add(Camp.Unit);
+	}
+	// 병영은 판 중에 무엇이든 지을 수 있다
+	for (const FYJJBuildingDef& Building : YJJData::Buildings())
+	{
+		Add(Building.Unit);
+	}
+	Add(Current->HeroDef().Unit);
+	TArray<int32> Skills = Current->HeroDef().Skills;
+	// 진급·강령·소환으로 판 중에 새로 나오는 유닛까지 따라간다
+	while (Open.Num() > 0)
+	{
+		const FYJJUnitDef& Def = Units[Open.Pop()];
+		Add(Def.PromoteTo);
+		Add(Def.RaiseUnit);
+		Skills.Add(Def.Skill);
+		Skills.Append(Def.AutoSkills);
+		for (const int32 Skill : Skills)
+		{
+			if (YJJData::Skills().IsValidIndex(Skill))
+			{
+				Add(YJJData::Skill(Skill).SummonUnit);
+			}
+		}
+		Skills.Reset();
+	}
+	return Wanted;
+}
+
+void AYJJWaveHUD::PrepareBattleArt()
+{
+	const FYJJBattle* Current = Battle();
+	if (!Current)
+	{
+		return;
+	}
+	const TBitArray<> Wanted = BattleUnits();
+	const TConstArrayView<FYJJUnitDef> Units = YJJData::Units();
+	bool bDropped = false;
+	for (int32 Unit = 0; Unit < Units.Num(); ++Unit)
+	{
+		const int32 Row = Units[Unit].BigRow;
+		if (Row == INDEX_NONE)
+		{
+			continue;
+		}
+		if (Wanted[Unit])
+		{
+			RequestBigArt(Unit);
+		}
+		else if (BigUnitTextures.IsValidIndex(Row) && BigUnitTextures[Row])
+		{
+			BigUnitTextures[Row] = nullptr;
+			BigAtlases[Row] = FYJJAtlas();
+			bDropped = true;
+		}
+	}
+	// 바닥: 메뉴 바닥(0번 스테이지)과 이번 판 바닥·바깥만 남긴다
+	const TSet<FString> KeepGround = { GroundFileFor(0, false), GroundFileFor(Current->Stage, false), GroundFileFor(Current->Stage, true) };
+	for (auto It = GroundTextures.CreateIterator(); It; ++It)
+	{
+		if (!KeepGround.Contains(It.Key()))
+		{
+			It.RemoveCurrent();
+			bDropped = true;
+		}
+	}
+	if (bDropped && GEngine)
+	{
+		// 내려놓은 그림을 바로 비운다 (판 시작 순간이라 멈칫해도 티가 안 난다)
+		GEngine->ForceGarbageCollection(true);
+	}
+	LogArtMemory(TEXT("판 준비"));
+}
+
+void AYJJWaveHUD::RequestBigArt(int32 Unit)
+{
+	if (!YJJData::Units().IsValidIndex(Unit))
+	{
+		return;
+	}
+	const FYJJUnitDef& Def = YJJData::Unit(Unit);
+	const int32 Row = Def.BigRow;
+	if (!BigAtlases.IsValidIndex(Row) || BigAtlases[Row].Texture || PendingBigArt.ContainsByPredicate([Row](const TPair<int32, TFuture<FYJJDecodedArt>>& Pending) { return Pending.Key == Row; }))
+	{
+		return;
+	}
+	FYJJTextureLoader::PrepareDecoders();
+	const FString File = FString(BigArtPrefix) + Def.Id.ToString() + BigArtSuffix;
+	PendingBigArt.Emplace(Row, Async(EAsyncExecution::ThreadPool, [File]() { return FYJJTextureLoader::Decode(File, true); }));
+}
+
+void AYJJWaveHUD::FinishPendingArt()
+{
+	bool bMade = false;
+	for (int32 Index = PendingBigArt.Num() - 1; Index >= 0; --Index)
+	{
+		if (!PendingBigArt[Index].Value.IsReady())
+		{
+			continue;
+		}
+		const int32 Row = PendingBigArt[Index].Key;
+		FYJJDecodedArt Art = PendingBigArt[Index].Value.Consume();
+		PendingBigArt.RemoveAtSwap(Index);
+		const FYJJUnitDef* Def = YJJData::Units().FindByPredicate([Row](const FYJJUnitDef& Unit) { return Unit.BigRow == Row; });
+		if (!Def || !BigAtlases.IsValidIndex(Row))
+		{
+			continue;
+		}
+		BigUnitTextures[Row] = FYJJTextureLoader::MakeTexture(MoveTemp(Art));
+		BigAtlases[Row].Init(BigUnitTextures[Row], Def->BigCell, Def->BigSub, Def->AnimColumns);
+		bMade = true;
+	}
+	if (bMade && PendingBigArt.Num() == 0)
+	{
+		LogArtMemory(TEXT("큰 유닛 다 읽음"));
+	}
+}
+
+void AYJJWaveHUD::LogArtMemory(const TCHAR* Why) const
+{
+	constexpr double MegaBytes = 1024.0 * 1024.0;
+	int64 Base = 0;
+	for (const UTexture2D* Texture : { UnitTexture.Get(), FxTexture.Get(), BuildingTexture.Get(), UiTexture.Get(), PropTexture.Get(), WorldMapTexture.Get() })
+	{
+		Base += FYJJTextureLoader::MemoryBytes(Texture);
+	}
+	int64 Big = 0;
+	int32 BigCount = 0;
+	for (const TObjectPtr<UTexture2D>& Texture : BigUnitTextures)
+	{
+		if (Texture)
+		{
+			Big += FYJJTextureLoader::MemoryBytes(Texture);
+			++BigCount;
+		}
+	}
+	int64 Ground = 0;
+	for (const TPair<FString, TObjectPtr<UTexture2D>>& Entry : GroundTextures)
+	{
+		Ground += FYJJTextureLoader::MemoryBytes(Entry.Value);
+	}
+	UE_LOG(LogYJJWave, Display, TEXT("[Art] 그래픽 메모리 (%s): 합계 %.0fMB = 기본 %.0fMB + 큰 유닛 %d장 %.0fMB + 바닥 %d장 %.0fMB (읽는 중 %d장)"),
+		Why, (Base + Big + Ground) / MegaBytes, Base / MegaBytes, BigCount, Big / MegaBytes, GroundTextures.Num(), Ground / MegaBytes, PendingBigArt.Num());
+}
+
+FString AYJJWaveHUD::GroundFileFor(int32 Stage, bool bOuter)
+{
+	const FString File = YJJData::Stages().IsValidIndex(Stage) && !YJJData::Stages()[Stage].Ground.IsEmpty() ? YJJData::Stages()[Stage].Ground : FString(DefaultGroundFile);
+	return bOuter ? FPaths::GetBaseFilename(File) + OuterGroundSuffix + TEXT(".") + FPaths::GetExtension(File) : File;
 }
 
 void AYJJWaveHUD::ResetBattleView()
@@ -146,6 +331,7 @@ void AYJJWaveHUD::ResetBattleView()
 		Zoom = UI().ZoomDefault;
 		CamCenter = FVector2f(UI().CameraStartX, Current->FieldHeight * Half);
 	}
+	PrepareBattleArt();
 }
 
 void AYJJWaveHUD::InitGround()
@@ -184,13 +370,12 @@ void AYJJWaveHUD::InitGround()
 
 UTexture2D* AYJJWaveHUD::GroundFor(int32 Stage)
 {
-	return LoadGroundFile(YJJData::Stages().IsValidIndex(Stage) && !YJJData::Stages()[Stage].Ground.IsEmpty() ? YJJData::Stages()[Stage].Ground : FString(DefaultGroundFile));
+	return LoadGroundFile(GroundFileFor(Stage, false));
 }
 
 UTexture2D* AYJJWaveHUD::GroundOuterFor(int32 Stage)
 {
-	const FString File = YJJData::Stages().IsValidIndex(Stage) && !YJJData::Stages()[Stage].Ground.IsEmpty() ? YJJData::Stages()[Stage].Ground : FString(DefaultGroundFile);
-	return LoadGroundFile(FPaths::GetBaseFilename(File) + OuterGroundSuffix + TEXT(".") + FPaths::GetExtension(File));
+	return LoadGroundFile(GroundFileFor(Stage, true));
 }
 
 UTexture2D* AYJJWaveHUD::LoadGroundFile(const FString& File)
@@ -278,6 +463,7 @@ void AYJJWaveHUD::Tick(float DeltaSeconds)
 void AYJJWaveHUD::DrawHUD()
 {
 	Super::DrawHUD();
+	FinishPendingArt();
 	if (!Canvas || !Battle())
 	{
 		return;
@@ -483,7 +669,7 @@ void AYJJWaveHUD::TakeDeaths()
 			FYJJStamp& Stamp = Stamps.AddDefaulted_GetRef();
 			Stamp.Pos = Death.Pos;
 			Stamp.Size = Def.DrawSize;
-			Stamp.Cell = RowFor(Def) * AtlasFor(Def).Columns + FMath::RoundToInt(UI().AnimCorpse);
+			Stamp.Cell = RowFor(Def) * AtlasFor(Def).Columns + AnimFor(Def, EYJJAnim::Corpse).First;
 			Stamp.bUnits = true;
 			Stamp.BigRow = BigAtlasFor(Def) ? Def.BigRow : INDEX_NONE;
 			Stamp.bFlip = Death.bFaceLeft;
@@ -555,7 +741,7 @@ void AYJJWaveHUD::UpdateDying(float Dt)
 		FYJJStamp& Stamp = Stamps.AddDefaulted_GetRef();
 		Stamp.Pos = Body.Pos;
 		Stamp.Size = Def.DrawSize;
-		Stamp.Cell = RowFor(Def) * AtlasFor(Def).Columns + FMath::RoundToInt(UI().AnimCorpse);
+		Stamp.Cell = RowFor(Def) * AtlasFor(Def).Columns + AnimFor(Def, EYJJAnim::Corpse).First;
 		Stamp.bUnits = true;
 		Stamp.BigRow = BigAtlasFor(Def) ? Def.BigRow : INDEX_NONE;
 		Stamp.bFlip = Body.bFaceLeft;

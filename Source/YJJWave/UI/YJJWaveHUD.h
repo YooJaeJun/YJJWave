@@ -1,8 +1,10 @@
 ﻿#pragma once
 
 #include "CoreMinimal.h"
+#include "Async/Future.h"
 #include "Data/YJJTuning.h"
 #include "GameFramework/HUD.h"
+#include "Render/YJJTextureLoader.h"
 #include "Sim/YJJHorde.h"
 #include "Sim/YJJWaveTypes.h"
 #include "YJJWaveHUD.generated.h"
@@ -225,6 +227,20 @@ private:
 
 	// 준비
 	void LoadArt();
+	/** 판 시작: 이번 판에 나올 큰 유닛 그림만 남기고 내려놓은 뒤 없는 것은 백그라운드로 읽기 시작 (바닥 그림도 이번 판 것만) */
+	void PrepareBattleArt();
+	/** 큰 유닛 그림이 없으면 백그라운드로 읽기 시작 (이미 있거나 읽는 중이면 그대로). 다 읽을 때까지는 Units.png 작은 그림 */
+	void RequestBigArt(int32 Unit);
+	/** 백그라운드에서 다 푼 큰 유닛 그림을 텍스처로 만든다 (매 프레임, 게임 스레드) */
+	void FinishPendingArt();
+	/** 이번 판에 나올 수 있는 유닛: 웨이브·진지·시작 병영·모든 병영 병사·영웅, 그리고 진급·강령·소환으로 이어지는 유닛 */
+	TBitArray<> BattleUnits() const;
+	/** 지금 올라간 그림의 그래픽 메모리 (밉 포함) 를 로그로 */
+	void LogArtMemory(const TCHAR* Why) const;
+	/** 스테이지 바닥 그림 파일 이름 (Outer = 전장 바깥) */
+	static FString GroundFileFor(int32 Stage, bool bOuter);
+	/** 지금 그리는 그림 (큰 그림, 아직 없으면 Units.png 작은 그림 줄) 에 맞는 동작 칸 */
+	const FYJJAnimRange& AnimFor(const FYJJUnitDef& Def, EYJJAnim Action) const;
 	void InitGround();
 	TSharedPtr<const FCompositeFont> GetGameFont();
 
@@ -453,8 +469,10 @@ private:
 	UPROPERTY() TObjectPtr<UFont> BaseFont;
 
 	FYJJAtlas UnitAtlas;
-	/** 큰 유닛마다 한 장 (Units.csv BigRow 번호, Big_이름.png) */
+	/** 큰 유닛마다 한 장 (Units.csv BigRow 번호, Big_이름.png). 이번 판에 나오는 것만 올라가 있다 (나머지는 Texture 가 비어 있다) */
 	TArray<FYJJAtlas> BigAtlases;
+	/** 백그라운드로 푸는 중인 큰 유닛 그림 (BigRow, 푼 결과) */
+	TArray<TPair<int32, TFuture<FYJJDecodedArt>>> PendingBigArt;
 	/** 유닛 그림이 있는 아틀라스와 줄 (큰 유닛은 BigUnits.png) */
 	const FYJJAtlas* BigAtlasFor(const FYJJUnitDef& Def) const { return BigAtlases.IsValidIndex(Def.BigRow) && BigAtlases[Def.BigRow].Texture && BigAtlases[Def.BigRow].Texture->GetResource() ? &BigAtlases[Def.BigRow] : nullptr; }
 	const FYJJAtlas& AtlasFor(const FYJJUnitDef& Def) const { const FYJJAtlas* Big = BigAtlasFor(Def); return Big ? *Big : UnitAtlas; }
@@ -620,4 +638,7 @@ private:
 	FVector2f PinchLastMid = FVector2f::ZeroVector;
 	static constexpr const TCHAR* WorldMapFile = TEXT("WorldMap.png");
 	static constexpr const TCHAR* GameFontFace = TEXT("Regular");
+	/** 큰 유닛 그림 파일: 앞 + 유닛 Id + 뒤 */
+	static constexpr const TCHAR* BigArtPrefix = TEXT("Big_");
+	static constexpr const TCHAR* BigArtSuffix = TEXT(".png");
 };

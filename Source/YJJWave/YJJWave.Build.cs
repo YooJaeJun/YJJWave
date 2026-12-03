@@ -10,8 +10,8 @@ public class YJJWave : ModuleRules
 		PublicIncludePaths.Add(ModuleDirectory);
 
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore" });
-		// ImageCore: 그림 PNG를 실행 중에 읽어 밉맵을 만든다 (Render/YJJTextureLoader)
+		// ImageCore·ImageWrapper: 그림 PNG를 실행 중에 (백그라운드에서도) 풀어 밉맵을 만든다 (Render/YJJTextureLoader)
 		// RenderCore·RHI·YJJWaveShaders: 유닛 사각형을 캔버스 안에서 인스턴싱으로 그린다 (Render/YJJSpriteRenderItem)
-		PrivateDependencyModuleNames.AddRange(new string[] { "ImageCore", "RenderCore", "RHI", "Renderer", "Slate", "SlateCore", "YJJWaveShaders" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "ImageCore", "ImageWrapper", "RenderCore", "RHI", "Renderer", "Slate", "SlateCore", "YJJWaveShaders" });
 	}
 }
