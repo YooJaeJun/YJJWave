@@ -180,9 +180,35 @@ struct FYJJSpellStats
 	float B(EYJJSpellFx Fx) const { return FxB[static_cast<int32>(Fx)]; }
 };
 
+/** 유닛 그림 동작. Anims.csv 의 Action 열 이름과 같은 순서 (FYJJGameDatabase::AnimActionNames) */
+enum class EYJJAnim : uint8
+{
+	Walk,
+	Attack,
+	Hit,
+	Dazed,
+	Corpse,
+	Idle,
+	Count
+};
+
+/** 동작 하나가 유닛 그림 줄에서 차지하는 칸 */
+struct FYJJAnimRange
+{
+	int32 First = 0;
+	int32 Frames = 1;
+	int32 End() const { return First + Frames; }
+};
+
 /** Units.csv 한 줄 (병사·몬스터 공통) */
 struct FYJJUnitDef
 {
+	/** 동작별 칸 (UILayout Anim* 기본값, Anims.csv 가 유닛마다 덮어쓴다) */
+	FYJJAnimRange Anims[static_cast<int32>(EYJJAnim::Count)];
+	/** 이 유닛 그림 줄의 논리 칸 수 (큰 유닛 그림 Big_이름.png 는 이 수만큼 칸이 이어진다) */
+	int32 AnimColumns = 0;
+	const FYJJAnimRange& Anim(EYJJAnim Action) const { return Anims[static_cast<int32>(Action)]; }
+
 	FName Id;
 	EYJJTeam Team = EYJJTeam::Player;
 	FString NameKey;

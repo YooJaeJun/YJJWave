@@ -488,9 +488,15 @@ void AYJJWaveHUD::DrawUnits()
 	BigSorted.Reset();
 	for (int32 Index = 0; Index < Count; ++Index)
 	{
-		if (BigAtlasFor(Defs[Horde.Type[Sorted[Index]]]))
+		const FYJJUnitDef& Def = Defs[Horde.Type[Sorted[Index]]];
+		if (BigAtlasFor(Def))
 		{
 			BigSorted.Add(Index);
+		}
+		else if (Def.BigRow != INDEX_NONE)
+		{
+			// 판 준비에서 못 챙긴 큰 유닛: 지금부터 읽고 그동안은 Units.png 작은 그림
+			RequestBigArt(Horde.Type[Sorted[Index]]);
 		}
 	}
 	int32 Cursor = 0;
@@ -585,47 +591,54 @@ int32 AYJJWaveHUD::PickFrame(const FYJJHordeView& Horde, int32 Slot, float* OutS
 {
 	const FYJJUILayout& L = UI();
 	const FYJJTuning& T = YJJData::Tune();
+	const FYJJUnitDef& Def = YJJData::Unit(Horde.Type[Slot]);
 	// 동작 하나 = 첫 칸 + 칸 수 + 진행(0~1). 칸 안에서 남은 진행은 OutSub (큰 유닛 중간 프레임)
-	float First = L.AnimIdleFirst;
-	float Frames = L.AnimIdleFrames;
+	EYJJAnim Action = EYJJAnim::Idle;
 	float Fraction = 0.f;
 	if (Horde.Knock[Slot] >= L.AnimDazedImpulse)
 	{
 		// 세게 밀려 휘청 (헤벌레)
-		First = L.AnimDazedFirst;
-		Frames = L.AnimDazedFrames;
-		Fraction = FMath::Frac(AnimClock * L.AnimDazedFps / FMath::Max(L.AnimDazedFrames, 1.f) + Horde.WalkPhase[Slot]);
+		Action = EYJJAnim::Dazed;
+		Fraction = FMath::Frac(AnimClock * L.AnimDazedFps / FMath::Max(AnimFor(Def, Action).Frames, 1) + Horde.WalkPhase[Slot]);
 	}
 	else if (Horde.AttackAnim[Slot] > 0.f)
 	{
-		First = L.AnimAttackFirst;
-		Frames = L.AnimAttackFrames;
+		Action = EYJJAnim::Attack;
 		Fraction = 1.f - Horde.AttackAnim[Slot] / FMath::Max(Horde.AttackLen[Slot], KINDA_SMALL_NUMBER);
 	}
 	else if (Horde.Flash[Slot] > 0.f)
 	{
-		First = L.AnimHitFirst;
-		Frames = L.AnimHitFrames;
+		Action = EYJJAnim::Hit;
 		Fraction = 1.f - Horde.Flash[Slot] / FMath::Max(T.HitFlashTime, KINDA_SMALL_NUMBER);
 	}
 	else if (Horde.MoveSpeed[Slot] >= L.AnimIdleSpeed)
 	{
-		First = L.AnimWalkFirst;
-		Frames = L.AnimWalkFrames;
+		Action = EYJJAnim::Walk;
 		Fraction = FMath::Frac(Horde.WalkPhase[Slot]);
 	}
 	else
 	{
 		// 숨쉬기: 유닛마다 박자를 조금씩 어긋나게 (걷기 위상을 씨앗으로)
-		Fraction = FMath::Frac(AnimClock * L.AnimIdleFps / FMath::Max(L.AnimIdleFrames, 1.f) + Horde.WalkPhase[Slot]);
+		Fraction = FMath::Frac(AnimClock * L.AnimIdleFps / FMath::Max(AnimFor(Def, Action).Frames, 1) + Horde.WalkPhase[Slot]);
 	}
-	const float Scaled = FMath::Clamp(Fraction, 0.f, 1.f) * Frames;
-	const int32 Step = FMath::Clamp(FMath::FloorToInt(Scaled), 0, FMath::Max(FMath::RoundToInt(Frames) - 1, 0));
+	const FYJJAnimRange& Range = AnimFor(Def, Action);
+	const float Scaled = FMath::Clamp(Fraction, 0.f, 1.f) * Range.Frames;
+	const int32 Step = FMath::Clamp(FMath::FloorToInt(Scaled), 0, FMath::Max(Range.Frames - 1, 0));
 	if (OutSub)
 	{
 		*OutSub = FMath::Clamp(Scaled - Step, 0.f, 1.f);
 	}
-	return FMath::RoundToInt(First) + Step;
+	return Range.First + Step;
+}
+
+const FYJJAnimRange& AYJJWaveHUD::AnimFor(const FYJJUnitDef& Def, EYJJAnim Action) const
+{
+	// 큰 유닛 그림을 아직 못 읽었으면 Units.png 의 작은 그림 줄 (예전 공통 배치)로 그린다
+	if (Def.BigRow != INDEX_NONE && !BigAtlasFor(Def))
+	{
+		return FYJJGameDatabase::Get().DefaultAnims[static_cast<int32>(Action)];
+	}
+	return Def.Anim(Action);
 }
 
 void AYJJWaveHUD::DrawDying()
@@ -652,7 +665,7 @@ void AYJJWaveHUD::DrawDying()
 			}
 			const float Size = Def.DrawSize * Zoom;
 			const FVector2f Center = WorldToScreen(Body.Pos - FVector2f(0.f, Body.Height + Def.DrawSize * (UI().FootAnchor - Half)));
-			AddQuadRotated(Batch, Center, FVector2f(Size), Body.Angle, Atlas.UV(FMath::RoundToInt(UI().AnimHitFirst), RowFor(Def)), Atlas.CellUV, FLinearColor::White, Body.bFaceLeft);
+			AddQuadRotated(Batch, Center, FVector2f(Size), Body.Angle, Atlas.UV(AnimFor(Def, EYJJAnim::Hit).First, RowFor(Def)), Atlas.CellUV, FLinearColor::White, Body.bFaceLeft);
 		}
 	}
 }

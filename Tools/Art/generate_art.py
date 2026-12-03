@@ -852,11 +852,35 @@ BIG_LOGICAL = 24     # 큰 유닛 한 줄의 논리 칸 수 (0~17 동작, 18 시
 ACTIONS = [("walk", 0, 8), ("attack", 8, 6), ("hit", 14, 2), ("dazed", 16, 2), ("corpse", 18, 1), ("idle", 19, 4)]
 
 
-def action_of(frame):
-    for name, first, count in ACTIONS:
+def action_of(frame, layout=None):
+    for name, first, count in (layout or ACTIONS):
         if first <= frame < first + count:
             return name, first, count
     return None, 0, 1
+
+
+DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Content", "YJJWave", "Data")
+ANIM_ACTIONS = {"Walk": "walk", "Attack": "attack", "Hit": "hit", "Dazed": "dazed", "Corpse": "corpse", "Idle": "idle"}   # Anims.csv Action → 프레임 파일 이름
+_anim_rows = None
+
+
+def anim_layout(name, small_row):
+    """유닛 그림 줄의 동작 칸 (Anims.csv 가 유닛마다 덮어씀, 없으면 ACTIONS) 과 줄 칸 수. 게임(YJJGameData LoadAnims)과 같은 규칙.
+    큰 유닛의 Units.png 작은 줄(small_row)은 늘 ACTIONS: 게임이 큰 그림을 아직 못 읽었을 때 쓰는 줄"""
+    global _anim_rows
+    if _anim_rows is None:
+        import csv
+        _anim_rows = {}
+        with open(os.path.join(DATA_DIR, "Anims.csv"), encoding="utf-8-sig", newline="") as f:
+            for r in csv.DictReader(f):
+                _anim_rows.setdefault(r["Unit"], {})[ANIM_ACTIONS[r["Action"]]] = (int(r["First"]), int(r["Frames"]))
+    rows = _anim_rows.get(name)
+    if not rows or (small_row and name in big_specs()):
+        return ACTIONS, BIG_LOGICAL
+    ranges = {action: (first, count) for action, first, count in ACTIONS}
+    ranges.update(rows)
+    layout = [(action, first, count) for action, (first, count) in ranges.items()]
+    return layout, max(first + count for _, first, count in layout)
 
 
 def lerp_pose(a, b, t):
@@ -909,11 +933,12 @@ def big_specs():
 def big_atlas(name):
     """큰 유닛 하나 (Big_이름.png): 논리 칸마다 중간 프레임. 칸 번호 = 논리 칸 × 중간 수 + 중간"""
     cell, sub_count = big_specs()[name]
-    total = BIG_LOGICAL * sub_count
+    layout, columns = anim_layout(name, False)
+    total = columns * sub_count
     atlas = Image.new("RGBA", (cell * BIG_SHEET_COLS, cell * ((total + BIG_SHEET_COLS - 1) // BIG_SHEET_COLS)), (0, 0, 0, 0))
     u = next(x for x in UNITS if x["name"] == name)
-    for frame in range(BIG_LOGICAL):
-        action, first, count = action_of(frame)
+    for frame in range(columns):
+        action, first, count = action_of(frame, layout)
         if action is None:
             continue
         for sub in range(sub_count):
@@ -949,8 +974,10 @@ def units_atlas():
     atlas = Image.new("RGBA", (UNIT_CELL * UNIT_COLS, UNIT_CELL * UNIT_ROWS), (0, 0, 0, 0))
     for row, u in enumerate(UNITS):
         if has_drawn(u["name"]):
-            for frame in range(BIG_LOGICAL):
-                action, first, count = action_of(frame)
+            layout, columns = anim_layout(u["name"], True)
+            assert columns <= UNIT_COLS, "%s: 동작 칸 %d 이 Units.png 한 줄 %d 칸을 넘는다 (Anims.csv)" % (u["name"], columns, UNIT_COLS)
+            for frame in range(columns):
+                action, first, count = action_of(frame, layout)
                 if action is not None:
                     atlas.alpha_composite(drawn_frame(u["name"], action, frame - first, UNIT_CELL), (frame * UNIT_CELL, row * UNIT_CELL))
             continue
@@ -2302,11 +2329,13 @@ def main():
             ("Ground_Mountain.png", lambda: ground(GROUND_MOUNTAIN)), ("Ground_Mountain_Outer.png", lambda: ground_outer(GROUND_MOUNTAIN))]
     jobs += [("Big_%s.png" % name, (lambda n: lambda: big_atlas(n))(name)) for name in big_specs()]
     only = [a for a in sys.argv[1:] if a.lower().endswith(".png")]   # 파일 이름을 주면 그것만 다시 만든다
+    import compress_art   # 게임은 같은 이름의 BC7 압축본(.dds)을 올린다: PNG 를 쓸 때마다 같이 만든다
     for name, make in jobs:
         if only and name not in only:
             continue
         make().save(os.path.join(OUT, name))
-        print("wrote", name)
+        compress_art.compress_file(os.path.join(OUT, name))
+        print("wrote", name, "(+ .dds)")
 
 
 if __name__ == "__main__":

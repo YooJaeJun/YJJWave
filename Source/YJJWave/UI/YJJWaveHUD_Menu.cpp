@@ -27,14 +27,16 @@ void AYJJWaveHUD::DrawUnitSprite(int32 Unit, float CenterX, float FootY, float S
 	}
 	const FYJJUILayout& L = UI();
 	const FYJJUnitDef& Def = YJJData::Unit(Unit);
+	// 메뉴(영웅 고르기 등)에 나온 큰 유닛: 큰 그림을 읽기 시작하고 그동안은 작은 그림
+	RequestBigArt(Unit);
 	const FYJJAtlas& Atlas = AtlasFor(Def);
 	if (!Atlas.Texture || !Atlas.Texture->GetResource())
 	{
 		return;
 	}
 	// 숨쉬기 그림 (유닛마다 박자를 조금 다르게)
-	const int32 Frames = FMath::Max(FMath::RoundToInt(L.AnimIdleFrames), 1);
-	const int32 Frame = FMath::RoundToInt(L.AnimIdleFirst) + FMath::FloorToInt(AnimClock * L.AnimIdleFps + CenterX) % Frames;
+	const FYJJAnimRange& Idle = AnimFor(Def, EYJJAnim::Idle);
+	const int32 Frame = Idle.First + FMath::FloorToInt(AnimClock * L.AnimIdleFps + CenterX) % FMath::Max(Idle.Frames, 1);
 	const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, Atlas.Texture, 1);
 	AddQuad(Batch, ViewOffset + FVector2f(CenterX - Size * Half, FootY - Size * L.FootAnchor) * ViewScale, FVector2f(Size * ViewScale), Atlas.UV(Frame, RowFor(Def)), Atlas.CellUV, FLinearColor::White, bFaceLeft);
 }

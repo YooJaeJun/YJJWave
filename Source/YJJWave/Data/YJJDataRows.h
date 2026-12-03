@@ -19,6 +19,20 @@ struct FYJJNameValueRow : public FTableRowBase
 	UPROPERTY() FString Note;
 };
 
+/** Anims.csv: 유닛 하나의 동작 하나가 그림 줄에서 차지하는 칸 (없는 동작은 UILayout Anim* 기본) */
+USTRUCT()
+struct FYJJAnimRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString Unit;
+	/** Walk, Attack, Hit, Dazed, Corpse, Idle */
+	UPROPERTY() FString Action;
+	UPROPERTY() int32 First = 0;
+	UPROPERTY() int32 Frames = 0;
+	UPROPERTY() FString Note;
+};
+
 /** Units.csv */
 USTRUCT()
 struct FYJJUnitRow : public FTableRowBase

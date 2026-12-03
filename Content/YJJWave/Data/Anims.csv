@@ -1,0 +1,7 @@
+﻿Name,Unit,Action,First,Frames,Note
+Grunt_Walk,Grunt,Walk,0,12,"AI 영상(Wan 2.2) 통통 행진 28장에서 고른 12장, 걸은 거리로 한 바퀴"
+Grunt_Attack,Grunt,Attack,12,10,"젖히기 → 들어 올리기 → 휘두르기 → 내려침(6번째 = 피해 들어가는 순간) → 복귀"
+Grunt_Hit,Grunt,Hit,22,2,"눈 감고 움찔 (죽어 날아갈 때도 이 그림)"
+Grunt_Dazed,Grunt,Dazed,24,2,"눈 감고 휘청"
+Grunt_Corpse,Grunt,Corpse,26,1,"벌러덩 누워 납작"
+Grunt_Idle,Grunt,Idle,27,4,"숨쉬기"

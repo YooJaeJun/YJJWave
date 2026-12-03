@@ -114,6 +114,7 @@ void FYJJGameDatabase::Load()
 	FillNameValues(TEXT("Tuning.csv"), FYJJTuning::StaticStruct(), &Tuning);
 	FillNameValues(TEXT("UILayout.csv"), FYJJUILayout::StaticStruct(), &Layout);
 	LoadUnits();
+	LoadAnims();
 	LoadSkills();
 	LoadHeroes();
 	LoadBuildings();
@@ -310,6 +311,71 @@ void FYJJGameDatabase::LoadCardGrades()
 	if (CardGrades.Num() == 0)
 	{
 		Problem(TEXT("CardGrades.csv: 재료 등급이 없다"));
+	}
+}
+
+void FYJJGameDatabase::LoadAnims()
+{
+	const FYJJUILayout& L = Layout;
+	const FYJJAnimRange Defaults[] = {
+		{ FMath::RoundToInt(L.AnimWalkFirst), FMath::RoundToInt(L.AnimWalkFrames) },
+		{ FMath::RoundToInt(L.AnimAttackFirst), FMath::RoundToInt(L.AnimAttackFrames) },
+		{ FMath::RoundToInt(L.AnimHitFirst), FMath::RoundToInt(L.AnimHitFrames) },
+		{ FMath::RoundToInt(L.AnimDazedFirst), FMath::RoundToInt(L.AnimDazedFrames) },
+		{ FMath::RoundToInt(L.AnimCorpse), 1 },
+		{ FMath::RoundToInt(L.AnimIdleFirst), FMath::RoundToInt(L.AnimIdleFrames) },
+	};
+	static_assert(UE_ARRAY_COUNT(Defaults) == static_cast<int32>(EYJJAnim::Count), "UILayout 기본 동작 칸이 EYJJAnim 과 맞아야 한다");
+	static_assert(UE_ARRAY_COUNT(AnimActionNames) == static_cast<int32>(EYJJAnim::Count), "Anims.csv 동작 이름이 EYJJAnim 과 맞아야 한다");
+	for (int32 Action = 0; Action < static_cast<int32>(EYJJAnim::Count); ++Action)
+	{
+		DefaultAnims[Action] = Defaults[Action];
+	}
+	TArray<bool> Custom;
+	Custom.Init(false, Units.Num());
+	for (FYJJUnitDef& Def : Units)
+	{
+		for (int32 Action = 0; Action < static_cast<int32>(EYJJAnim::Count); ++Action)
+		{
+			Def.Anims[Action] = Defaults[Action];
+		}
+	}
+	const UDataTable* Table = LoadTable(TEXT("Anims.csv"), FYJJAnimRow::StaticStruct());
+	Table->ForeachRow<FYJJAnimRow>(ContextName, [this, &Custom](const FName& Name, const FYJJAnimRow& Row)
+	{
+		const int32 Unit = FindUnit(Row.Unit, TEXT("Anims.csv"));
+		int32 Action = INDEX_NONE;
+		for (int32 Index = 0; Index < static_cast<int32>(EYJJAnim::Count); ++Index)
+		{
+			if (Row.Action == AnimActionNames[Index])
+			{
+				Action = Index;
+			}
+		}
+		if (Unit == INDEX_NONE || Action == INDEX_NONE || Row.First < 0 || Row.Frames <= 0)
+		{
+			Problem(FString::Printf(TEXT("Anims.csv %s: 유닛·동작 이름이나 칸이 잘못됐다"), *Name.ToString()));
+			return;
+		}
+		Units[Unit].Anims[Action] = { Row.First, Row.Frames };
+		Custom[Unit] = true;
+	});
+	// 줄 칸 수: 표로 정한 유닛은 마지막 동작 칸까지, 아니면 예전 공통 배치 (큰 유닛 BigLogicalCols, 작은 유닛 Units.png 한 줄)
+	for (int32 Unit = 0; Unit < Units.Num(); ++Unit)
+	{
+		FYJJUnitDef& Def = Units[Unit];
+		const bool bBig = Def.BigRow >= 0;
+		const int32 RowColumns = FMath::RoundToInt(bBig ? L.BigLogicalCols : L.UnitColumns);
+		int32 Used = 0;
+		for (const FYJJAnimRange& Range : Def.Anims)
+		{
+			Used = FMath::Max(Used, Range.End());
+		}
+		Def.AnimColumns = Custom[Unit] ? Used : RowColumns;
+		if (!bBig && Used > RowColumns)
+		{
+			Problem(FString::Printf(TEXT("Anims.csv %s: 작은 유닛 동작 칸 %d 이 Units.png 한 줄 %d 칸을 넘는다"), *Def.Id.ToString(), Used, RowColumns));
+		}
 	}
 }
 

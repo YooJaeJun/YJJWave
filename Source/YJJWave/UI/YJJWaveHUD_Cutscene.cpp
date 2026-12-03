@@ -64,7 +64,8 @@ void AYJJWaveHUD::DrawCutscene()
 		if (Atlas.Texture && Atlas.Texture->GetResource())
 		{
 			const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, Atlas.Texture, 1);
-			const int32 Frame = FMath::RoundToInt(L.AnimIdleFirst) + FMath::FloorToInt(Mode->CutsceneTime() * L.AnimIdleFps) % FMath::Max(FMath::RoundToInt(L.AnimIdleFrames), 1);
+			const FYJJAnimRange& Idle = AnimFor(Def, EYJJAnim::Idle);
+			const int32 Frame = Idle.First + FMath::FloorToInt(Mode->CutsceneTime() * L.AnimIdleFps) % FMath::Max(Idle.Frames, 1);
 			AddQuad(Batch, ViewOffset + FVector2f(PX, PY) * ViewScale, FVector2f(Portrait * ViewScale), Atlas.UV(Frame, RowFor(Def)), Atlas.CellUV, FLinearColor::White, Def.Team == EYJJTeam::Enemy);
 		}
 	}

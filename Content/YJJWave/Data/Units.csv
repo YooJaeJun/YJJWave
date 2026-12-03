@@ -1,5 +1,5 @@
 ﻿Name,Team,NameKey,HP,Damage,AttackInterval,Range,Sight,Speed,Radius,Mass,Splash,Knockback,ProjectileSpeed,ProjectileFrame,Bounty,Souls,AtlasRow,DrawSize,Boss,Hero,RaiseUnit,BigRow,PromoteTo,PromoteKills,Bones,PassTerrain,Camp,BigCell,BigSub,ShadowW
-Grunt,Player,Unit.Grunt,40,8,0.9,4,700,55,12,1,0,0,0,0,0,0,0,67,0,0,,-1,Veteran,3,0,0,0,0,1,0.45
+Grunt,Player,Unit.Grunt,40,8,0.9,4,700,55,12,1,0,0,0,0,0,0,0,90,0,0,,-1,Veteran,3,0,0,0,0,1,0.33
 Archer,Player,Unit.Archer,25,7,1.4,260,800,50,10,1,0,0,520,0,0,0,1,55,0,0,,-1,,0,0,0,0,0,1,0.45
 Shield,Player,Unit.Shield,140,6,1.2,4,650,40,12,3,0,0,0,0,0,0,2,65,0,0,,-1,,0,0,0,0,0,1,0.5
 Brute,Player,Unit.Brute,220,30,1.8,6,700,45,16,5,34,700,0,0,0,0,3,82,0,0,,-1,,0,0,0,0,0,1,0.5

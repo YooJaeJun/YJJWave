@@ -245,6 +245,7 @@ BubbleHeadShare,0.85,말풍선 꼬리 끝: 유닛 발에서 그림 크기의 이
 PerkIconScale,0.72,중간·주문 별 효과 그림 크기 (바탕 원 지름 배율)
 PerkIconDim,0.45,아직 못 찍는 별 효과 그림 밝기
 UnitCell,128,Units.png 칸 크기
+UnitColumns,32,Units.png 한 줄 칸 수 (작은 유닛 동작 칸은 이 안에 · generate_art UNIT_COLS)
 FxCell,256,Fx.png 칸 크기
 BuildingCell,256,Buildings.png 칸 크기
 UiCell,128,UI.png 칸 크기

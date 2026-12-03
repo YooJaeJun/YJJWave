@@ -452,6 +452,7 @@ struct FYJJUILayout
 	UPROPERTY() float PerkIconDim = 0.f;   // 아직 못 찍는 별 효과 그림 밝기
 	// ---- 아틀라스 (Tools/Art/generate_art.py 와 같아야 한다) ----
 	UPROPERTY() float UnitCell = 0.f;   // Units.png 칸 크기
+	UPROPERTY() float UnitColumns = 0.f;   // Units.png 한 줄 칸 수 (작은 유닛 동작 칸은 이 안에 들어가야 한다)
 	UPROPERTY() float FxCell = 0.f;   // Fx.png 칸 크기
 	UPROPERTY() float BuildingCell = 0.f;   // Buildings.png 칸 크기
 	UPROPERTY() float UiCell = 0.f;   // UI.png 칸 크기

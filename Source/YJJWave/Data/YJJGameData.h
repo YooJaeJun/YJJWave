@@ -27,6 +27,8 @@ public:
 	static FYJJGameDatabase& Get();
 	/** Skills.csv Kind 열 이름 (EYJJSkillKind 순서) */
 	inline static const TCHAR* SkillKindNames[] = { TEXT("Area"), TEXT("Front"), TEXT("Ranged"), TEXT("Summon") };
+	/** Anims.csv Action 열 이름 (EYJJAnim 순서) */
+	inline static const TCHAR* AnimActionNames[] = { TEXT("Walk"), TEXT("Attack"), TEXT("Hit"), TEXT("Dazed"), TEXT("Corpse"), TEXT("Idle") };
 
 	void Reload();
 
@@ -52,6 +54,9 @@ public:
 	/** Heroes.csv: 고를 수 있는 영웅 (Order 순서) */
 	TArray<FYJJHeroDef> Heroes;
 
+	/** UILayout Anim* 공통 동작 칸 (Anims.csv 에 없는 유닛, 큰 유닛의 Units.png 작은 그림 줄) */
+	FYJJAnimRange DefaultAnims[static_cast<int32>(EYJJAnim::Count)];
+
 	/** 읽으면서 생긴 문제 (빠진 이름, 모르는 유닛…) */
 	TArray<FString> Problems;
 
@@ -65,6 +70,8 @@ private:
 	void FillNameValues(const TCHAR* File, const UScriptStruct* Struct, void* Data);
 
 	void LoadUnits();
+	/** 유닛마다 동작 칸: UILayout 기본값을 넣고 Anims.csv 로 덮어쓴 뒤 칸 수를 검사한다 (LoadUnits 다음) */
+	void LoadAnims();
 	void LoadBuildings();
 	void LoadRegions();
 	void LoadStages();
