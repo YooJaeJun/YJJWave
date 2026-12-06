@@ -2005,6 +2005,11 @@ GEMINI_LID_OVER = 1.12             # 뚜껑 너비 = 아가리 너비 × 이 배
 GEMINI_LID_SEAT = 0.62             # 뚜껑 그림에서 아가리 가운데에 걸리는 높이 (뚜껑 높이 비율)
 GEMINI_POT_MOUTH = (0.231, 0.539, 0.122)   # 솥 아가리 가운데 y, 너비, 높이 (칸 비율, 솥 너비 GEMINI_POT_WIDTH 기준)
 STAR_WHITE_LIFT = 70               # 흰 별: 밝기를 이만큼 올린다
+UI_DOT = 4                         # UI.png 도트 한 칸 (128 칸 기준 32x32). 아이콘 48px·패널 모서리 18px 로 그리면 화면 약 1.5~2.3px = 확대한 바닥 도트와 같은 결
+UI_PALETTE_SOURCES = ("Ground.png", "Buildings.png", "Units.png", "Props.png")   # UI 색을 맞출 도트 그림 (Content/YJJWave/Art)
+UI_PALETTE_COLORS = 64             # 공용 색 수
+UI_PALETTE_REDUCE = 4              # 색을 뽑을 때 줄이는 배율 (빠르게)
+UI_PALETTE_SAMPLES = 60000         # 색 뽑기 표본 수
 
 
 def gemini_icons(sheet):
@@ -2082,7 +2087,63 @@ def ui_atlas():
         put(cell, _fit_icon(sheets[sheet][index], C))
     for (sheet, index), cell in GEMINI_STAR_CELLS.items():
         put(cell, _fit_icon(_white_star(sheets[sheet][index]), C))
-    return atlas
+    return ui_pixel_pass(atlas, C, keep_color=set(GEMINI_STAR_CELLS.values()))
+
+
+def world_palette():
+    """배경·건물·유닛 도트 그림에서 뽑은 공용 색 (UI 를 같은 톤으로). 서로 먼 색부터 씨앗으로 잡아 드문 색도 남긴다"""
+    import numpy as np
+    px = []
+    for name in UI_PALETTE_SOURCES:
+        path = os.path.join(OUT, name)
+        if not os.path.exists(path):
+            continue
+        a = np.asarray(Image.open(path).convert("RGBA").reduce(UI_PALETTE_REDUCE)).reshape(-1, 4)
+        px.append(a[a[:, 3] > 200, :3].astype(np.float32))
+    px = np.concatenate(px)
+    px = px[np.random.default_rng(0).choice(len(px), min(len(px), UI_PALETTE_SAMPLES), replace=False)]
+    uniq = np.unique(np.round(px / 4) * 4, axis=0)
+    seeds = [uniq[np.argmin(uniq.sum(1))]]
+    dist = ((uniq - seeds[0]) ** 2).sum(1)
+    for _ in range(UI_PALETTE_COLORS - 1):
+        seeds.append(uniq[dist.argmax()])
+        dist = np.minimum(dist, ((uniq - seeds[-1]) ** 2).sum(1))
+    cen = np.array(seeds)
+    for _ in range(8):
+        lab = np.argmin(((px[:, None] - cen[None]) ** 2).sum(-1), 1)
+        cen = np.array([px[lab == k].mean(0) if (lab == k).any() else cen[k] for k in range(len(cen))])
+    return cen
+
+
+def ui_pixel_pass(atlas, C, keep_color=()):
+    """UI 칸마다 도트 격자(UI_DOT px = 화면 약 2px)로 맞추고 색을 배경·유닛 공용 색으로 바꾼다. 투명도도 칸 단위로 딱 자른다"""
+    import numpy as np
+    pal = world_palette()
+    a = np.asarray(atlas).astype(np.float32)
+    H, W = a.shape[:2]
+    d = UI_DOT
+    blocks = a.reshape(H // d, d, W // d, d, 4).transpose(0, 2, 1, 3, 4).reshape(H // d, W // d, d * d, 4)
+    alpha = blocks[..., 3]
+    solid = alpha > 128
+    rgb = blocks[..., :3]
+    ink = ((rgb @ np.array([0.3, 0.59, 0.11], np.float32)) < 70) & solid
+    ink_color = (rgb * ink[..., None]).sum(2) / np.maximum(ink.sum(-1, keepdims=True), 1)
+    body = (rgb * solid[..., None]).sum(2) / np.maximum(solid.sum(-1, keepdims=True), 1)
+    color = np.where((ink.sum(-1) >= solid.sum(-1) * 0.18)[..., None] & (ink.sum(-1) > 0)[..., None], ink_color, body)
+    on = solid.mean(-1) >= 0.5
+    flat = color.reshape(-1, 3)
+    mapped = pal[np.argmin(((flat[:, None] - pal[None]) ** 2).sum(-1), 1)].reshape(color.shape)
+    gh, gw = on.shape
+    cells_per_row = W // C
+    keep = np.zeros((gh, gw), bool)
+    for cell in keep_color:
+        y0, x0 = (cell // cells_per_row) * C // d, (cell % cells_per_row) * C // d
+        keep[y0:y0 + C // d, x0:x0 + C // d] = True
+    final = np.where(keep[..., None], color, mapped)
+    out = np.zeros((gh, gw, 4), np.uint8)
+    out[..., :3] = np.clip(final, 0, 255).astype(np.uint8)
+    out[..., 3] = np.where(on, 255, 0)
+    return Image.fromarray(out, "RGBA").resize((W, H), Image.NEAREST)
 
 
 # ------------------------------------------------------------------------------------------------

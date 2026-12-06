@@ -680,6 +680,9 @@ struct FYJJUILayout
 	UPROPERTY() float CardIconSize = 0.f;   // 양념 카드 그림 크기
 	UPROPERTY() float CardSubGap = 0.f;   // 양념 고르기 제목과 설명 사이
 	UPROPERTY() float CardLineGap = 0.f;   // 맛 설명 줄 사이
+	UPROPERTY() float CardInset = 0.f;   // 양념 카드 글을 나무 틀에서 띄우는 안쪽 여백
+	UPROPERTY() float CardTextMinScale = 1.f;   // 카드 글이 넘칠 때 줄일 수 있는 최소 배율
+	UPROPERTY() float CardTextShrinkStep = 0.f;   // 넘칠 때 한 번에 줄이는 배율
 	UPROPERTY() float SeasoningIcon = 0.f;   // 좌측 패널 넣은 양념 그림 크기
 	UPROPERTY() float SeasoningIconMin = 0.f;   // 화면 아래 자리가 모자라면 양념 그림을 이만큼까지 줄인다
 	UPROPERTY() float SeasoningGap = 0.f;   // 넣은 양념 그림 사이

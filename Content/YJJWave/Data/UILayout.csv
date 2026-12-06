@@ -455,15 +455,18 @@ GlowSpeed,5,반짝임 속도
 NumberMan,10000,이 이상은 만 단위로
 NumberEok,100000000,이 이상은 억 단위로
 CardW,300,양념 카드 너비
-CardPickH,330,양념 카드 높이
-CardIconSize,110,양념 카드 그림 크기
+CardPickH,360,양념 카드 높이
+CardIconSize,84,양념 카드 그림 크기
 CardSubGap,10,양념 고르기 제목과 설명 사이
 CardLineGap,4,맛 설명 줄 사이
+CardInset,24,양념 카드 글을 나무 틀에서 띄우는 안쪽 여백
+CardTextMinScale,0.6,카드 글이 넘칠 때 줄일 수 있는 최소 배율
+CardTextShrinkStep,0.05,넘칠 때 한 번에 줄이는 배율
 SeasoningIcon,34,좌측 패널 넣은 양념 그림 크기
 SeasoningIconMin,20,화면 아래 자리가 모자라면 양념 그림을 이만큼까지 줄인다
 SeasoningGap,6,넣은 양념 그림 사이
 CardPickGap,30,카드 사이
-CardTitleY,110,카드 고르기 제목 y
+CardTitleY,175,카드 고르기 제목 y
 ScoopDipTime,0.1,국자가 솥에 들어가는 시간 (초)
 ScoopRiseTime,0.12,국자가 솥에서 올라오는 시간
 ScoopSpinTime,0.26,첫 재료가 휙휙 바뀌는 시간 (솥에 들어갈 때부터)
@@ -475,20 +478,20 @@ ScoopReelStepsExtra,2,다음 재료일수록 더 바뀌는 횟수
 ScoopNearMissChance,0.4,흔한 재료일 때 금빛 김이 올랐다가 꺼질 확률 (아깝다)
 ScoopNearMissExtra,0.1,아깝다 재료는 이만큼 더 버틴다
 ScoopHintStart,0.35,도는 동안 이 진행부터 김 색이 등급을 흘린다
-ScoopLadleSize,200,국자 크기
+ScoopLadleSize,140,국자 크기
 ScoopBowlX,0.3,국자 그림에서 오목한 곳 가운데 x (칸 비율)
 ScoopBowlY,0.74,국자 그림에서 오목한 곳 가운데 y (칸 비율)
-ScoopItemSize,96,국자에 담긴 재료 크기
+ScoopItemSize,70,국자에 담긴 재료 크기
 ScoopItemLift,0.3,재료가 오목한 곳보다 이만큼 위 (재료 크기 비율)
 ScoopReelShift,0.7,재료가 바뀔 때 위에서 내려오는 거리 (재료 크기 비율)
 ScoopHoldTilt,-0.25,솥 위에서 들고 있는 국자 기울기 (라디안)
 ScoopTossTilt,0.55,재료를 던질 때 국자를 카드 쪽으로 튕기는 각도
 ScoopWobble,0.08,도는 동안 국자가 덜덜 떨리는 각도
 ScoopWobbleSpeed,38,덜덜 떨리는 빠르기
-ScoopPotSize,300,카드 아래 큰 솥 크기
-ScoopPotBottom,20,솥 아래 끝이 화면 아래에서 이만큼 위
-ScoopHoldLift,70,들고 있을 때 국자 오목한 곳이 솥 아가리보다 이만큼 위
-ScoopDipDepth,60,솥에 들어갔을 때 오목한 곳이 아가리보다 이만큼 아래 (솥에 가린다)
+ScoopPotSize,190,카드 아래 큰 솥 크기
+ScoopPotBottom,165,솥 아래 끝이 화면 아래에서 이만큼 위
+ScoopHoldLift,50,들고 있을 때 국자 오목한 곳이 솥 아가리보다 이만큼 위
+ScoopDipDepth,40,솥에 들어갔을 때 오목한 곳이 아가리보다 이만큼 아래 (솥에 가린다)
 ScoopLockPop,1.35,카드에 떨어진 재료가 처음 튀는 크기
 ScoopBackTint,0.42,아직 안 뜬 카드 뒷면 밝기 (불투명)
 ScoopNextTint,0.62,지금 뜨고 있는 자리 카드 뒷면 밝기

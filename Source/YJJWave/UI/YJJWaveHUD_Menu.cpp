@@ -82,7 +82,8 @@ void AYJJWaveHUD::DrawTitle()
 		}
 	}
 	const int32 Grunt = YJJData::Buildings().Num() > 0 ? YJJData::Building(0).Unit : INDEX_NONE;
-	const int32 Skeleton = YJJData::Units().IndexOfByPredicate([](const FYJJUnitDef& Def) { return Def.Team == EYJJTeam::Enemy && !Def.bBoss; });
+	// 첫 스테이지 적(멧돼지)이 맞선다 (예전 해골 그림은 지금 화풍과 안 맞는다)
+	const int32 Skeleton = YJJData::Units().IndexOfByPredicate([](const FYJJUnitDef& Def) { return Def.Id == TitleEnemyUnit; });
 	const int32 Rows = FMath::RoundToInt(L.TitleArmyRows);
 	const int32 Cols = FMath::RoundToInt(L.TitleArmyCols);
 	for (int32 Row = 0; Row < Rows; ++Row)

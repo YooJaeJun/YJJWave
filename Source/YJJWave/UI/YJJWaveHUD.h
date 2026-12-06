@@ -660,7 +660,7 @@ private:
 	inline static const FName SoundBanner = TEXT("Banner");
 	static constexpr const TCHAR* BaseFontPath = TEXT("/Engine/EngineFonts/Roboto.Roboto");
 	static constexpr const TCHAR* FontFolder = TEXT("YJJWave/Fonts");
-	static constexpr const TCHAR* KoreanFontFile = TEXT("DoHyeon-Regular.ttf");
+	static constexpr const TCHAR* KoreanFontFile = TEXT("Galmuri11-Bold.ttf");
 	static constexpr const TCHAR* FontFileKey = TEXT("Font.File");
 	static constexpr int32 HangulFirst = 0x1100;
 	static constexpr int32 HangulLast = 0xD7A3;

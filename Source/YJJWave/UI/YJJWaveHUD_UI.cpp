@@ -1260,7 +1260,10 @@ void AYJJWaveHUD::DrawScoopCard(int32 Index, float X, float Y, float Since)
 
 	const bool bHover = bDone && HoverButton(EButton::Card) && ButtonAt(ToVirtual(MouseScreen()))->Index == Index;
 	DrawPanel(X, Y, L.CardW, L.CardPickH, bHover ? FMath::Lerp(YJJUI::PanelTint, YJJUI::Highlight, Half) : YJJUI::PanelTint, FMath::RoundToInt(L.UiCard));
-	DrawLabel(FString::FromInt(Index + 1), X + Pad, Y + Pad, L.MidText, YJJUI::Highlight);
+	// 글은 나무 틀 안쪽(CardInset)에만
+	const float Inset = L.CardInset;
+	const float TextW = L.CardW - Inset * 2.f;
+	DrawLabel(FString::FromInt(Index + 1), X + Inset, Y + Inset, L.MidText, YJJUI::Highlight);
 	// 등급 띠 (카드 윗변에 걸친다)
 	if (Grade)
 	{
@@ -1278,21 +1281,39 @@ void AYJJWaveHUD::DrawScoopCard(int32 Index, float X, float Y, float Since)
 		DrawIcon(Def.Icon, X + (L.CardW - Size) * Half, RowY + (L.CardIconSize - Size) * Half, Size);
 	}
 	RowY += L.CardIconSize + Pad * Half;
-	DrawLabel(YJJLoc::Get(Def.NameKey), X + L.CardW * Half, RowY, L.MidText, YJJUI::Paper, Half, L.CardW - Pad * 2.f);
+	DrawLabel(YJJLoc::Get(Def.NameKey), X + L.CardW * Half, RowY, L.MidText, YJJUI::Paper, Half, TextW);
 	RowY += L.MidText + Pad * Half;
-	if (!Def.FlavorKey.IsEmpty())
+	// 맛 설명·효과가 카드 아래로 넘치면 글자를 조금씩 줄여 다시 맞춘다
+	const FString Flavor = Def.FlavorKey.IsEmpty() ? FString() : YJJLoc::Get(Def.FlavorKey);
+	const FString Effect = EffectText(Def);
+	const float Bottom = Y + L.CardPickH - Inset;
+	float Scale = 1.f;
+	TArray<FString> FlavorLines;
+	TArray<FString> EffectLines;
+	for (;;)
 	{
-		for (const FString& Line : WrapText(YJJLoc::Get(Def.FlavorKey), L.TinyText, L.CardW - Pad * 2.f))
+		FlavorLines = Flavor.IsEmpty() ? TArray<FString>() : WrapText(Flavor, L.TinyText * Scale, TextW);
+		EffectLines = WrapText(Effect, L.SmallText * Scale, TextW);
+		const float Need = FlavorLines.Num() * (L.TinyText * Scale + L.CardLineGap) + (FlavorLines.Num() > 0 ? Pad * Half : 0.f) + EffectLines.Num() * L.TipLineH * Scale;
+		if (RowY + Need <= Bottom || Scale <= L.CardTextMinScale)
 		{
-			DrawLabel(Line, X + L.CardW * Half, RowY, L.TinyText, YJJUI::Muted, Half);
-			RowY += L.TinyText + L.CardLineGap;
+			break;
 		}
+		Scale = FMath::Max(Scale - L.CardTextShrinkStep, L.CardTextMinScale);
+	}
+	for (const FString& Line : FlavorLines)
+	{
+		DrawLabel(Line, X + L.CardW * Half, RowY, L.TinyText * Scale, YJJUI::Muted, Half, TextW);
+		RowY += L.TinyText * Scale + L.CardLineGap;
+	}
+	if (FlavorLines.Num() > 0)
+	{
 		RowY += Pad * Half;
 	}
-	for (const FString& Line : WrapText(EffectText(Def), L.SmallText, L.CardW - Pad * 2.f))
+	for (const FString& Line : EffectLines)
 	{
-		DrawValueLabel(Line, X + Pad, RowY, L.SmallText, YJJUI::Paper, L.CardW - Pad * 2.f);
-		RowY += L.TipLineH;
+		DrawValueLabel(Line, X + Inset, RowY, L.SmallText * Scale, YJJUI::Paper, TextW);
+		RowY += L.TipLineH * Scale;
 	}
 	if (bDone)
 	{
