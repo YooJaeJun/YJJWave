@@ -37,6 +37,15 @@ enum class EYJJGradeScale : uint8
 	B,
 };
 
+/** Synergies.csv: 진지 칸 이웃 효과. Building 병영 바로 옆(위아래·좌우)에 Neighbor 병영이 하나 있을 때마다 Building 병사에 Stat += Value */
+struct FYJJSynergy
+{
+	int32 Building = INDEX_NONE;
+	int32 Neighbor = INDEX_NONE;
+	EYJJStat Stat = EYJJStat::HP;
+	float Value = 0.f;
+};
+
 /** CardGrades.csv: 국자로 뜬 재료 등급 (흔함 → 귀함 → 전설) */
 struct FYJJCardGrade
 {
@@ -302,6 +311,7 @@ struct FYJJSkillDef
 	float DamageScale = 0.f;  // 한 번 피해 = 공격력 × 이 값
 	float Knockback = 0.f;
 	int32 AutoCount = 0;      // Auto·영웅 AI: 판단 기준 수
+	bool bUltimate = false;   // 궁극기: 맞는 순간만 히트스톱·느린 화면
 	EYJJSkillKind Kind = EYJJSkillKind::Area;
 	int32 SummonUnit = INDEX_NONE;   // 쓸 때 둘레에 불러내는 유닛
 	int32 SummonCount = 0;

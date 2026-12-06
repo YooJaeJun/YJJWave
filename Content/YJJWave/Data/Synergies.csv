@@ -1,0 +1,16 @@
+﻿Name,Building,Neighbor,Stat,Value,Note
+BarracksPack,Barracks,Barracks,SpawnRate,0.12,졸병 막사끼리 붙이면 생산이 빨라진다 (이웃 하나마다)
+BarracksSmith,Barracks,Forge,Damage,0.3,대장간 옆 졸병은 무기가 좋다
+ArcherCover,ArcherPost,ShieldHall,Damage,0.3,방패 뒤에서 마음 놓고 쏜다
+ArcherVolley,ArcherPost,ArcherPost,AttackSpeed,0.1,궁수끼리 박자 맞춰 쏜다
+ShieldDrill,ShieldHall,Barracks,HP,0.25,졸병을 지키며 단련된 방패병
+BruteArmor,Forge,ShieldHall,HP,0.3,방패 막사 옆 망치 대장은 갑옷을 얻는다
+BruteRage,Forge,Barracks,AttackSpeed,0.15,졸병들의 응원에 망치가 빨라진다
+DrumBarracks,Barracks,Drum,AttackSpeed,0.15,북 망루 장단에 맞춰 싸운다
+DrumArcherPost,ArcherPost,Drum,AttackSpeed,0.15,북 망루 장단에 맞춰 싸운다
+DrumShieldHall,ShieldHall,Drum,AttackSpeed,0.15,북 망루 장단에 맞춰 싸운다
+DrumForge,Forge,Drum,AttackSpeed,0.15,북 망루 장단에 맞춰 싸운다
+DrumVetCamp,VetCamp,Drum,AttackSpeed,0.15,북 망루 장단에 맞춰 싸운다
+DrumGeneralHall,GeneralHall,Drum,AttackSpeed,0.15,북 망루 장단에 맞춰 싸운다
+VetDrill,VetCamp,Barracks,Damage,0.2,졸병을 가르치는 노병은 기합이 세다
+GeneralGuard,GeneralHall,ShieldHall,HP,0.3,방패병이 지키는 장군은 단단하다

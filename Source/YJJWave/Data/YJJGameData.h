@@ -47,6 +47,8 @@ public:
 	TArray<FYJJBrothStage> Broth;
 	/** CardGrades.csv: 재료 등급 (Order 순서, 0 = 흔함) */
 	TArray<FYJJCardGrade> CardGrades;
+	/** Synergies.csv: 진지 칸 이웃 효과 */
+	TArray<FYJJSynergy> Synergies;
 	/** Dialogues.csv: 말풍선 대화 */
 	TArray<FYJJTalk> Talks;
 	/** Skills.csv: 영웅·보스 큰 범위 스킬 (유닛 Def.Skill 이 번호) */
@@ -80,6 +82,7 @@ private:
 	void LoadSpells();
 	void LoadBroth();
 	void LoadCardGrades();
+	void LoadSynergies();
 	void LoadDialogues();
 	void LoadSkills();
 	void LoadHeroes();
@@ -128,6 +131,7 @@ namespace YJJData
 	YJJWAVE_API TConstArrayView<FYJJPerkDef> Cards();
 	YJJWAVE_API TConstArrayView<FYJJBrothStage> Broth();
 	YJJWAVE_API TConstArrayView<FYJJCardGrade> CardGrades();
+	YJJWAVE_API TConstArrayView<FYJJSynergy> Synergies();
 	YJJWAVE_API TConstArrayView<FYJJTalk> Talks();
 	YJJWAVE_API TConstArrayView<FYJJSkillDef> Skills();
 	YJJWAVE_API const FYJJSkillDef& Skill(int32 Index);

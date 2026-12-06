@@ -125,6 +125,7 @@ void FYJJGameDatabase::Load()
 	LoadCards();
 	LoadBroth();
 	LoadCardGrades();
+	LoadSynergies();
 	LoadDialogues();
 
 	UE_LOG(LogYJJWave, Display, TEXT("[Data] 유닛 %d, 병영 %d, 스테이지 %d, 특성 %d, 문제 %d"), Units.Num(), Buildings.Num(), Stages.Num(), Perks.Num(), Problems.Num());
@@ -316,6 +317,28 @@ void FYJJGameDatabase::LoadCardGrades()
 	}
 }
 
+void FYJJGameDatabase::LoadSynergies()
+{
+	Synergies.Reset();
+	const UDataTable* Table = LoadTable(TEXT("Synergies.csv"), FYJJSynergyRow::StaticStruct());
+	Table->ForeachRow<FYJJSynergyRow>(ContextName, [this](const FName& Name, const FYJJSynergyRow& Row)
+	{
+		FYJJSynergy Synergy;
+		Synergy.Building = FindBuilding(Row.Building, TEXT("Synergies.csv"));
+		Synergy.Neighbor = FindBuilding(Row.Neighbor, TEXT("Synergies.csv"));
+		Synergy.Value = Row.Value;
+		if (!ParseStat(Row.Stat, Synergy.Stat))
+		{
+			Problem(FString::Printf(TEXT("Synergies.csv %s: 모르는 능력치 %s"), *Name.ToString(), *Row.Stat));
+			return;
+		}
+		if (Synergy.Building != INDEX_NONE && Synergy.Neighbor != INDEX_NONE)
+		{
+			Synergies.Add(Synergy);
+		}
+	});
+}
+
 void FYJJGameDatabase::LoadAnims()
 {
 	const FYJJUILayout& L = Layout;
@@ -422,6 +445,7 @@ void FYJJGameDatabase::LoadSkills()
 		Def.DamageScale = Row.DamageScale;
 		Def.Knockback = Row.Knockback;
 		Def.AutoCount = FMath::Max(Row.AutoCount, 1);
+		Def.bUltimate = Row.Ultimate != 0;
 		const int32 KindIndex = Algo::IndexOf(SkillKindNames, Row.Kind);
 		Def.Kind = KindIndex != INDEX_NONE ? static_cast<EYJJSkillKind>(KindIndex) : EYJJSkillKind::Area;
 		if (KindIndex == INDEX_NONE)
@@ -925,6 +949,7 @@ TConstArrayView<FYJJPerkDef> YJJData::Perks() { return FYJJGameDatabase::Get().P
 TConstArrayView<FYJJPerkDef> YJJData::Cards() { return FYJJGameDatabase::Get().Cards; }
 TConstArrayView<FYJJBrothStage> YJJData::Broth() { return FYJJGameDatabase::Get().Broth; }
 TConstArrayView<FYJJCardGrade> YJJData::CardGrades() { return FYJJGameDatabase::Get().CardGrades; }
+TConstArrayView<FYJJSynergy> YJJData::Synergies() { return FYJJGameDatabase::Get().Synergies; }
 TConstArrayView<FYJJSkillDef> YJJData::Skills() { return FYJJGameDatabase::Get().Skills; }
 const FYJJSkillDef& YJJData::Skill(int32 Index) { return FYJJGameDatabase::Get().Skills[Index]; }
 TConstArrayView<FYJJHeroDef> YJJData::Heroes() { return FYJJGameDatabase::Get().Heroes; }

@@ -272,6 +272,12 @@ AnimDazedFirst,16,헤벌레(세게 밀려 휘청) 첫 칸
 AnimDazedFrames,2,헤벌레 칸 수
 AnimDazedImpulse,90,밀쳐진 속력이 이보다 크면 헤벌레 그림
 AnimDazedFps,5,헤벌레 초당 칸
+RefitBarW,420,정비 남은 시간 막대 너비
+RefitBarH,12,정비 남은 시간 막대 높이
+RefitBarBackAlpha,0.6,막대 바탕 진하기
+RefitBarWarn,0.3,남은 비율이 이보다 적으면 빨강
+SynergyLinkWidth,5,이웃 효과 선 굵기
+SynergyLinkAlpha,0.8,이웃 효과 선 진하기
 MotionBreath,0.035,코드 몸짓: 숨쉬기 부풂 (그림 크기 비율)
 MotionBreathHz,0.7,코드 몸짓: 숨쉬기 초당 번
 MotionWalkHops,2,코드 몸짓: 걷기 한 바퀴(걸은 거리)에 뛰는 번
@@ -486,7 +492,7 @@ ScoopDipDepth,60,솥에 들어갔을 때 오목한 곳이 아가리보다 이만
 ScoopLockPop,1.35,카드에 떨어진 재료가 처음 튀는 크기
 ScoopBackTint,0.42,아직 안 뜬 카드 뒷면 밝기 (불투명)
 ScoopNextTint,0.62,지금 뜨고 있는 자리 카드 뒷면 밝기
-ScoopShade,0.82,국자 뜨기 화면 뒤 어둡게 (전장이 덜 비치게)
+ScoopShade,0.25,국자 뜨기 화면 뒤 어둡게 (전장이 덜 비치게)
 ScoopSteamPuffs,4,국자 위 김 수
 ScoopSteamSize,130,국자 위 김 크기
 ScoopSteamRise,110,김이 올라가는 높이

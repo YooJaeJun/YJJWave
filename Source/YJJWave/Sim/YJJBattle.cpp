@@ -101,6 +101,8 @@ void FYJJBattle::Reset(int32 InStage, const FYJJProgress& Progress)
 	}
 
 	EnemyCarry.Reset();
+	HordeCarry = 0.f;
+	HordeUnpaid = 0.f;
 	EnemyCarry.AddZeroed(YJJData::Units().Num());
 	// 처음부터 지어진 병영: 시작하자마자 병사가 나온다 (첫 칸부터 차례로)
 	for (int32 Index = 0; Index < StageDef().StartBuild.Num() && Plots.IsValidIndex(Index); ++Index)
@@ -485,8 +487,11 @@ void FYJJBattle::HandleSkillEvents()
 		}
 		AddEffect(EYJJEffectKind::SkillBlast, Event.Pos, T.SkillBlastTime, Skill.Radius).Side = Side;
 		Sounds.Add(SoundSmack);
-		// 큰 스킬이 맞는 순간 아주 잠깐 멈칫
-		HitStopLeft = T.HitStopTime;
+		// 궁극기가 맞는 순간만 아주 잠깐 멈칫 (자주 멈추면 흐름이 끊긴다)
+		if (Skill.bUltimate)
+		{
+			HitStopLeft = T.HitStopTime;
+		}
 		if (Skill.SummonUnit != INDEX_NONE)
 		{
 			SummonAround(Skill, Event.Pos, Event.Team);
@@ -500,7 +505,7 @@ void FYJJBattle::HandleSkillEvents()
 		{
 			AddEffect(EYJJEffectKind::SkillText, Event.Pos, T.SkillTextTime, Skill.Radius, static_cast<float>(Event.Kills)).Side = Side;
 		}
-		if (Event.Kills >= T.SkillSlowMoKills)
+		if (Skill.bUltimate && Event.Kills >= T.SkillSlowMoKills)
 		{
 			SlowMoLeft = FMath::Max(SlowMoLeft, T.SkillSlowMoTime);
 		}
@@ -645,7 +650,28 @@ float FYJJBattle::ChargeReady() const
 float FYJJBattle::TimeScale() const
 {
 	const FYJJTuning& T = YJJData::Tune();
-	return HitStopLeft > 0.f ? T.HitStopScale : (SlowMoLeft > 0.f ? T.BossSlowMo : 1.f);
+	const float Scale = HitStopLeft > 0.f ? T.HitStopScale : (SlowMoLeft > 0.f ? T.BossSlowMo : 1.f);
+	// 양념을 고르는 동안은 전장이 느리게 흐른다 (멈추지는 않는다)
+	return bCardPending ? FMath::Min(Scale, T.RefitSlowMo) : Scale;
+}
+
+void FYJJBattle::TickRealTime(float RealDeltaSeconds)
+{
+	HitStopLeft = FMath::Max(HitStopLeft - RealDeltaSeconds, 0.f);
+	// 정비 시간은 실제 초로 센다 (느린 화면이라도 9초면 끝). 고르지 않고 넘기면 양념은 사라진다
+	if (bCardPending)
+	{
+		CardTimeLeft -= RealDeltaSeconds;
+		if (CardTimeLeft <= 0.f)
+		{
+			bCardPending = false;
+			CardOffer.Reset();
+			CardOfferGrades.Reset();
+			UE_LOG(LogYJJWave, Display, TEXT("[Battle] 정비 시간 끝: 양념을 못 골랐다"));
+		}
+	}
+}
+
 }
 
 void FYJJBattle::Finish(bool bWon)
@@ -825,6 +851,7 @@ void FYJJBattle::OfferCards()
 	}
 	++CardOfferSerial;
 	bCardPending = true;
+	CardTimeLeft = YJJData::Tune().RefitTime;
 }
 
 int32 FYJJBattle::RollCardGrade()
@@ -899,6 +926,7 @@ void FYJJBattle::TickEnemies(float Dt)
 	}
 	for (const FYJJWaveSpawn& Spawn : StageDef().Waves[Level - 1].Spawns)
 	{
+		RateSum += Spawn.Rate;
 		float& Carry = EnemyCarry[Spawn.Unit];
 		Carry += Spawn.Rate * Dt;
 		while (Carry >= 1.f)
@@ -907,20 +935,89 @@ void FYJJBattle::TickEnemies(float Dt)
 			SpawnEnemy(Spawn.Unit);
 		}
 	}
+
+	// 물결 압박: 아군이 불어난 만큼 적도 쏟아진다 (전장의 적이 아군 × HordeRatio 보다 적으면 모자란 만큼 빠르게 채운다).
+	// 몬스터 종류는 이번 웨이브 생산 비율대로
+	const FYJJTuning& T = YJJData::Tune();
+	const float Missing = Horde.Num(EYJJTeam::Player) * T.HordeRatio - Horde.Num(EYJJTeam::Enemy);
+	if (Missing <= 0.f || RateSum <= 0.f)
+	{
+		return;
+	}
+	HordeCarry += Missing * T.HordeCatchUp * Dt;
+	while (HordeCarry >= 1.f)
+	{
+		HordeCarry -= 1.f;
+		float Pick = Random.FRand() * RateSum;
+		for (const FYJJWaveSpawn& Spawn : Spawns)
+		{
+			Pick -= Spawn.Rate;
+			if (Pick <= 0.f && Spawn.Rate > 0.f)
+			{
+				SpawnEnemy(Spawn.Unit);
+				HordeUnpaid += 1.f;
+				break;
+			}
+		}
+	}
 }
 
-FYJJSpawnStats FYJJBattle::PlayerStats(int32 Building, int32 BuildingLevel) const
+FYJJSpawnStats FYJJBattle::PlayerStats(int32 Building, int32 BuildingLevel, int32 PlotIndex) const
 {
 	const FYJJBuildingDef& Def = YJJData::Building(Building);
 	const float LevelScale = 1.f + Def.StatPerLevel * (BuildingLevel - 1);
+	auto Total = [this, Building, PlotIndex](EYJJStat Stat) { return Bonus(Stat, Building) + SynergyBonus(PlotIndex, Stat); };
 	FYJJSpawnStats Stats;
-	Stats.HP = LevelScale * (1.f + Bonus(EYJJStat::HP, Building));
-	Stats.Damage = LevelScale * (1.f + Bonus(EYJJStat::Damage, Building));
-	Stats.AttackSpeed = 1.f + Bonus(EYJJStat::AttackSpeed, Building);
-	Stats.MoveSpeed = 1.f + Bonus(EYJJStat::MoveSpeed, Building);
-	Stats.Splash = 1.f + Bonus(EYJJStat::Splash, Building);
-	Stats.Multishot = 1 + FMath::RoundToInt(Bonus(EYJJStat::Multishot, Building));
+	Stats.HP = LevelScale * (1.f + Total(EYJJStat::HP));
+	Stats.Damage = LevelScale * (1.f + Total(EYJJStat::Damage));
+	Stats.AttackSpeed = 1.f + Total(EYJJStat::AttackSpeed);
+	Stats.MoveSpeed = 1.f + Total(EYJJStat::MoveSpeed);
+	Stats.Splash = 1.f + Total(EYJJStat::Splash);
+	Stats.Multishot = 1 + FMath::RoundToInt(Total(EYJJStat::Multishot));
 	return Stats;
+}
+
+int32 FYJJBattle::PlotNeighbor(int32 PlotIndex, int32 Side) const
+{
+	// 칸 번호 = 줄 * 열 수 + 열 (생성 순서). Side 0 왼쪽 1 오른쪽 2 위 3 아래
+	const int32 Columns = YJJData::Tune().PlotColumns;
+	if (!Plots.IsValidIndex(PlotIndex) || Columns <= 0)
+	{
+		return INDEX_NONE;
+	}
+	const int32 Row = PlotIndex / Columns;
+	const int32 Column = PlotIndex % Columns;
+	const FIntPoint Steps[PlotSides] = { FIntPoint(-1, 0), FIntPoint(1, 0), FIntPoint(0, -1), FIntPoint(0, 1) };
+	const int32 NewColumn = Column + Steps[Side].X;
+	const int32 NewRow = Row + Steps[Side].Y;
+	const int32 Index = NewRow * Columns + NewColumn;
+	return NewColumn >= 0 && NewColumn < Columns && NewRow >= 0 && Plots.IsValidIndex(Index) ? Index : INDEX_NONE;
+}
+
+float FYJJBattle::SynergyBonus(int32 PlotIndex, EYJJStat Stat) const
+{
+	if (!Plots.IsValidIndex(PlotIndex) || Plots[PlotIndex].Building == INDEX_NONE)
+	{
+		return 0.f;
+	}
+	// 전리품 "이웃사촌"이 키운다
+	float Sum = 0.f;
+	for (int32 Side = 0; Side < PlotSides; ++Side)
+	{
+		const int32 Other = PlotNeighbor(PlotIndex, Side);
+		if (Other == INDEX_NONE || Plots[Other].Building == INDEX_NONE)
+		{
+			continue;
+		}
+		for (const FYJJSynergy& Synergy : YJJData::Synergies())
+		{
+			if (Synergy.Stat == Stat && Synergy.Building == Plots[PlotIndex].Building && Synergy.Neighbor == Plots[Other].Building)
+			{
+				Sum += Synergy.Value;
+			}
+		}
+	}
+	return Sum * SynergyScale;
 }
 
 int32 FYJJBattle::SpawnCount(int32 PlotIndex) const
@@ -931,7 +1028,7 @@ int32 FYJJBattle::SpawnCount(int32 PlotIndex) const
 		return 0;
 	}
 	const FYJJBuildingDef& Def = YJJData::Building(Plot.Building);
-	return Def.SpawnCount + FMath::FloorToInt(Def.CountPerLevel * (Plot.Level - 1)) + FMath::RoundToInt(Bonus(EYJJStat::SpawnCount, Plot.Building));
+	return Def.SpawnCount + FMath::FloorToInt(Def.CountPerLevel * (Plot.Level - 1)) + FMath::RoundToInt(Bonus(EYJJStat::SpawnCount, Plot.Building) + SynergyBonus(PlotIndex, EYJJStat::SpawnCount));
 }
 
 float FYJJBattle::SpawnInterval(int32 PlotIndex) const
@@ -942,7 +1039,7 @@ float FYJJBattle::SpawnInterval(int32 PlotIndex) const
 		return 0.f;
 	}
 	const FYJJBuildingDef& Def = YJJData::Building(Plot.Building);
-	return Def.SpawnInterval * FMath::Pow(Def.IntervalScalePerLevel, static_cast<float>(Plot.Level - 1)) / (1.f + Bonus(EYJJStat::SpawnRate, Plot.Building));
+	return Def.SpawnInterval * FMath::Pow(Def.IntervalScalePerLevel, static_cast<float>(Plot.Level - 1)) / (1.f + Bonus(EYJJStat::SpawnRate, Plot.Building) + SynergyBonus(PlotIndex, EYJJStat::SpawnRate));
 }
 
 void FYJJBattle::TickPlots(float Dt)
@@ -964,8 +1061,7 @@ void FYJJBattle::TickPlots(float Dt)
 		Plot.SpawnTimer += SpawnInterval(PlotIndex);
 		Plot.Pulse = T.PlotPulseTime;
 
-		const FYJJBuildingDef& Def = YJJData::Building(Plot.Building);
-		const FYJJSpawnStats Stats = PlayerStats(Plot.Building, Plot.Level);
+		const FYJJSpawnStats Stats = PlayerStats(Plot.Building, Plot.Level, PlotIndex);
 		Sounds.Add(YJJData::Unit(Def.Unit).VoiceKey);
 		const int32 Count = SpawnCount(PlotIndex);
 		for (int32 Index = 0; Index < Count && Horde.Num(EYJJTeam::Player) < T.MaxUnitsPerTeam; ++Index)
@@ -990,8 +1086,15 @@ void FYJJBattle::CollectRewards()
 		if (Death.Team == EYJJTeam::Enemy)
 		{
 			// 황금 해골·영혼 폭발: 가끔 몇 배
-			const float GoldMult = Random.FRand() < GoldBurstChance ? GoldBurstMult : 1.f;
-			const float SoulMult = Random.FRand() < SoulBurstChance ? SoulBurstMult : 1.f;
+			// 물결 압박으로 더 나온 만큼은 보상을 깎는다 (물량이 늘어도 성장 속도는 그대로)
+			float Pay = 1.f;
+			if (HordeUnpaid >= 1.f && !Def.bCamp && !Def.bBoss)
+			{
+				HordeUnpaid -= 1.f;
+				Pay = YJJData::Tune().HordeReward;
+			}
+			const float GoldMult = (Random.FRand() < GoldBurstChance ? GoldBurstMult : 1.f) * Pay;
+			const float SoulMult = (Random.FRand() < SoulBurstChance ? SoulBurstMult : 1.f) * Pay;
 			Gold += Def.Bounty * GoldScale * GoldMult;
 			// 뼈는 냄비로 (마지막 단계에서는 더 들어가지 않는다). 화면 아래 솥 숫자가 오른다
 			if (Def.Bones > 0.f && YJJData::Broth().Num() > 0)
@@ -1211,7 +1314,8 @@ int32 FYJJBattle::UpgradeCost(int32 PlotIndex) const
 		return 0;
 	}
 	const FYJJBuildingDef& Def = YJJData::Building(Plots[PlotIndex].Building);
-	return FMath::RoundToInt(Def.UpgradeCost * FMath::Pow(Def.UpgradeCostGrowth, static_cast<float>(Plots[PlotIndex].Level - 1)));
+	const float Discount = bCardPending ? 1.f - YJJData::Tune().RefitDiscount : 1.f;
+	return FMath::RoundToInt(Def.UpgradeCost * FMath::Pow(Def.UpgradeCostGrowth, static_cast<float>(Plots[PlotIndex].Level - 1)) * Discount);
 }
 
 bool FYJJBattle::CanUpgrade(int32 PlotIndex) const

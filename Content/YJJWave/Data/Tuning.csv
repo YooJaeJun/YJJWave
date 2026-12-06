@@ -35,10 +35,14 @@ GridCellSize,32,이웃 찾기 격자 칸 크기 (작은 유닛 지름의 1.5~2�
 RetargetTicks,8,몇 틱마다 대상을 다시 찾나 (유닛마다 엇갈림)
 ReorderTicks,30,"몇 틱마다 유닛 슬롯을 격자 칸 순서로 다시 모으나 (캐시 적중, 0이면 끔)"
 MaxNeighbors,28,밀어내기 검사 최대 이웃 수
-SeparationScale,1.4,유닛끼리 떨어지는 거리 = 반지름 합 x 이 배 (빽빽함)
-SeparationStiffness,0.7,겹친 만큼 밀어내는 비율 (틱마다)
+SeparationScale,1.75,유닛끼리 떨어지는 거리 = 반지름 합 x 이 배 (빽빽함)
+SeparationStiffness,0.5,겹친 만큼 밀어내는 비율 (틱마다)
 MaxPushPerTick,5,한 틱에 밀려나는 최대 거리
 CrowdSlide,1,앞이 막히면 막힌 쪽으로 가려는 속도를 이 비율만큼 빼서 옆으로 비켜 간다 (0이면 그냥 파고듦)
+SeparationSmooth,0.45,"밀어내기를 지난 틱과 섞는 비율 (1 = 안 섞음, 작을수록 부드럽고 덜 떨림)"
+ReachSlack,6,근접 닿는 거리 여유 (밀어내기 거리 + 사거리 + 이만큼)
+ReachHold,14,싸우는 중이면 이만큼 더 멀어도 계속 때린다 (들락날락 떨림 방지)
+FaceDeadZone,6,대상과 가로 차이가 이보다 작으면 보는 방향을 안 바꾼다
 UnitAcceleration,8,원하는 속도로 붙는 빠르기 (/초)
 ImpulseDamping,5,밀쳐진 속도가 줄어드는 빠르기 (/초)
 LateralDrift,0.25,행군할 때 위아래로 흔들리는 정도 (속도 비율)
@@ -67,6 +71,12 @@ BuildEffectTime,0.5,건설 먼지 연출 시간
 RescueEffectTime,0.6,최후의 저항·부활 고리 연출 시간
 RescueEffectSize,70,최후의 저항·부활 고리 크기
 CardChoices,3,웨이브가 바뀔 때 고르는 카드 수
+HordeRatio,0.8,물결 압박: 전장의 적을 아군 수의 이 비율까지 채운다 (아군이 불어난 만큼 적도 쏟아진다)
+HordeCatchUp,0.25,물결 압박: 모자란 적 한 마리당 초당 생산 (클수록 빨리 채운다)
+HordeReward,0.05,물결 압박으로 더 나온 적의 처치 보상 배율 (금화·영혼·뼈): 물량이 늘어도 성장 속도는 그대로
+RefitTime,9,정비 시간 (초): 웨이브가 바뀌면 전투는 계속되는 채로 이 안에 양념을 고른다 (넘기면 사라진다)
+RefitSlowMo,0.3,"양념을 고르는 동안 게임 시간 배율 (느리게, 멈추지는 않는다)"
+RefitDiscount,0.3,정비 시간 동안 짓기·강화 할인 (0.3 = 30%)
 FrontBonusMax,0.6,아군 앞줄이 적 끝까지 밀면 금화·영혼 +이 비율 (영웅 자리 0 ~ 오른쪽 끝 최대)
 MaxCorpses,3000,강령술사가 일으킬 수 있는 시체 기억 수
 NecroRaiseInterval,3,강령술사가 시체를 일으키는 간격

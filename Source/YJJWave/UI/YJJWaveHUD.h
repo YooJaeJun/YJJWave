@@ -408,6 +408,8 @@ private:
 	/** 칸 너비에 맞춰 띄어쓰기 단위로 줄을 나눈다 (글자를 줄이지 않고) */
 	TArray<FString> WrapText(const FString& Text, float Size, float MaxWidth);
 	void DrawLine(const FVector2f& A, const FVector2f& B, const FLinearColor& Color, float Thickness);
+	/** 두 진지 칸 병영 사이에 이웃 효과가 있는가 (어느 쪽이든) */
+	bool PlotsLinked(int32 A, int32 B) const;
 	void AddButton(EButton Kind, int32 Index, float X, float Y, float W, float H);
 	const FYJJButton* ButtonAt(const FVector2f& Virtual) const;
 	FVector2f MouseScreen() const;

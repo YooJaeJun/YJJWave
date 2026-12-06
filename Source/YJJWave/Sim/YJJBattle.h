@@ -177,6 +177,7 @@ public:
 
 	// ---- 카드 (웨이브가 바뀔 때 국자로 셋을 떠서 1장, 이번 판 한정) ----
 	bool bCardPending = false;
+	float CardTimeLeft = 0.f;
 	TArray<int32> CardOffer;
 	/** 국자로 뜬 재료 등급 (CardOffer 와 같은 순서, CardGrades.csv 번호) */
 	TArray<int32> CardOfferGrades;
@@ -186,6 +187,13 @@ public:
 	/** 넣은 카드의 등급 (CardsTaken 과 같은 순서) */
 	TArray<int32> CardGrades;
 	bool PickCard(int32 Choice);
+	/** 정비 시간 남은 초 (양념을 고르는 동안, 전투는 멈추지 않는다) */
+	float RefitLeft() const { return bCardPending ? CardTimeLeft : 0.f; }
+	/** 진지 칸 이웃 효과 합 (Synergies.csv) */
+	float SynergyBonus(int32 PlotIndex, EYJJStat Stat) const;
+	/** 진지 칸 바로 옆(위아래·좌우) 칸 번호, 없으면 INDEX_NONE */
+	int32 PlotNeighbor(int32 PlotIndex, int32 Side) const;
+	static constexpr int32 PlotSides = 4;
 	/** 등급 배율을 곱한 카드 (능력치 전부 + GradeScale 이 가리키는 특수 효과 값) */
 	static FYJJPerkDef GradedCard(int32 Card, int32 Grade);
 
@@ -229,7 +237,7 @@ public:
 	/** 보스가 쓰러질 때 잠깐 느리게 (게임 모드가 배속에 곱한다) */
 	float TimeScale() const;
 	/** 실제 시간으로 흐르는 연출 (멈칫). 게임 모드가 프레임마다 */
-	void TickRealTime(float RealDeltaSeconds) { HitStopLeft = FMath::Max(HitStopLeft - RealDeltaSeconds, 0.f); }
+	void TickRealTime(float RealDeltaSeconds);
 	float FieldWidth = 0.f;
 	float FieldHeight = 0.f;
 	float CampEdgeX = 0.f;
@@ -255,7 +263,7 @@ private:
 	void AddEvent(EYJJTalkTrigger Trigger, int32 Unit = INDEX_NONE);
 	void ApplySpecialDef(const FYJJPerkDef& Def, TArray<FYJJUnitSpecial>& Specials);
 	void SpawnHero();
-	FYJJSpawnStats PlayerStats(int32 Building, int32 BuildingLevel) const;
+	FYJJSpawnStats PlayerStats(int32 Building, int32 BuildingLevel, int32 PlotIndex = INDEX_NONE) const;
 	FYJJEffect& AddEffect(EYJJEffectKind Kind, const FVector2f& Pos, float Life, float Radius, float Power = 0.f);
 	void CastMeteor(const FYJJSpellStats& Stats, const FVector2f& Target, float Power);
 	void DropMeteor(const FVector2f& Pos, float Delay, float Radius, float Damage, float BurnPower, float BurnTime);
@@ -273,6 +281,8 @@ private:
 	/** [능력치][0 = 공통, 1+ = 병영 번호+1] */
 	TArray<float> Mods;
 	TArray<float> EnemyCarry;   // 몬스터별 소수 생산 누적
+	float HordeCarry = 0.f;     // 물결 압박 소수 생산 누적
+	float HordeUnpaid = 0.f;    // 물결 압박으로 더 나온 적 수 (이만큼은 처치 보상을 HordeReward 배로)
 	float Cooldowns[static_cast<int32>(EYJJSpell::Count)] = {};
 	float RallyTime = 0.f;
 	/** 지금 함성의 공격 속도 배율 (함성 Lv) */

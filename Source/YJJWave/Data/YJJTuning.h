@@ -57,6 +57,10 @@ struct FYJJTuning
 	UPROPERTY() float SeparationStiffness = 0.f;   // 겹친 만큼 밀어내는 비율 (틱마다)
 	UPROPERTY() float MaxPushPerTick = 0.f;   // 한 틱에 밀려나는 최대 거리
 	UPROPERTY() float CrowdSlide = 0.f;   // 앞이 막히면 막힌 쪽으로 가려는 속도를 이 비율만큼 빼서 옆으로 비켜 간다 (0이면 그냥 파고듦)
+	UPROPERTY() float SeparationSmooth = 1.f;   // 밀어내기를 지난 틱과 섞는 비율 (1 = 안 섞음, 작을수록 부드럽고 덜 떨림)
+	UPROPERTY() float ReachSlack = 0.f;   // 근접 닿는 거리 여유 (밀어내기 거리 + 사거리 + 이만큼)
+	UPROPERTY() float ReachHold = 0.f;   // 싸우는 중이면 이만큼 더 멀어도 계속 때린다
+	UPROPERTY() float FaceDeadZone = 0.f;   // 대상과 가로 차이가 이보다 작으면 보는 방향을 안 바꾼다
 	UPROPERTY() float UnitAcceleration = 0.f;   // 원하는 속도로 붙는 빠르기 (/초)
 	UPROPERTY() float ImpulseDamping = 0.f;   // 밀쳐진 속도가 줄어드는 빠르기 (/초)
 	UPROPERTY() float LateralDrift = 0.f;   // 행군할 때 위아래로 흔들리는 정도 (속도 비율)
@@ -87,6 +91,12 @@ struct FYJJTuning
 	UPROPERTY() float RescueEffectSize = 0.f;   // 최후의 저항·부활 고리 크기
 	// ---- 재미: 카드·전선·강령술·물량 연출 ----
 	UPROPERTY() int32 CardChoices = 0;   // 웨이브가 바뀔 때 고르는 카드 수
+	UPROPERTY() float HordeRatio = 0.f;   // 물결 압박: 전장의 적을 아군 수의 이 비율까지 채운다
+	UPROPERTY() float HordeCatchUp = 0.f;   // 물결 압박: 모자란 적 한 마리당 초당 생산 (클수록 빨리 채운다)
+	UPROPERTY() float HordeReward = 0.f;   // 물결 압박으로 더 나온 적의 처치 보상 배율 (금화·영혼·뼈)
+	UPROPERTY() float RefitTime = 0.f;   // 정비 시간 (초): 웨이브가 바뀌면 전투는 계속되는 채로 이 안에 양념을 고른다 (넘기면 사라진다)
+	UPROPERTY() float RefitSlowMo = 1.f;   // 양념을 고르는 동안 게임 시간 배율 (느리게, 멈추지는 않는다)
+	UPROPERTY() float RefitDiscount = 0.f;   // 정비 시간 동안 짓기·강화 할인 (0.3 = 30%)
 	UPROPERTY() float FrontBonusMax = 0.f;   // 아군 앞줄이 적 끝까지 밀면 금화·영혼 +이 비율 (영웅 자리 0 ~ 오른쪽 끝 최대)
 	UPROPERTY() int32 MaxCorpses = 0;   // 강령술사가 일으킬 수 있는 시체 기억 수
 	UPROPERTY() float NecroRaiseInterval = 0.f;   // 강령술사가 시체를 일으키는 간격
@@ -479,6 +489,12 @@ struct FYJJUILayout
 	UPROPERTY() float AnimDazedFrames = 0.f;   // 헤벌레 칸 수
 	UPROPERTY() float AnimDazedImpulse = 0.f;   // 밀쳐진 속력이 이보다 크면 헤벌레 그림
 	UPROPERTY() float AnimDazedFps = 0.f;   // 헤벌레 초당 칸
+	UPROPERTY() float RefitBarW = 0.f;   // 정비 남은 시간 막대 너비
+	UPROPERTY() float RefitBarH = 0.f;   // 정비 남은 시간 막대 높이
+	UPROPERTY() float RefitBarBackAlpha = 0.f;   // 막대 바탕 진하기
+	UPROPERTY() float RefitBarWarn = 0.f;   // 남은 비율이 이보다 적으면 빨강
+	UPROPERTY() float SynergyLinkWidth = 0.f;   // 이웃 효과 선 굵기
+	UPROPERTY() float SynergyLinkAlpha = 0.f;   // 이웃 효과 선 진하기
 	UPROPERTY() float MotionBreath = 0.f;   // 코드 몸짓: 숨쉬기 부풂 (그림 크기 비율)
 	UPROPERTY() float MotionBreathHz = 0.f;   // 코드 몸짓: 숨쉬기 초당 번
 	UPROPERTY() float MotionWalkHops = 0.f;   // 코드 몸짓: 걷기 한 바퀴(걸은 거리)에 뛰는 번

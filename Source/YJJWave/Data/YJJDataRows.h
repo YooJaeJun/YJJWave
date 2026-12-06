@@ -217,6 +217,8 @@ struct FYJJSkillRow : public FTableRowBase
 	GENERATED_BODY()
 
 	UPROPERTY() FString Unit;
+	/** 1 = 궁극기 (영웅 1분에 한 번): 맞는 순간만 히트스톱·싹쓸이 느린 화면 */
+	UPROPERTY() int32 Ultimate = 0;
 	UPROPERTY() FString NameKey;
 	/** 고르기 카드 설명 (영웅 후보만) */
 	UPROPERTY() FString DescKey;
@@ -324,6 +326,19 @@ struct FYJJCardRow : public FYJJEffectRow
 	UPROPERTY() FString FlavorKey;
 	/** 재료 등급이 키우는 특수 효과 값: A / B / 빈칸 (능력치는 늘 등급 배율) */
 	UPROPERTY() FString GradeScale;
+};
+
+/** Synergies.csv: 진지 칸 이웃 효과 */
+USTRUCT()
+struct FYJJSynergyRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString Building;
+	UPROPERTY() FString Neighbor;
+	UPROPERTY() FString Stat;
+	UPROPERTY() float Value = 0.f;
+	UPROPERTY() FString Note;
 };
 
 /** CardGrades.csv: 국자로 뜬 재료 등급 */

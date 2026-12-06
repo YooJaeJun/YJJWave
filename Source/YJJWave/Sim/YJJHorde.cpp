@@ -31,6 +31,10 @@ void FYJJHorde::Reset(const FVector2f& FieldSize, int32 InCapacity)
 	Config.SeparationScale = T.SeparationScale;
 	Config.MaxPushPerTick = T.MaxPushPerTick;
 	Config.CrowdSlide = T.CrowdSlide;
+	Config.SeparationSmooth = T.SeparationSmooth;
+	Config.ReachSlack = T.ReachSlack;
+	Config.ReachHold = T.ReachHold;
+	Config.FaceDeadZone = T.FaceDeadZone;
 	Config.Acceleration = T.UnitAcceleration;
 	Config.ImpulseDamping = T.ImpulseDamping;
 	Config.LateralDrift = T.LateralDrift;
@@ -73,7 +77,7 @@ void FYJJHorde::Reset(const FVector2f& FieldSize, int32 InCapacity)
 	Resize(Alive); Resize(Team); Resize(Type); Resize(Pos); Resize(Vel); Resize(HP); Resize(MaxHP);
 	Resize(Flash); Resize(AttackAnim); Resize(AttackLen); Resize(WalkPhase); Resize(FaceLeft);
 	Resize(Gen); Resize(Target); Resize(TargetGen); Resize(Cooldown); Resize(Damage); Resize(AttackInterval);
-	Resize(Speed); Resize(Splash); Resize(Multishot); Resize(Impulse); Resize(PosNext); Resize(LastHitDir); Resize(Pending); Resize(Flags); Resize(Seed); Resize(Kills); Resize(Windup); Resize(Strike); Resize(StrikeGen);
+	Resize(Speed); Resize(Splash); Resize(Multishot); Resize(Impulse); Resize(SepPrev); Resize(PosNext); Resize(LastHitDir); Resize(Pending); Resize(Flags); Resize(Seed); Resize(Kills); Resize(Windup); Resize(Strike); Resize(StrikeGen);
 	HeroSlot = INDEX_NONE;
 
 	FreeSlots.Reset();
@@ -122,6 +126,7 @@ int32 FYJJHorde::Spawn(int32 InType, EYJJTeam InTeam, const FVector2f& InPos, co
 	PosNext[Slot] = Pos[Slot];
 	Vel[Slot] = FVector2f::ZeroVector;
 	Impulse[Slot] = FVector2f::ZeroVector;
+	SepPrev[Slot] = FVector2f::ZeroVector;
 	LastHitDir[Slot] = FVector2f::ZeroVector;
 	MaxHP[Slot] = HP[Slot] = Def.HP * Stats.HP;
 	Damage[Slot] = Def.Damage * Stats.Damage;
@@ -238,7 +243,7 @@ void FYJJHorde::Reorder()
 	Permute(Alive); Permute(Team); Permute(Type); Permute(Pos); Permute(Vel); Permute(HP); Permute(MaxHP);
 	Permute(Flash); Permute(AttackAnim); Permute(AttackLen); Permute(WalkPhase); Permute(FaceLeft); Permute(Gen); Permute(Target);
 	Permute(TargetGen); Permute(Cooldown); Permute(Damage); Permute(AttackInterval); Permute(Speed); Permute(Splash);
-	Permute(Multishot); Permute(Impulse); Permute(PosNext); Permute(LastHitDir); Permute(Flags); Permute(Seed); Permute(Kills); Permute(Windup); Permute(Strike); Permute(StrikeGen);
+	Permute(Multishot); Permute(Impulse); Permute(SepPrev); Permute(PosNext); Permute(LastHitDir); Permute(Flags); Permute(Seed); Permute(Kills); Permute(Windup); Permute(Strike); Permute(StrikeGen);
 	for (int32 Slot = Count; Slot < HighWaterMark; ++Slot)
 	{
 		Alive[Slot] = 0;
@@ -539,19 +544,42 @@ void FYJJHorde::ThinkAndMove(int32 Slot, float Dt)
 	}
 	else if (Victim != INDEX_NONE)
 	{
-		const FVector2f Delta = Pos[Victim] - P;
-		const float Dist = Delta.Size();
-		const float Reach = Def.Range + Def.Radius + YJJData::Unit(Type[Victim]).Radius;
-		if (Dist > Reach)
+		// 닿는 거리 = 밀어내기 거리(반지름 합 × SeparationScale) + 사거리: 밀려나는 자리에서도 때릴 수 있게.
+		// 이미 싸우는 중이면 조금 더 멀어도 그대로 때린다 (들락날락하며 떨지 않게)
+		auto ReachTo = [&](int32 Other)
 		{
-			const bool bTooDeep = bHoldLine && Pos[Victim].X > Config.PlayerAdvanceX + Config.PlayerChaseMargin;
+			const bool bFighting = Cooldown[Slot] > 0.f || Strike[Slot] != INDEX_NONE;
+			return Def.Range + (Def.Radius + YJJData::Unit(Type[Other]).Radius) * Config.SeparationScale + Config.ReachSlack + (bFighting ? Config.ReachHold : 0.f);
+		};
+		int32 Foe = Victim;
+		// 대상이 아직 멀면, 몸에 붙은 적부터 때린다
+		if (FVector2f::Distance(Pos[Foe], P) > ReachTo(Foe))
+		{
+			const int32 Near = FindNearestEnemy(Slot, Def.Range + (Def.Radius + MaxNormalRadius) * Config.SeparationScale + Config.ReachSlack);
+			if (Near != INDEX_NONE)
+			{
+				Foe = Near;
+				Target[Slot] = Near;
+				TargetGen[Slot] = Gen[Near];
+			}
+		}
+		const FVector2f Delta = Pos[Foe] - P;
+		const float Dist = Delta.Size();
+		const bool bCampTarget = YJJData::Unit(Type[Foe]).bCamp;
+		if (Dist > ReachTo(Foe))
+		{
+			const bool bTooDeep = bHoldLine && !bCampTarget && Pos[Foe].X > Config.PlayerAdvanceX + Config.PlayerChaseMargin;
 			Desired = bTooDeep ? FVector2f::ZeroVector : Delta * (MoveSpeed / FMath::Max(Dist, NearZero));
 		}
 		else if (Cooldown[Slot] <= 0.f && Strike[Slot] == INDEX_NONE)
 		{
-			BeginStrike(Slot, Victim);
+			BeginStrike(Slot, Foe);
 		}
-		FaceLeft[Slot] = Delta.X < 0.f ? 1 : 0;
+		// 거의 위아래에 있으면 방향을 바꾸지 않는다 (좌우 깜빡임 방지)
+		if (FMath::Abs(Delta.X) > Config.FaceDeadZone)
+		{
+			FaceLeft[Slot] = Delta.X < 0.f ? 1 : 0;
+		}
 	}
 	else if (Slot == HeroSlot)
 	{
@@ -589,7 +617,9 @@ void FYJJHorde::ThinkAndMove(int32 Slot, float Dt)
 	}
 
 	// 앞이 막히면(밀려나는 쪽과 가려는 쪽이 맞서면) 파고드는 몫을 빼서 옆으로 비켜 간다 → 포개지지 않고 가로로 줄이 선다
-	const FVector2f Sep = Separation(Slot);
+	// 밀어내기를 지난 틱 것과 섞는다: 붐비는 곳에서 이웃끼리 서로 튕기며 덜덜 떨지 않게
+	const FVector2f Sep = FMath::Lerp(SepPrev[Slot], Separation(Slot), Config.SeparationSmooth);
+	SepPrev[Slot] = Sep;
 	const float SepSize = Sep.Size();
 	if (SepSize > NearZero && !(Slot == HeroSlot && ChargeLeft > 0.f))
 	{

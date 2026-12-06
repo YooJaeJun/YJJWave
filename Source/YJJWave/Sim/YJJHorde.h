@@ -191,6 +191,10 @@ struct FYJJHordeConfig
 	float SeparationScale = 1.f;
 	float MaxPushPerTick = 0.f;
 	float CrowdSlide = 0.f;
+	float SeparationSmooth = 1.f;
+	float ReachSlack = 0.f;
+	float ReachHold = 0.f;
+	float FaceDeadZone = 0.f;
 	float Acceleration = 0.f;
 	float ImpulseDamping = 0.f;
 	float LateralDrift = 0.f;
@@ -367,6 +371,8 @@ private:
 	TArray<float> Splash;
 	TArray<uint8> Multishot;
 	TArray<FVector2f> Impulse;
+	/** 지난 틱 밀어내기 (부드럽게 섞어 덜덜 떨지 않게) */
+	TArray<FVector2f> SepPrev;
 	TArray<FVector2f> PosNext;
 	TArray<FVector2f> LastHitDir;
 	/** 이번 틱 공격 대상 (INDEX_NONE 없음) */

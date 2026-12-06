@@ -351,3 +351,5 @@ UI.ScoopSub,솥 바닥에서 뭐가 걸려 올라올까… (누르면 바로 멈
 UI.ScoopMiss,아깝다!,So close!,금빛 김이 꺼질 때
 UI.ScoopJackpot,대박!,Jackpot!,전설 재료
 UI.GradeMult,효과 ×{0},Effect ×{0},등급 배율
+UI.RefitSub,적은 멈추지 않는다! 시간 안에 하나 고르자. 정비 동안 짓기·강화 {0}% 할인,The horde won't wait! Pick one in time. Build and upgrade {0}% off while refitting,정비 시간 설명
+UI.Synergy,이웃 효과: {0},Neighbor bonus: {0},진지 칸 이웃 효과 (Synergies.csv)

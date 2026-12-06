@@ -305,7 +305,7 @@ FString AYJJWaveHUD::FormatCount(double Value)
 void AYJJWaveHUD::DrawPlotTooltip()
 {
 	const FYJJBattle* Current = Battle();
-	if (HoverPlot == INDEX_NONE || Current->bGameOver || Current->IsChoosing())
+	if (HoverPlot == INDEX_NONE || Current->bGameOver)
 	{
 		return;
 	}
@@ -324,6 +324,17 @@ void AYJJWaveHUD::DrawPlotTooltip()
 		const FYJJBuildingDef& Def = YJJData::Building(Plot.Building);
 		Lines.Emplace(YJJLoc::Format(TEXT("UI.PlotTitle"), { YJJLoc::Get(Def.NameKey), Plot.Level }), YJJUI::Paper);
 		Lines.Emplace(YJJLoc::Format(TEXT("UI.PlotSpawn"), { Current->SpawnCount(HoverPlot), FString::Printf(TEXT("%.1f"), Current->SpawnInterval(HoverPlot)) }), YJJUI::Muted);
+		// 이웃 효과: 지금 붙어 있는 것만
+		for (int32 StatIndex = 0; StatIndex < static_cast<int32>(EYJJStat::Count); ++StatIndex)
+		{
+			const EYJJStat Stat = static_cast<EYJJStat>(StatIndex);
+			const float Value = Current->SynergyBonus(HoverPlot, Stat);
+			if (Value != 0.f)
+			{
+				const FString Amount = YJJData::IsFlatStat(Stat) ? FString::Printf(TEXT("%+d"), FMath::RoundToInt(Value)) : FString::Printf(TEXT("%+d%%"), FMath::RoundToInt(Value * Percent));
+				Lines.Emplace(YJJLoc::Format(TEXT("UI.Synergy"), { YJJLoc::Format(*(FString(TEXT("Stat.")) + YJJData::StatKey(Stat)), { Amount, FString() }) }), YJJUI::Highlight);
+			}
+		}
 		const int32 Cost = Current->UpgradeCost(HoverPlot);
 		if (Cost > 0)
 		{
@@ -1178,19 +1189,25 @@ void AYJJWaveHUD::DrawCardPick()
 	const FYJJBattle* Current = Battle();
 	const FYJJUILayout& L = UI();
 	const float Pad = L.TextPad;
+	// 정비 시간: 전투는 멈추지 않는다 → 화면은 살짝만 어둡게, 남은 시간 막대
 	DrawBox(0.f, 0.f, VirtualW, VirtualHeight, YJJUI::WithAlpha(YJJUI::Ink, L.ScoopShade));
 	const float CenterX = WorldCenterVirtualX();
 	const bool bDone = IsScoopDone();
 	DrawLabel(YJJLoc::Get(bDone ? TEXT("UI.CardTitle") : TEXT("UI.ScoopTitle")), CenterX, L.CardTitleY, L.TitleText, YJJUI::Highlight, Half);
-	DrawLabel(YJJLoc::Get(bDone ? TEXT("UI.CardSub") : TEXT("UI.ScoopSub")), CenterX, L.CardTitleY + L.TitleText + L.CardSubGap, L.SmallText, YJJUI::Paper, Half);
+	const FString Sub = YJJLoc::Format(TEXT("UI.RefitSub"), { FMath::RoundToInt(YJJData::Tune().RefitDiscount * Percent) });
+	DrawLabel(Sub, CenterX, L.CardTitleY + L.TitleText + L.CardSubGap, L.SmallText, YJJUI::Paper, Half);
+	const float Left = Current->RefitLeft() / FMath::Max(YJJData::Tune().RefitTime, KINDA_SMALL_NUMBER);
+	const float BarY = L.CardTitleY + L.TitleText + L.CardSubGap + L.SmallText + Pad;
+	DrawBox(CenterX - L.RefitBarW * Half, BarY, L.RefitBarW, L.RefitBarH, YJJUI::WithAlpha(YJJUI::Ink, L.RefitBarBackAlpha));
+	DrawBox(CenterX - L.RefitBarW * Half, BarY, L.RefitBarW * Left, L.RefitBarH, Left < L.RefitBarWarn ? YJJUI::Bad : YJJUI::Gold);
 
 	const int32 Count = Current->CardOffer.Num();
 	const float Total = Count * L.CardW + (Count - 1) * L.CardPickGap;
-	const float Y = L.CardTitleY + L.TitleText + L.CardSubGap + L.SmallText + Pad * 2.f + L.ScoopBandH * Half;
+	const float Y = BarY + L.RefitBarH + Pad * 2.f + L.ScoopBandH * Half;
 	if (!bDone)
 	{
-		// 아무 데나 누르면 바로 다 뜬다
-		AddButton(EButton::Card, INDEX_NONE, 0.f, 0.f, VirtualW, VirtualHeight);
+		// 카드 자리를 누르면 바로 다 뜬다 (전장은 그대로 누를 수 있게 카드 자리만)
+		AddButton(EButton::Card, INDEX_NONE, CenterX - Total * Half, Y, Total, L.CardPickH);
 	}
 	TArray<FVector2f> Icons;
 	for (int32 Index = 0; Index < Count; ++Index)

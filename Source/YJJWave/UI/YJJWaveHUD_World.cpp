@@ -443,6 +443,20 @@ void AYJJWaveHUD::DrawCamp()
 		AddQuad(Batch, TopLeft, QuadSize, BuildingAtlas.UV(Column, Row), BuildingAtlas.CellUV, bHover ? YJJUI::Highlight : FLinearColor::White, false);
 	}
 
+	// 이웃 효과가 붙은 칸 사이에 선 (오른쪽·아래 이웃만 보면 한 쌍을 한 번만 그린다)
+	for (int32 PlotIndex = 0; PlotIndex < Current->Plots.Num(); ++PlotIndex)
+	{
+		for (int32 Side : { 1, 3 })
+		{
+			const int32 Other = Current->PlotNeighbor(PlotIndex, Side);
+			if (Other != INDEX_NONE && PlotsLinked(PlotIndex, Other))
+			{
+				const FVector2f Lift(0.f, UI().PlotLabelOffset);
+				DrawLine(WorldToVirtual(Current->Plots[PlotIndex].Pos + Lift), WorldToVirtual(Current->Plots[Other].Pos + Lift), YJJUI::WithAlpha(YJJUI::Highlight, UI().SynergyLinkAlpha), UI().SynergyLinkWidth);
+			}
+		}
+	}
+
 	// 병영 레벨 글자
 	const float LabelSize = UI().PlotLabelSize * FMath::Clamp(Zoom, UI().PlotLabelZoomMin, 1.f);
 	for (const FYJJPlot& Plot : Current->Plots)
@@ -453,6 +467,25 @@ void AYJJWaveHUD::DrawCamp()
 			DrawLabel(YJJLoc::Format(TEXT("UI.LevelShort"), { Plot.Level }), Label.X, Label.Y, LabelSize, YJJUI::Paper, Half);
 		}
 	}
+}
+
+bool AYJJWaveHUD::PlotsLinked(int32 A, int32 B) const
+{
+	const FYJJBattle* Current = Battle();
+	const int32 BuildingA = Current->Plots[A].Building;
+	const int32 BuildingB = Current->Plots[B].Building;
+	if (BuildingA == INDEX_NONE || BuildingB == INDEX_NONE)
+	{
+		return false;
+	}
+	for (const FYJJSynergy& Synergy : YJJData::Synergies())
+	{
+		if ((Synergy.Building == BuildingA && Synergy.Neighbor == BuildingB) || (Synergy.Building == BuildingB && Synergy.Neighbor == BuildingA))
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 void AYJJWaveHUD::DrawUnits()
