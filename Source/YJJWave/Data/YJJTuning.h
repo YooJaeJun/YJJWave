@@ -328,7 +328,14 @@ struct FYJJUILayout
 	// ---- 성벽·금화·웨이브 예고 ----
 	UPROPERTY() float BuildingTiers = 0.f;   // Buildings.png 강화 단계 줄 수
 	UPROPERTY() float WallRow = 0.f;   // Buildings 줄: 성벽 조각·성문 탑
-	UPROPERTY() float WallCol = 0.f;   // Buildings 칸: 성벽 조각
+	UPROPERTY() float WallStripRow = 0.f;   // Buildings 줄: 세로 성벽 칸
+	UPROPERTY() float WallStripMidCol = 0.f;   // 세로 성벽 몸통 칸 (위아래 이음매 없이 반복)
+	UPROPERTY() float WallStripBottomCol = 0.f;   // 세로 성벽 아래 끝 칸 (정면)
+	UPROPERTY() float WallStripTopCol = 0.f;   // 세로 성벽 위 끝 칸
+	UPROPERTY() float WallStripTopH = 0.f;   // 위 끝 그림 높이 (칸 비율)
+	UPROPERTY() float WallStripBottomH = 0.f;   // 아래 끝 그림 높이 (칸 비율)
+	UPROPERTY() float WallStripBottomGround = 0.f;   // 아래 끝 그림에서 땅에 닿는 높이 (칸 비율)
+	UPROPERTY() float WallStripFaceH = 0.f;   // 성벽 정면 높이 = 윗길이 떠 보이는 높이 (칸 너비 비율)
 	UPROPERTY() float GateCol = 0.f;   // Buildings 칸: 성문 탑
 	UPROPERTY() float WallSegment = 0.f;   // 성벽 조각 간격 (월드)
 	UPROPERTY() float WallDrawSize = 0.f;   // 성벽 조각 그림 크기 (월드)
@@ -525,6 +532,8 @@ struct FYJJUILayout
 	UPROPERTY() float BuildingShadowWidth = 0.f;   // 병영·성문 탑 그림자 너비 (그림 크기 비율)
 	UPROPERTY() float BuildingShadowHeight = 0.f;   // 병영·성문 탑 그림자 높이 (너비 비율)
 	UPROPERTY() float BuildingShadowAlpha = 0.f;   // 건물 그림자 진하기
+	UPROPERTY() float BuildingContactScale = 0.f;   // 건물 밑동 접지 그림자 크기 (건물 그림자 비율, 작고 진하게 → 땅에 붙어 보인다)
+	UPROPERTY() float BuildingContactAlpha = 0.f;   // 건물 밑동 접지 그림자 진하기
 	UPROPERTY() float ArtTintR = 0.f;   // 큰 유닛 원화에 곱하는 땅 빛 R (쨍한 원화를 땅 톤에 맞춤)
 	UPROPERTY() float ArtTintG = 0.f;   // 땅 빛 G
 	UPROPERTY() float ArtTintB = 0.f;   // 땅 빛 B

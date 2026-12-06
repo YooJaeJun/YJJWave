@@ -186,6 +186,8 @@ void FYJJGameDatabase::LoadUnits()
 		Def.BigCell = Row.BigCell;
 		Def.BigSub = FMath::Max(Row.BigSub, 1);
 		Def.ShadowW = Row.ShadowW;
+		Def.FootX = Row.FootX > 0.f ? Row.FootX : Def.FootX;
+		Def.FootY = Row.FootY;
 		if (Row.BigRow >= 0 && Row.BigCell <= 0.f)
 		{
 			Problem(FString::Printf(TEXT("Units.csv %s: BigRow 가 있으면 BigCell 도 있어야 한다"), *Name.ToString()));

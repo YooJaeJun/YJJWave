@@ -127,10 +127,17 @@ ComboY,200,숫자 높이
 ComboLabelGap,6,숫자와 글자 사이
 BuildingTiers,4,Buildings.png 강화 단계 줄 수
 WallRow,1,Buildings 줄: 성벽 조각·성문 탑
-WallCol,4,Buildings 칸: 성벽 조각
+WallStripRow,2,Buildings 줄: 세로 성벽 칸 (Gemini 시안 WallStrip.png)
+WallStripMidCol,4,세로 성벽 몸통 칸 (위아래 이음매 없이 반복)
+WallStripBottomCol,5,세로 성벽 아래 끝 칸 (정면)
+WallStripTopCol,6,세로 성벽 위 끝 칸
+WallStripTopH,0.754,위 끝 그림 높이 (칸 비율)
+WallStripBottomH,0.926,아래 끝 그림 높이 (칸 비율)
+WallStripBottomGround,0.870,아래 끝 그림에서 땅에 닿는 높이 (칸 비율)
+WallStripFaceH,0.5,성벽 정면 높이 = 윗길이 떠 보이는 높이 (칸 너비 비율)
 GateCol,5,Buildings 칸: 성문 탑
 WallSegment,80,성벽 조각 간격 (월드)
-WallDrawSize,150,성벽 조각 그림 크기 (월드)
+WallDrawSize,80,세로 성벽 너비 = 칸 한 장의 크기 (월드)
 WallShadowW,0.75,성벽 그림자 띠 너비 (성벽 그림 크기 비율)
 WallShadowH,2.2,"성벽 그림자 한 조각 높이 (조각 간격 비율, 1 넘어야 이어진다)"
 WallShadowShift,0.18,그림자가 성벽보다 오른쪽으로 비껴 드리우는 정도 (그림 크기 비율)
@@ -316,6 +323,8 @@ ContactShadowAlpha,0.75,발밑 접지 그림자 진하기
 BuildingShadowWidth,0.8,병영·성문 탑 그림자 너비 (그림 크기 비율)
 BuildingShadowHeight,0.26,병영·성문 탑 그림자 높이 (너비 비율)
 BuildingShadowAlpha,0.6,건물 그림자 진하기
+BuildingContactScale,0.62,건물 밑동 접지 그림자 크기 (건물 그림자 비율 · 작고 진하게 → 땅에 붙어 보인다)
+BuildingContactAlpha,0.8,건물 밑동 접지 그림자 진하기
 ArtTintR,0.95,큰 유닛 원화에 곱하는 땅 빛 R (쨍한 원화를 땅 톤에 맞춤)
 ArtTintG,0.92,땅 빛 G
 ArtTintB,0.85,땅 빛 B

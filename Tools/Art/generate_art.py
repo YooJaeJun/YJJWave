@@ -32,6 +32,36 @@ PROJECTILE_ROW = 23
 FOOT = 0.92
 
 
+AI_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "AI")
+PIXEL_GROUND_CELL = 3        # 도트 바닥: 다 이어 붙인 뒤 이 칸(px) 격자로 맞춘다 (기본 확대에서 화면 약 1px, 최대 확대 약 3px)
+
+
+def ai_art(file):
+    """원화 경로: AI/Pixel 에 도트판이 있으면 그것 (Tools/Art/AI/pixel_src.py 가 만든다), 없으면 손그림 AI/Approved (백업 겸 원본)"""
+    pixel = os.path.join(AI_DIR, "Pixel", file)
+    return pixel if os.path.exists(pixel) else os.path.join(AI_DIR, "Approved", file)
+
+
+def is_pixel(file):
+    return os.path.exists(os.path.join(AI_DIR, "Pixel", file))
+
+
+def snap_cells(img, cell):
+    """도트 격자 맞추기 (색 수는 그대로): 칸마다 먹선이 조금이라도 지나가면 먹선색, 아니면 가운데값. 이어 붙이며 흐려진 경계를 또렷하게"""
+    import numpy as np
+    a = np.asarray(img.convert("RGB")).astype(np.float32)
+    h, w = a.shape[:2]
+    gh, gw = h // cell, w // cell
+    blocks = a[:gh * cell, :gw * cell].reshape(gh, cell, gw, cell, 3).transpose(0, 2, 1, 3, 4).reshape(gh, gw, -1, 3)
+    ink = (blocks @ np.array([0.3, 0.59, 0.11], np.float32)) < 70
+    ink_color = (blocks * ink[..., None]).sum(2) / np.maximum(ink.sum(-1, keepdims=True), 1)
+    small = np.where((ink.mean(-1) >= 0.18)[..., None], ink_color, np.median(blocks, axis=2)).astype(np.uint8)
+    out = Image.fromarray(small).resize((gw * cell, gh * cell), Image.NEAREST)
+    full = img.convert("RGBA").copy()
+    full.paste(out, (0, 0))
+    return full
+
+
 def rgba(h, a=255):
     h = h.lstrip("#")
     return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), a)
@@ -630,10 +660,10 @@ ART_UNITS = {
     "Boar": dict(file="Boar.png", flip=True, shadow=True),
     "Squirrel": dict(file="Squirrel.png", flip=True, shadow=True),
     "BearChief": dict(file="BearChief.png", flip=True, shadow=True),
-    "BeastDen": dict(file="BeastDen.png", flip=False, building=True),
-    "BeastTower": dict(file="BeastTower.png", flip=False, building=True, clear_all_white=True),
-    "BoneTent": dict(file="CampTent.png", flip=False, building=True),
-    "BoneTower": dict(file="CampTower.png", flip=False, building=True),
+    "BeastDen": dict(file="BeastDen.png", flip=False, building=True, shadow=True),
+    "BeastTower": dict(file="BeastTower.png", flip=False, building=True, clear_all_white=True, shadow=True),
+    "BoneTent": dict(file="CampTent.png", flip=False, building=True, shadow=True),
+    "BoneTower": dict(file="CampTower.png", flip=False, building=True, shadow=True),
 }
 RUBBLE_PIECES = (5, 5)   # 무너진 진지: 원화를 가로 × 세로 몇 조각으로 쪼개나
 RUBBLE_JITTER = 0.35     # 조각 경계 흔들림 (칸 비율)
@@ -689,7 +719,7 @@ def art_source(name):
         return _art_cache[name]
     from collections import deque
     spec = ART_UNITS[name]
-    img = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "AI", "Approved", spec["file"])).convert("RGBA")
+    img = Image.open(ai_art(spec["file"])).convert("RGBA")
     w, h = img.size
     px = img.load()
     seen = bytearray(w * h)
@@ -1517,6 +1547,34 @@ def _place(img, C, fit_w, fit_h, base):
     return cell
 
 
+BASE_PROBE = 0.08            # 밑동 가늠: 그림 바닥에서 이 높이(그림 높이 비율) 안의 가로 범위
+GROUND_AO_H = 0.07           # 밑동 그늘 높이 (칸 비율): 땅에 박혀 보이게 바닥 쪽을 어둡게
+GROUND_AO_DARK = 0.68        # 밑동 맨 아래 밝기 (위로 갈수록 1)
+
+
+def _place_grounded(img, C, fit_w, fit_h, base):
+    """건물: _place 와 같되 그림 가운데가 아니라 밑동 가운데를 칸 가운데에 (게임은 칸 가운데에 그림자를 깐다),
+    밑동 쪽을 아래로 갈수록 어둡게 칠해 땅에 붙어 보이게 한다"""
+    import numpy as np
+    s = min(C * fit_w / img.size[0], C * fit_h / img.size[1])
+    img = img.resize((max(1, round(img.size[0] * s)), max(1, round(img.size[1] * s))), Image.LANCZOS)
+    a = np.array(img)
+    solid = a[..., 3] > 100
+    ys = np.where(solid.any(1))[0]
+    probe = solid[max(0, ys.max() - round(img.size[1] * BASE_PROBE)): ys.max() + 1].any(0)
+    xs = np.where(probe)[0]
+    foot = (xs.min() + xs.max()) / 2 if len(xs) else img.size[0] / 2
+    x = round(C / 2 - foot)
+    x = min(max(x, 0), C - img.size[0]) if img.size[0] <= C else (C - img.size[0]) // 2
+    ao = round(C * GROUND_AO_H)
+    rows = np.arange(a.shape[0])[:, None]
+    t = np.clip((rows - (ys.max() - ao)) / max(ao, 1), 0, 1)
+    a[..., :3] = (a[..., :3] * (1 - t * (1 - GROUND_AO_DARK))[..., None]).astype(np.uint8)
+    cell = Image.new("RGBA", (C, C), (0, 0, 0, 0))
+    cell.alpha_composite(Image.fromarray(a), (x, round(C * base) - img.size[1]))
+    return cell
+
+
 def _tier_stars(cell, tier, C):
     """강화 단계: 지붕 위에 금별 tier 개 (UI 아이콘 결의 금별)"""
     star = gemini_icons("UIIconsA")[6]
@@ -1541,7 +1599,7 @@ def buildings_atlas():
     barracks = gemini_icons("Barracks")
     fort = gemini_icons("Fort")
     for k in range(4):
-        base = _place(barracks[k], C, BUILDING_FIT, BUILDING_FIT, BUILDING_BASE)
+        base = _place_grounded(barracks[k], C, BUILDING_FIT, BUILDING_FIT, BUILDING_BASE)
         for tier in range(4):
             cell = base.copy()
             if tier:
@@ -1549,9 +1607,52 @@ def buildings_atlas():
             atlas.alpha_composite(cell, (k * C, tier * C))
     atlas.alpha_composite(_place(fort[2], C, PLOT_FIT, FORT_FIT, BUILDING_BASE), (4 * C, 0))
     stone = gemini_icons("StoneWall")
-    atlas.alpha_composite(_place(stone[0], C, FORT_FIT, FORT_FIT, FORT_BASE), (4 * C, C))
-    atlas.alpha_composite(_place(stone[1], C, FORT_FIT, FORT_FIT, FORT_BASE), (5 * C, C))
-    return atlas
+    atlas.alpha_composite(_place_grounded(stone[0], C, FORT_FIT, FORT_FIT, FORT_BASE), (4 * C, C))
+    atlas.alpha_composite(_place_grounded(stone[1], C, FORT_FIT, FORT_FIT, FORT_BASE), (5 * C, C))
+    for k, cell in enumerate(wall_strip_cells(C)):
+        atlas.alpha_composite(cell, ((WALL_STRIP_COL + k) * C, WALL_STRIP_ROW * C))
+    return dot_pass(atlas, BUILDING_DOT)
+
+
+# 세로로 이어지는 성벽 (Gemini 시안 AI/Approved/WallStrip.png: 몸통 · 아래 끝(정면) · 위 끝). 칸 = 2줄 4·5·6 (UILayout WallStrip*)
+WALL_STRIP_ROW, WALL_STRIP_COL = 2, 4
+WALL_STRIP_PERIOD = 92                       # 시안에서 성가퀴 한 주기 (px)
+WALL_STRIP_MID = (69, 218, 389, 218 + 3 * WALL_STRIP_PERIOD)   # 몸통: 세 주기 (위아래 이음매 없이 반복)
+WALL_STRIP_BOTTOM = (525, 218 + 3 * WALL_STRIP_PERIOD, 853, 750)   # 아래 끝: 몸통과 같은 주기에서 시작, 정면 + 부스러기
+WALL_STRIP_TOP = (987, 10, 1307, 218)        # 위 끝: 닫힌 끝 ~ 몸통과 같은 주기 (오른쪽 아래 워터마크는 안 들어간다)
+WALL_STRIP_DOT = 4                           # 도트 격자 (칸 px)
+WALL_STRIP_WHITE = 235                       # 이보다 밝은 무채색 = 바탕
+
+
+def wall_strip_cells(C):
+    """세 조각을 같은 비율로 줄여 칸 위쪽에 붙인다: 가로는 칸 너비에, 세로는 몸통이 칸 높이를 꽉 채우게 (몸통 칸 = 이음매 없는 반복 무늬)"""
+    from collections import deque
+    src = Image.open(os.path.join(AI_DIR, "Approved", "WallStrip.png")).convert("RGB")
+    mid_w = WALL_STRIP_MID[2] - WALL_STRIP_MID[0]
+    sy = C / (WALL_STRIP_MID[3] - WALL_STRIP_MID[1])
+    cells = []
+    for box in (WALL_STRIP_MID, WALL_STRIP_BOTTOM, WALL_STRIP_TOP):
+        piece = src.crop(box)
+        w = C if box is WALL_STRIP_BOTTOM else round(piece.width * C / mid_w)
+        h = min(C, round(piece.height * sy))
+        piece = snap_cells(piece.resize((w, h), Image.LANCZOS), WALL_STRIP_DOT).convert("RGBA")
+        px = piece.load()
+        seen = set()
+        q = deque([(x, y) for x in range(w) for y in (0, h - 1)] + [(x, y) for y in range(h) for x in (0, w - 1)])
+        while q:
+            x, y = q.popleft()
+            if (x, y) in seen or not (0 <= x < w and 0 <= y < h):
+                continue
+            seen.add((x, y))
+            r, g, b, _ = px[x, y]
+            if min(r, g, b) < WALL_STRIP_WHITE or max(r, g, b) - min(r, g, b) > ART_BG_CHROMA:
+                continue
+            px[x, y] = (0, 0, 0, 0)
+            q.extend(((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))
+        cell = Image.new("RGBA", (C, C), (0, 0, 0, 0))
+        cell.alpha_composite(piece, ((C - w) // 2, 0))
+        cells.append(cell)
+    return cells
 
 
 # ------------------------------------------------------------------------------------------------
@@ -2114,7 +2215,7 @@ def _ai_ground_whole(P):
     t = GROUND_FIELD_PX / FW
     W, H = round((FW + MX * 2) * t), round((FH + MY * 2) * t)
     field = (round(MX * t), round(MY * t), round(MX * t) + GROUND_FIELD_PX, round(MY * t) + round(FH * t))
-    src = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "AI", "Approved", P["ai"])).convert("RGBA")
+    src = Image.open(ai_art(P["ai"])).convert("RGBA")
     # 오른쪽 아래 생성기 표시(반짝이)를 옆 풀밭으로 덮는다
     w0, h0 = src.size
     patch = src.crop((round(w0 * 0.72), round(h0 * 0.86), round(w0 * 0.86), h0))
@@ -2122,7 +2223,7 @@ def _ai_ground_whole(P):
     # 원본을 작게 써서 (선이 유닛만큼 가늘게) 흙길 위·아래 가장자리만 원본 그대로 두고 가운데는 흙길 속을 이어 붙인다
     road_px = (FIELD_ROAD_BOTTOM - FIELD_ROAD_TOP) * FH * t
     s = road_px / ((AI_ROAD_BOTTOM - AI_ROAD_TOP) * src.size[1]) * AI_GROUND_SHRINK
-    src = src.resize((round(src.size[0] * s), round(src.size[1] * s)), Image.LANCZOS)
+    src = src.resize((round(src.size[0] * s), round(src.size[1] * s)), Image.NEAREST if is_pixel(P["ai"]) else Image.LANCZOS)
     src = ImageEnhance.Brightness(ImageEnhance.Color(src).enhance(AI_GROUND_SATURATION)).enhance(AI_GROUND_BRIGHTNESS)
     sw, sh = src.size
     edge = round(sh * AI_ROAD_EDGE)
@@ -2180,7 +2281,10 @@ def _ground_whole(P):
     if P.get("ai"):
         key = P["ai"]
         if key not in _ground_cache:
-            _ground_cache[key] = _ai_ground_whole(P)
+            whole, field = _ai_ground_whole(P)
+            if is_pixel(P["ai"]):
+                whole = snap_cells(whole, PIXEL_GROUND_CELL)
+            _ground_cache[key] = (whole, field)
         return _ground_cache[key]
     """전장 + 둘레를 한 장으로 (무늬가 끊기지 않게). 반환: 그림, 전장 자리 (x0, y0, x1, y1)"""
     key = P["grass"]
@@ -2309,7 +2413,7 @@ WORLD_MAP_SIZE = (1920, 1080)
 def ai_world_map():
     """월드맵: AI 원화 (Approved/WorldMapWide.png, 사용자 승인 시안 화풍) 를 16:9 로 잘라 키운다.
     지역·스테이지 자리는 Regions.csv / Stages.csv MapX·MapY (이 그림 기준)"""
-    img = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "AI", "Approved", "WorldMapWide.png")).convert("RGBA")
+    img = Image.open(ai_art("WorldMapWide.png")).convert("RGBA")
     w, h = img.size
     target = WORLD_MAP_SIZE[0] / WORLD_MAP_SIZE[1]
     if w / h > target:

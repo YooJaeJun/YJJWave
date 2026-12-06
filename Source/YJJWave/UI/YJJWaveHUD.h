@@ -44,6 +44,28 @@ struct FYJJStamp
 	FLinearColor Color = FLinearColor::White;
 };
 
+/** 성벽 조각 하나 (유닛과 앞뒤를 맞춰 그린다: 뒤에 선 유닛은 성벽·성문 탑에 가려진다) */
+struct FYJJWallPiece
+{
+	FVector2f Feet = FVector2f::ZeroVector;   // 밑동 가운데 (월드). 성벽 칸은 Y = 앞뒤 정렬 높이
+	bool bTower = false;                       // 성문 탑 (아니면 성벽 조각)
+	bool bFlip = false;
+	int32 Col = 0;                             // 성벽 칸 (Buildings 칸, UILayout WallStrip*)
+	float Top = 0.f;                           // 성벽 칸 그림 위 (월드 y)
+	float Height = 0.f;                        // 성벽 칸 그림 높이 (월드)
+};
+
+/** 그림 한 장을 코드로 움직이는 몸짓 (yjj.CodeMotion). 길이는 그림 크기에 대한 비율 */
+struct FYJJMotion
+{
+	float ScaleX = 1.f;
+	float ScaleY = 1.f;   // 발 기준
+	float Lift = 0.f;     // 뜀
+	float Shift = 0.f;    // 앞으로 쏠림 (보는 쪽 +)
+	float Skew = 0.f;     // 맨 위가 옆으로 가는 양 (발은 그대로)
+	float Angle = 0.f;    // 발 둘레 회전 (라디안)
+};
+
 /** 아틀라스 한 장 (정사각 칸) */
 struct FYJJAtlas
 {
@@ -311,8 +333,12 @@ private:
 	void DrawResultStars(float CenterX, float Y, float Start, int32 Stars);
 	/** 결과 창 Start 초부터 0→1 (한 칸이 나타나는 진행) */
 	float ResultStep(float Start) const;
-	/** 성벽과 성문 (진지 오른쪽 끝, 세로로 길게) + 성문 위 체력 */
+	/** 성벽과 성문 (진지 오른쪽 끝, 세로로 길게): 그림자를 깔고 조각들을 WallPieces 에 모은다 (조각은 DrawUnits 가 유닛과 앞뒤를 맞춰 그린다) */
 	void DrawWall();
+	/** 성벽 조각 하나 (성문 탑 포함) */
+	void DrawWallPiece(const FYJJWallPiece& Piece);
+	/** 성문 위 체력 (유닛 위에) */
+	void DrawWallBar();
 	void DrawBlockers();
 	/** 땅 위 전선 띠: 아군 앞줄·적 앞줄 자리, 아군 띠 위에 "전선 +N%" (밀어낸 만큼 금화·영혼) */
 	void DrawFrontLines();
@@ -480,6 +506,10 @@ private:
 	int32 RowFor(const FYJJUnitDef& Def) const { return BigAtlasFor(Def) ? 0 : Def.AtlasRow; }
 	/** 큰 유닛만 따로 그리는 목록 */
 	TArray<int32> BigSorted;
+	/** 이번 프레임 성벽 조각 (밑동 Y 순서) */
+	TArray<FYJJWallPiece> WallPieces;
+	/** 유닛 사이에 끼워 그릴 것: (Sorted 번호, 큰 유닛이면 그 번호 / 성벽 조각이면 -(조각 번호 + 1)) */
+	TArray<TPair<int32, int32>> DrawEvents;
 	FYJJAtlas FxAtlas;
 	FYJJAtlas BuildingAtlas;
 	FYJJAtlas UiAtlas;
