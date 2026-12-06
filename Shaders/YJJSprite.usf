@@ -1,5 +1,6 @@
 // 유닛·그림자 사각형을 인스턴싱으로 그린다 (Source/YJJWave/Render/YJJSpriteRenderItem).
-// 인스턴스 하나 = float4 3개: (가운데 x, y, 반너비, 반높이) 픽셀, (u0, v0, du, dv) — du가 음수면 좌우 뒤집힘, (색 rgba)
+// 인스턴스 하나 = float4 4개: (가운데 x, y, 반너비, 반높이) 픽셀, (u0, v0, du, dv) — du가 음수면 좌우 뒤집힘, (색 rgba),
+// (발 기준 기울임 px, 발 둘레 회전 라디안, 발 y = 가운데 기준 px, 안 씀) — 그림 한 장을 코드로 움직일 때
 // 정점 버퍼는 없다: SV_VertexID 0~5 로 사각형 모서리를 만든다.
 
 #include "/Engine/Public/Platform.ush"
@@ -20,14 +21,21 @@ void MainVS(
 	out float4 OutColor : COLOR0,
 	out float4 OutPosition : SV_POSITION)
 {
-	const float4 Rect = Instances[InstanceId * 3 + 0];
-	const float4 Tex = Instances[InstanceId * 3 + 1];
+	const float4 Rect = Instances[InstanceId * 4 + 0];
+	const float4 Tex = Instances[InstanceId * 4 + 1];
+	const float4 Shape = Instances[InstanceId * 4 + 3];
 	const float2 Corner = Corners[VertexId];
-	const float2 Pixel = Rect.xy + Corner * Rect.zw;
+	// 발은 땅에 둔 채 위쪽만 옆으로 밀고(기울임), 발 둘레로 돌린다
+	float2 FromFeet = Corner * Rect.zw - float2(0, Shape.z);
+	FromFeet.x -= Shape.x * FromFeet.y / max(2 * Rect.w, 1);
+	float Sin, Cos;
+	sincos(Shape.y, Sin, Cos);
+	FromFeet = float2(Cos * FromFeet.x - Sin * FromFeet.y, Sin * FromFeet.x + Cos * FromFeet.y);
+	const float2 Pixel = Rect.xy + FromFeet + float2(0, Shape.z);
 	const float2 Clip = Pixel * InvViewSize * float2(2, -2) + float2(-1, 1);
 	OutPosition = float4(Clip, 0, 1);
 	OutUV = Tex.xy + (Corner * 0.5 + 0.5) * Tex.zw;
-	OutColor = Instances[InstanceId * 3 + 2];
+	OutColor = Instances[InstanceId * 4 + 2];
 }
 
 void MainPS(

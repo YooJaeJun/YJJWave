@@ -606,6 +606,7 @@ void AYJJWaveHUD::DrawSmallUnits(int32 Begin, int32 End)
 	const TConstArrayView<FYJJUnitDef> Defs = YJJData::Units();
 	const FYJJUILayout& L = UI();
 	const bool bRally = Battle()->RallyLeft() > 0.f;
+	const int32 MotionMode = CodeMotionVar.GetValueOnGameThread();
 	TArray<FYJJSpriteInstance>& Sprites = FYJJSpriteRenderItem::Add(Canvas->Canvas, UnitAtlas.Texture->GetResource(), End - Begin);
 	ParallelFor(FMath::DivideAndRoundUp(End - Begin, SpriteChunk), [&](int32 Chunk)
 	{
@@ -615,7 +616,8 @@ void AYJJWaveHUD::DrawSmallUnits(int32 Begin, int32 End)
 			const int32 Slot = Sorted[Index];
 			const FYJJUnitDef& Def = Defs[Horde.Type[Slot]];
 			const float Size = Def.DrawSize * Zoom;
-			const int32 Frame = PickFrame(Horde, Slot);
+			int32 Frame = PickFrame(Horde, Slot);
+			const FYJJMotion Motion = MotionMode > 0 ? CodeMotion(Horde, Slot, MotionMode, Frame) : FYJJMotion();
 			const FVector2f Feet = WorldToScreen(Horde.Pos[Slot]);
 			// AI 원화는 쨍해서 땅 위에 붙여 놓은 듯 뜬다 → 모든 유닛에 땅 빛(조금 어둡고 따뜻하게)을 곱한다
 			FLinearColor Color(L.ArtTintR, L.ArtTintG, L.ArtTintB, 1.f);
@@ -630,7 +632,9 @@ void AYJJWaveHUD::DrawSmallUnits(int32 Begin, int32 End)
 			const FVector2f UV0 = UnitAtlas.UV(Frame, Def.AtlasRow);
 			const bool bFlip = Horde.FaceLeft[Slot] != 0;
 			FYJJSpriteInstance& Sprite = Sprites[Index - Begin];
-			Sprite.Rect = UnitRect(Horde, Slot, Size, Feet);
+			float FeetY = 0.f;
+			Sprite.Rect = UnitRect(Horde, Slot, Size, Feet, Motion, &FeetY);
+			Sprite.Shape = FVector4f(Motion.Skew * Size, Motion.Angle, FeetY, 0.f);
 			Sprite.UV = bFlip
 				? FVector4f(UV0.X + UnitAtlas.CellUV.X, UV0.Y, -UnitAtlas.CellUV.X, UnitAtlas.CellUV.Y)
 				: FVector4f(UV0.X, UV0.Y, UnitAtlas.CellUV.X, UnitAtlas.CellUV.Y);
@@ -660,17 +664,114 @@ void AYJJWaveHUD::DrawBigUnit(int32 Slot)
 	Sprite.Color = Horde.Flash[Slot] > 0.f ? YJJUI::HitTint : FLinearColor(L.ArtTintR, L.ArtTintG, L.ArtTintB, 1.f);
 }
 
-FVector4f AYJJWaveHUD::UnitRect(const FYJJHordeView& Horde, int32 Slot, float Size, const FVector2f& Feet) const
+FVector4f AYJJWaveHUD::UnitRect(const FYJJHordeView& Horde, int32 Slot, float Size, const FVector2f& Feet, const FYJJMotion& Motion, float* OutFeetY) const
 {
 	// 맞는 순간: 가로로 퍼지고 세로로 눌렸다가 돌아온다 (발은 땅에 붙인 채)
 	const FYJJUILayout& L = UI();
 	const float Hit = Horde.Flash[Slot] > 0.f ? Horde.Flash[Slot] / FMath::Max(YJJData::Tune().HitFlashTime, KINDA_SMALL_NUMBER) : 0.f;
-	const float SquashX = 1.f + L.HitSquash * Hit;
-	const float SquashY = 1.f - L.HitSquash * Hit;
+	const float SquashX = (1.f + L.HitSquash * Hit) * Motion.ScaleX;
+	const float SquashY = (1.f - L.HitSquash * Hit) * Motion.ScaleY;
 	// 세게 밀려 날아가면 땅에서 떠오른다 (그림자는 땅에 남는다)
-	const float Lift = FMath::Min(Horde.Knock[Slot] * L.KnockLiftScale, L.KnockLiftMax) * Zoom;
+	const float Lift = FMath::Min(Horde.Knock[Slot] * L.KnockLiftScale, L.KnockLiftMax) * Zoom + Motion.Lift * Size;
 	const float Height = Size * SquashY;
-	return FVector4f(Feet.X, Feet.Y - Height * L.FootAnchor + Height * Half - Lift, Size * Half * SquashX, Height * Half);
+	// 그림 속 발이 칸 가운데가 아니면 그만큼 옮겨 발을 유닛 자리(그림자 가운데)에 둔다. 왼쪽을 보면 그림이 뒤집히므로 반대로
+	const FYJJUnitDef& Def = YJJData::Unit(Horde.Type[Slot]);
+	const float Forward = Horde.FaceLeft[Slot] ? -1.f : 1.f;
+	const float FootShift = (Half - Def.FootX) * Size * SquashX * Forward + Motion.Shift * Size * Forward;
+	const float FootY = Def.FootY > 0.f ? Def.FootY : L.FootAnchor;
+	if (OutFeetY)
+	{
+		*OutFeetY = Height * (FootY - Half);
+	}
+	return FVector4f(Feet.X + FootShift, Feet.Y - Height * FootY + Height * Half - Lift, Size * Half * SquashX, Height * Half);
+}
+
+FYJJMotion AYJJWaveHUD::CodeMotion(const FYJJHordeView& Horde, int32 Slot, int32 Mode, int32& InOutFrame) const
+{
+	const FYJJUILayout& L = UI();
+	const FYJJUnitDef& Def = YJJData::Unit(Horde.Type[Slot]);
+	const float Seed = Horde.WalkPhase[Slot];
+	const float Forward = Horde.FaceLeft[Slot] ? -1.f : 1.f;
+	FYJJMotion Motion;
+	InOutFrame = AnimFor(Def, EYJJAnim::Idle).First;
+	if (Horde.Knock[Slot] >= L.AnimDazedImpulse)
+	{
+		// 세게 밀려 휘청: 발 둘레로 좌우로 흔들린다
+		Motion.Angle = L.MotionDazedTilt * FMath::Sin(UE_TWO_PI * (AnimClock * L.MotionDazedHz + Seed));
+	}
+	else if (Horde.AttackAnim[Slot] > 0.f)
+	{
+		const float Done = 1.f - Horde.AttackAnim[Slot] / FMath::Max(Horde.AttackLen[Slot], KINDA_SMALL_NUMBER);
+		const int32 AttackFirst = AnimFor(Def, EYJJAnim::Attack).First;
+		float Lean = 0.f;
+		float Crouch = 0.f;
+		float Shift = 0.f;
+		if (Done < L.MotionWindupEnd)
+		{
+			// 예비 동작: 느리게 뒤로 젖히며 웅크린다
+			const float K = FMath::InterpEaseOut(0.f, 1.f, Done / L.MotionWindupEnd, L.MotionEaseExp);
+			Lean = L.MotionWindupLean * K;
+			Crouch = L.MotionWindupCrouch * K;
+			if (Mode >= 2)
+			{
+				InOutFrame = AttackFirst + FMath::RoundToInt(L.MotionWindupFrame);
+			}
+		}
+		else if (Done < L.MotionStrikeEnd)
+		{
+			// 내려치기: 짧고 세게 앞으로 쏠리며 쭉 늘어난다
+			const float K = FMath::InterpEaseIn(0.f, 1.f, (Done - L.MotionWindupEnd) / (L.MotionStrikeEnd - L.MotionWindupEnd), L.MotionEaseExp);
+			Lean = FMath::Lerp(L.MotionWindupLean, L.MotionStrikeLean, K);
+			Crouch = FMath::Lerp(L.MotionWindupCrouch, -L.MotionStrikeStretch, K);
+			Shift = L.MotionStrikeShift * K;
+			if (Mode >= 2)
+			{
+				InOutFrame = AttackFirst + FMath::RoundToInt(K < Half ? L.MotionWindupFrame : L.MotionStrikeFrame);
+			}
+		}
+		else
+		{
+			// 되돌아오기: 출렁이며 잦아든다 (감쇠 진동)
+			const float K = (Done - L.MotionStrikeEnd) / FMath::Max(1.f - L.MotionStrikeEnd, KINDA_SMALL_NUMBER);
+			const float Spring = FMath::Cos(UE_PI * L.MotionSettleBounces * K) * FMath::Square(1.f - K);
+			Lean = L.MotionStrikeLean * Spring;
+			Crouch = -L.MotionStrikeStretch * Spring;
+			Shift = L.MotionStrikeShift * Spring;
+			if (Mode >= 2 && K < L.MotionStrikeHold)
+			{
+				InOutFrame = AttackFirst + FMath::RoundToInt(L.MotionStrikeFrame);
+			}
+		}
+		Motion.Skew = Lean * Forward;
+		Motion.ScaleY = 1.f - Crouch;
+		Motion.ScaleX = 1.f + Crouch * Half;
+		Motion.Shift = Shift;
+	}
+	else if (Horde.Flash[Slot] > 0.f)
+	{
+		// 맞는 순간: 뒤로 휘어진다 (납작함은 UnitRect)
+		Motion.Skew = L.MotionHitLean * Forward * Horde.Flash[Slot] / FMath::Max(YJJData::Tune().HitFlashTime, KINDA_SMALL_NUMBER);
+	}
+	else if (Horde.MoveSpeed[Slot] >= L.AnimIdleSpeed)
+	{
+		// 통통 걷기: 한 걸음마다 뛰어오르고(뜰 때 늘고 닿을 때 눌림), 좌우로 갸웃, 앞으로 숙인다
+		const float Step = Horde.WalkPhase[Slot] * L.MotionWalkHops;
+		const float Hop = FMath::Abs(FMath::Sin(UE_PI * Step));
+		Motion.Lift = L.MotionWalkHop * Hop;
+		const float Squash = L.MotionWalkSquash * (Hop * 2.f - 1.f);
+		Motion.ScaleY = 1.f + Squash;
+		Motion.ScaleX = 1.f - Squash * Half;
+		Motion.Angle = L.MotionWalkTilt * FMath::Sin(UE_PI * Step) * Forward;
+		Motion.Skew = L.MotionWalkLean * Forward;
+	}
+	else
+	{
+		// 숨쉬기: 발 기준으로 살짝 부풀었다 가라앉는다
+		const float Breath = L.MotionBreath * FMath::Sin(UE_TWO_PI * (AnimClock * L.MotionBreathHz + Seed));
+		Motion.ScaleY = 1.f + Breath;
+		Motion.ScaleX = 1.f - Breath * Half;
+	}
+	return Motion;
 }
 
 int32 AYJJWaveHUD::PickFrame(const FYJJHordeView& Horde, int32 Slot, float* OutSub) const

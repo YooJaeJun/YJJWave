@@ -4,6 +4,7 @@
 #include "Async/Future.h"
 #include "Data/YJJTuning.h"
 #include "GameFramework/HUD.h"
+#include "HAL/IConsoleManager.h"
 #include "Render/YJJTextureLoader.h"
 #include "Sim/YJJHorde.h"
 #include "Sim/YJJWaveTypes.h"
@@ -358,7 +359,9 @@ private:
 	/** 싹쓸이 글자 (스킬 한 번에 많이 쓰러뜨렸을 때) */
 	void DrawSkillTexts();
 	/** 맞는 순간 찌그러짐·날아갈 때 떠오름을 넣은 유닛 사각형 (가운데, 반너비, 반높이) */
-	FVector4f UnitRect(const FYJJHordeView& Horde, int32 Slot, float Size, const FVector2f& Feet) const;
+	FVector4f UnitRect(const FYJJHordeView& Horde, int32 Slot, float Size, const FVector2f& Feet, const FYJJMotion& Motion = FYJJMotion(), float* OutFeetY = nullptr) const;
+	/** 그림 한 장(+ 공격 열쇠 그림 2장)을 코드로 움직인다: 숨쉬기·통통 걷기·젖혔다 내려치기·출렁 복귀. InOutFrame 에 쓸 칸 */
+	FYJJMotion CodeMotion(const FYJJHordeView& Horde, int32 Slot, int32 Mode, int32& InOutFrame) const;
 	/** 처치한 적 자리에서 금화가 튀어 오른다 */
 	void DrawCoinPops();
 	void UpdateCoinPops(float Dt);
@@ -668,6 +671,13 @@ private:
 	FVector2f PinchLastMid = FVector2f::ZeroVector;
 	static constexpr const TCHAR* WorldMapFile = TEXT("WorldMap.png");
 	static constexpr const TCHAR* GameFontFace = TEXT("Regular");
+	/** 스크린샷·확인용: "X Y 확대" 를 넣으면 카메라를 그 자리에 고정한다 (비우면 평소대로). 예: yjj.ShotCam "520 650 1.6" */
+	static TAutoConsoleVariable<FString> ShotCamVar;
+	/** 타이틀 화면에서 졸병과 맞서는 적 */
+	inline static const FName TitleEnemyUnit = TEXT("Boar");
+	/** 애니 방식 시험: 0 = 프레임 그림, 1 = 그림 한 장 + 코드 몸짓, 2 = 그림 한 장 + 공격 열쇠 그림 2장 + 코드 몸짓 (작은 유닛) */
+	static TAutoConsoleVariable<int32> CodeMotionVar;
+	static constexpr int32 ShotCamFields = 3;
 	/** 큰 유닛 그림 파일: 앞 + 유닛 Id + 뒤 */
 	static constexpr const TCHAR* BigArtPrefix = TEXT("Big_");
 	static constexpr const TCHAR* BigArtSuffix = TEXT(".png");
