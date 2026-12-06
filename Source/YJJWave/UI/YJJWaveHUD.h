@@ -310,6 +310,9 @@ private:
 	bool TalkMatches(const FYJJTalk& Talk, const FYJJBattleEvent& Event) const;
 	void UpdateTalks(float Dt);
 	void DrawTalks();
+	/** 이번 프레임 대사 상자 위·아래 y (없으면 0): 배너가 상자와 겹치면 아래로 비킨다 */
+	float TalkTop = 0.f;
+	float TalkBottom = 0.f;
 	/** 그 유닛이 전장에 있으면 화면 가운데에 가장 가까운 슬롯 (없으면 INDEX_NONE) */
 	int32 FindSpeaker(int32 Unit) const;
 
@@ -593,8 +596,13 @@ private:
 	// 물량 연출
 	TArray<FYJJBanner> Banners;
 	float NextMilestone = 0.f;
-	float KillWindow = 0.f;
-	int32 KillsAtWindow = 0;
+	/** 연속 처치가 이 수를 넘으면 학살 배너 (넘을 때마다 다음 단계로) */
+	int32 NextMassacre = 0;
+	/** 학살 배너 단계: MassacreFirst 다음은 이 수 x 10^n (100·200·300·500·1000…) */
+	inline static constexpr int32 MassacreMantissas[] = { 1, 2, 3, 5 };
+	static constexpr int32 MassacreBase = 10;
+	/** After 보다 큰 다음 학살 단계 */
+	static int32 NextMassacreStep(int32 After);
 	bool bBossSeen = false;
 	TArray<FYJJCoinPop> CoinPops;
 	float CoinBudget = 0.f;

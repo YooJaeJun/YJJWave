@@ -29,12 +29,8 @@ void AYJJWaveHUD::TakeEvents()
 	}
 	for (const FYJJBattleEvent& Event : Current->Events)
 	{
-		// 큰 일은 화면 배너도
-		if (Event.Trigger == EYJJTalkTrigger::Promote && YJJData::Units().IsValidIndex(Event.Unit) && YJJData::Unit(Event.Unit).Tier >= UI().PromoteBannerTier)
-		{
-			AddBanner(YJJLoc::Format(TEXT("Promote.Banner"), { YJJLoc::Get(YJJData::Unit(Event.Unit).NameKey) }), YJJUI::Highlight);
-		}
-		else if (Event.Trigger == EYJJTalkTrigger::CampDown)
+		// 큰 일만 화면 배너 (진급·양념·함성은 말풍선과 화면으로 보인다)
+		if (Event.Trigger == EYJJTalkTrigger::CampDown)
 		{
 			AddBanner(Event.Unit > 0 ? YJJLoc::Format(TEXT("UI.CampDown"), { Event.Unit }) : YJJLoc::Get(TEXT("UI.CampsAllDown")), YJJUI::Highlight);
 		}
@@ -133,6 +129,8 @@ int32 AYJJWaveHUD::FindSpeaker(int32 Unit) const
 
 void AYJJWaveHUD::DrawTalks()
 {
+	TalkTop = 0.f;
+	TalkBottom = 0.f;
 	const TConstArrayView<FYJJTalk> Talks = YJJData::Talks();
 	const AYJJWaveGameMode* Mode = GetWorld()->GetAuthGameMode<AYJJWaveGameMode>();
 	if (!Talks.IsValidIndex(TalkNow.Talk) || TalkNow.Age < 0.f || (Mode && Mode->CutsceneLine()) || bTreeOpen)
@@ -185,6 +183,8 @@ void AYJJWaveHUD::DrawTalks()
 	const float Fade = FMath::Max(L.BubbleFade, KINDA_SMALL_NUMBER);
 	const float Alpha = FMath::Clamp(FMath::Min(TalkNow.Age / Fade, (Line.Duration - TalkNow.Age) / Fade), 0.f, 1.f);
 	DrawPanel(X, Y, W, H, YJJUI::WithAlpha(YJJUI::PanelTint, Alpha), FMath::RoundToInt(L.UiPanelDark));
+	TalkTop = Y;
+	TalkBottom = Y + H;
 	DrawLabel(Name, X + PadX, Y + PadY, L.BubbleNameText, YJJUI::WithAlpha(Speaker.Team == EYJJTeam::Enemy ? YJJUI::BossText : YJJUI::Highlight, Alpha));
 
 	// 글자가 하나씩 (줄을 넘어가며)

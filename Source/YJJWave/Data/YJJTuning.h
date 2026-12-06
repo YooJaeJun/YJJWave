@@ -330,7 +330,6 @@ struct FYJJUILayout
 	UPROPERTY() float ImpactScale = 0.f;   // 먹 튀김 크기 (반경 배율)
 	UPROPERTY() float ImpactSpin = 0.f;   // 먹 튀김 도는 각도
 	UPROPERTY() float PromoteRise = 0.f;   // 진급 빛이 떠오르는 높이 (월드)
-	UPROPERTY() float PromoteBannerTier = 0.f;   // 이 진급 단계 이상이면 화면 배너 (2 = 장군)
 	// ---- 국자 · 연속 처치 ----
 	UPROPERTY() float FxLadle = 0.f;   // Fx 칸: 큰 국자
 	UPROPERTY() float UiLadle = 0.f;   // UI 칸: 국자 (남은 횟수)
@@ -747,6 +746,7 @@ struct FYJJUILayout
 	UPROPERTY() float ScoopShake = 0.f;   // 전설 카드가 멈출 때 덜컹 (화면 UI)
 	UPROPERTY() float ScoopShakeTime = 0.f;   // 덜컹 시간
 	UPROPERTY() float BannerY = 0.f;   // 물량 배너 y
+	UPROPERTY() float BannerTalkGap = 0.f;   // 대사 상자와 겹칠 때 상자 아래로 비키는 간격
 	UPROPERTY() float BannerTime = 0.f;   // 배너가 떠 있는 시간
 	UPROPERTY() float BannerText = 0.f;   // 배너 글자 크기
 	UPROPERTY() float BannerPop = 0.f;   // 배너가 처음 튀어나오는 크기 (+비율)
@@ -754,8 +754,8 @@ struct FYJJUILayout
 	UPROPERTY() float BannerFadeSharpness = 0.f;   // 끝에 사라지는 빠르기 (클수록 늦게까지 또렷)
 	UPROPERTY() float MilestoneFirst = 0.f;   // 첫 물량 배너: 아군이 이 수를 넘을 때
 	UPROPERTY() float MilestoneFactor = 0.f;   // 다음 물량 배너는 이 배수
-	UPROPERTY() float MassacreWindow = 0.f;   // 학살 판정 시간 창 (초)
-	UPROPERTY() float MassacreKills = 0.f;   // 이 시간 안에 이만큼 처치하면 학살 배너
+	UPROPERTY() float MassacreFirst = 0.f;   // 첫 학살 배너: 연속 처치가 이 수를 넘을 때 (다음은 100·200·300·500·1000…)
+	UPROPERTY() float BannerMax = 0.f;   // 한 번에 떠 있는 배너 최대 수 (넘치면 오래된 것부터 내린다)
 	UPROPERTY() float ShakeTime = 0.f;   // 화면 흔들림 시간
 	UPROPERTY() float ShakePixels = 0.f;   // 화면 흔들림 세기 (픽셀)
 	UPROPERTY() float DeathRiseFromFling = 0.f;   // 세게 맞아 날아갈수록 더 높이 튄다 (밀쳐진 속도 비율)

@@ -1207,14 +1207,8 @@ void AYJJWaveHUD::PressSpell(EYJJSpell Spell)
 	const int32 Index = static_cast<int32>(Spell);
 	if (!NeedsAim(Spell))
 	{
-		const bool bCast = Current->Cast(Spell, FVector2f::ZeroVector);
+		Current->Cast(Spell, FVector2f::ZeroVector);
 		AimingSpell = INDEX_NONE;
-		if (bCast && Spell == EYJJSpell::Rally)
-		{
-			// 무엇이 좋아졌는지 바로 보이게
-			const FYJJSpellStats Stats = Current->SpellNow(Spell);
-			AddBanner(YJJLoc::Format(TEXT("Rally.Banner"), { FString::Printf(TEXT("%g"), Stats.Power), FMath::RoundToInt(Current->RallyLeft()) }), YJJUI::Highlight);
-		}
 	}
 	else
 	{
@@ -1678,11 +1672,7 @@ void AYJJWaveHUD::PickSeasoning(int32 Choice)
 	{
 		return;
 	}
-	const FYJJPerkDef& Def = YJJData::Cards()[Current->CardOffer[Choice]];
-	if (Current->PickCard(Choice))
-	{
-		AddBanner(YJJLoc::Format(TEXT("Card.Added"), { YJJLoc::Get(Def.NameKey) }), YJJUI::Good);
-	}
+	Current->PickCard(Choice);
 }
 
 float AYJJWaveHUD::DrawSeasonings(float X, float Y, float W)
@@ -1764,8 +1754,29 @@ void AYJJWaveHUD::DrawSeasoningTooltip()
 	}
 }
 
+int32 AYJJWaveHUD::NextMassacreStep(int32 After)
+{
+	for (int32 Scale = MassacreBase; Scale < TNumericLimits<int32>::Max() / MassacreBase; Scale *= MassacreBase)
+	{
+		for (const int32 Mantissa : MassacreMantissas)
+		{
+			if (Mantissa * Scale > After)
+			{
+				return Mantissa * Scale;
+			}
+		}
+	}
+	return TNumericLimits<int32>::Max();
+}
+
 void AYJJWaveHUD::AddBanner(const FString& Text, const FLinearColor& Color)
 {
+	// 한 번에 BannerMax 개까지: 넘치면 가장 오래된 것부터 내린다
+	const int32 Max = FMath::Max(FMath::RoundToInt(UI().BannerMax), 1);
+	while (Banners.Num() >= Max)
+	{
+		Banners.RemoveAt(0);
+	}
 	FYJJAudio::Play(this, SoundBanner);
 	FYJJBanner& Banner = Banners.AddDefaulted_GetRef();
 	Banner.Text = Text;
@@ -1799,17 +1810,14 @@ void AYJJWaveHUD::UpdateBanners(float Dt)
 		AddBanner(YJJLoc::Format(TEXT("UI.Milestone"), { FormatCount(NextMilestone) }), YJJUI::Ally);
 		NextMilestone *= FMath::Max(L.MilestoneFactor, 1.f + KINDA_SMALL_NUMBER);
 	}
-	// 짧은 시간에 많이 잡으면 학살
-	KillWindow += Dt;
-	if (KillWindow >= L.MassacreWindow)
+	// 연속 처치가 50·100·200·300·500·1000… 을 넘는 순간에만 학살
+	if (NextMassacre > 0 && ComboCount >= NextMassacre)
 	{
-		const int32 Delta = Current->Kills - KillsAtWindow;
-		if (Delta >= L.MassacreKills)
+		AddBanner(YJJLoc::Format(TEXT("UI.Massacre"), { FormatCount(NextMassacre) }), YJJUI::Bad);
+		while (ComboCount >= NextMassacre)
 		{
-			AddBanner(YJJLoc::Format(TEXT("UI.Massacre"), { FormatCount(Delta) }), YJJUI::Bad);
+			NextMassacre = NextMassacreStep(NextMassacre);
 		}
-		KillWindow = 0.f;
-		KillsAtWindow = Current->Kills;
 	}
 	// 보스가 사라지면 (쓰러뜨림)
 	if (Units.Boss != INDEX_NONE)
@@ -1829,6 +1837,13 @@ void AYJJWaveHUD::UpdateBanners(float Dt)
 void AYJJWaveHUD::DrawBanners()
 {
 	const FYJJUILayout& L = UI();
+	const float RowH = L.BannerText * (1.f + L.BannerPop);
+	// 대사 상자가 배너 줄과 겹치면 상자 아래로
+	float Top = L.BannerY;
+	if (TalkBottom > TalkTop && TalkTop < Top + RowH * Banners.Num() && TalkBottom > Top - RowH * Half)
+	{
+		Top = TalkBottom + L.BannerTalkGap + RowH * Half;
+	}
 	for (int32 Index = 0; Index < Banners.Num(); ++Index)
 	{
 		const FYJJBanner& Banner = Banners[Index];
@@ -1837,6 +1852,6 @@ void AYJJWaveHUD::DrawBanners()
 		const float Pop = 1.f + FMath::Max(0.f, 1.f - T * L.BannerPopSpeed) * L.BannerPop;
 		const float Alpha = FMath::Clamp((1.f - T) * L.BannerFadeSharpness, 0.f, 1.f);
 		// 줄 간격은 튀어나온 최대 크기 기준 (겹치지 않게)
-		DrawLabelCentered(Banner.Text, WorldCenterVirtualX(), L.BannerY + Index * L.BannerText * (1.f + L.BannerPop), L.BannerText * Pop, YJJUI::WithAlpha(Banner.Color, Alpha));
+		DrawLabelCentered(Banner.Text, WorldCenterVirtualX(), Top + Index * RowH, L.BannerText * Pop, YJJUI::WithAlpha(Banner.Color, Alpha));
 	}
 }

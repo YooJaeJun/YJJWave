@@ -109,7 +109,6 @@ SlashSweep,0.9,초승달이 휘둘러지며 도는 각도 (라디안)
 ImpactScale,0.9,먹 튀김 크기 (반경 배율)
 ImpactSpin,1.2,먹 튀김 도는 각도
 PromoteRise,40,진급 빛이 떠오르는 높이 (월드)
-PromoteBannerTier,2,이 진급 단계 이상이면 화면 배너 (2 = 장군)
 FxLadle,16,Fx 칸: 큰 국자
 UiLadle,35,UI 칸: 국자 (남은 횟수)
 SmackDrawSize,150,내려오는 국자 그림 크기 (월드)
@@ -513,6 +512,7 @@ ScoopBandH,36,카드 위 등급 띠 높이
 ScoopShake,5,전설 카드가 멈출 때 덜컹 (화면 UI)
 ScoopShakeTime,0.25,덜컹 시간
 BannerY,150,물량 배너 y
+BannerTalkGap,18,대사 상자와 겹칠 때 상자 아래로 비키는 간격
 BannerTime,2.2,배너가 떠 있는 시간
 BannerText,52,배너 글자 크기
 BannerPop,0.5,배너가 처음 튀어나오는 크기 (+비율)
@@ -520,8 +520,8 @@ BannerPopSpeed,6,튀어나온 크기가 줄어드는 빠르기
 BannerFadeSharpness,3,끝에 사라지는 빠르기 (클수록 늦게까지 또렷)
 MilestoneFirst,500,첫 물량 배너: 아군이 이 수를 넘을 때
 MilestoneFactor,2,다음 물량 배너는 이 배수
-MassacreWindow,1,학살 판정 시간 창 (초)
-MassacreKills,80,이 시간 안에 이만큼 처치하면 학살 배너
+MassacreFirst,50,"첫 학살 배너: 연속 처치가 이 수를 넘을 때 (다음은 100, 200, 300, 500, 1000…)"
+BannerMax,3,한 번에 떠 있는 배너 최대 수 (넘치면 오래된 것부터 내린다)
 ShakeTime,0.35,화면 흔들림 시간
 ShakePixels,6,화면 흔들림 세기 (픽셀)
 DeathRiseFromFling,0.6,세게 맞아 날아갈수록 더 높이 튄다 (밀쳐진 속도 비율)

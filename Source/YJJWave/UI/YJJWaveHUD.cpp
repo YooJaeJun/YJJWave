@@ -319,8 +319,7 @@ void AYJJWaveHUD::ResetBattleView()
 	TalkNow = FYJJTalkPlay();
 	CoinPops.Reset();
 	NextMilestone = UI().MilestoneFirst;
-	KillWindow = 0.f;
-	KillsAtWindow = 0;
+	NextMassacre = FMath::RoundToInt(UI().MassacreFirst);
 	bBossSeen = false;
 	ShakeLeft = 0.f;
 	bGroundReady = false;
@@ -451,6 +450,7 @@ void AYJJWaveHUD::Tick(float DeltaSeconds)
 	if (ComboTimer <= 0.f)
 	{
 		ComboCount = 0;
+		NextMassacre = FMath::RoundToInt(UI().MassacreFirst);
 	}
 	StarsSounded = Battle()->bGameOver ? StarsSounded : 0;
 	TakeDeaths();
