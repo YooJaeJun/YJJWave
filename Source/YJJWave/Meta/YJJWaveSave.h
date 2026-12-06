@@ -23,6 +23,16 @@ public:
 	UPROPERTY() FString Signature;
 	/** 고른 영웅 (서명 밖: 고르는 건 자유) */
 	UPROPERTY() FName Hero;
+	// 판과 판 사이 (FYJJProgress 와 같은 뜻)
+	UPROPERTY() TArray<FName> Loot;
+	UPROPERTY() TArray<FName> OpenBuildings;
+	UPROPERTY() TArray<FName> OpenCards;
+	UPROPERTY() TArray<FName> Recipes;
+	UPROPERTY() float StockBones = 0.f;
+	UPROPERTY() TArray<int32> Heat;
+	/** 출전 병영·대표 요리 (서명 밖: 고르는 건 자유) */
+	UPROPERTY() TArray<FName> Loadout;
+	UPROPERTY() FName Dish;
 
 	static FYJJProgress Load();
 	static void Store(const FYJJProgress& Progress);

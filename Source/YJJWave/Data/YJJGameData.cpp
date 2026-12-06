@@ -127,6 +127,9 @@ void FYJJGameDatabase::Load()
 	LoadCardGrades();
 	LoadSynergies();
 	LoadDialogues();
+	LoadLoot();
+	LoadRecipes();
+	LoadModifiers();
 
 	UE_LOG(LogYJJWave, Display, TEXT("[Data] 유닛 %d, 병영 %d, 스테이지 %d, 특성 %d, 문제 %d"), Units.Num(), Buildings.Num(), Stages.Num(), Perks.Num(), Problems.Num());
 }
@@ -584,7 +587,7 @@ void FYJJGameDatabase::LoadBuildings()
 		Def.Id = Name;
 		Def.NameKey = Row.NameKey;
 		Def.DescKey = Row.DescKey;
-		Def.Unit = FindUnit(Row.Unit, TEXT("Buildings.csv"));
+		Def.Unit = Row.Unit.IsEmpty() ? INDEX_NONE : FindUnit(Row.Unit, TEXT("Buildings.csv"));
 		Def.Cost = Row.Cost;
 		Def.BuildCostGrowth = Row.BuildCostGrowth;
 		Def.UpgradeCost = Row.UpgradeCost;
@@ -598,9 +601,19 @@ void FYJJGameDatabase::LoadBuildings()
 		Def.IconCol = Row.IconCol;
 		Def.BotWeight = Row.BotWeight;
 		Def.BuyCost = Row.BuyCost;
-		if (Def.Unit == INDEX_NONE || Def.SpawnInterval <= 0.f)
+		Def.YieldAmount = Row.YieldAmount;
+		Def.bLocked = Row.Unlock != 0;
+		const int32 Yield = TArrayView<const TCHAR* const>(YieldNames).IndexOfByPredicate([&Row](const TCHAR* Key) { return Row.Yield == Key; });
+		if (Yield == INDEX_NONE)
 		{
-			Problem(FString::Printf(TEXT("Buildings.csv %s: 유닛이 없거나 생산 주기가 0"), *Name.ToString()));
+			Problem(FString::Printf(TEXT("Buildings.csv %s: 모르는 Yield %s"), *Name.ToString(), *Row.Yield));
+			return;
+		}
+		Def.Yield = static_cast<EYJJYield>(Yield);
+		// 유닛 칸을 비우면 병사 없는 건물 (금고·부엌·북). 적었는데 못 찾으면 문제
+		if ((!Row.Unit.IsEmpty() && Def.Unit == INDEX_NONE) || Def.SpawnInterval <= 0.f)
+		{
+			Problem(FString::Printf(TEXT("Buildings.csv %s: 유닛을 못 찾거나 생산 주기가 0"), *Name.ToString()));
 			return;
 		}
 		Sorted.Emplace(Row.Order, Def);
@@ -816,7 +829,91 @@ void FYJJGameDatabase::LoadCards()
 		Def.Icon = Row.Icon;
 		Def.FlavorKey = Row.FlavorKey;
 		Def.GradeScale = Row.GradeScale == TEXT("A") ? EYJJGradeScale::A : Row.GradeScale == TEXT("B") ? EYJJGradeScale::B : EYJJGradeScale::None;
+		Def.bLocked = Row.Unlock != 0;
 		ReadEffects(TEXT("Cards.csv"), Name, Row, Def);
+	});
+}
+
+int32 FYJJGameDatabase::FindCard(const FString& Id, const TCHAR* Where)
+{
+	const FName Key(*Id);
+	const int32 Index = Cards.IndexOfByPredicate([&Key](const FYJJPerkDef& Def) { return Def.Id == Key; });
+	if (Index == INDEX_NONE)
+	{
+		Problem(FString::Printf(TEXT("%s: 모르는 양념 %s"), Where, *Id));
+	}
+	return Index;
+}
+
+void FYJJGameDatabase::LoadLoot()
+{
+	Loot.Reset();
+	const UDataTable* Table = LoadTable(TEXT("Loot.csv"), FYJJLootRow::StaticStruct());
+	Table->ForeachRow<FYJJLootRow>(ContextName, [this](const FName& Name, const FYJJLootRow& Row)
+	{
+		const int32 Kind = TArrayView<const TCHAR* const>(LootKindNames).IndexOfByPredicate([&Row](const TCHAR* Key) { return Row.Kind == Key; });
+		if (Kind == INDEX_NONE)
+		{
+			Problem(FString::Printf(TEXT("Loot.csv %s: 모르는 Kind %s"), *Name.ToString(), *Row.Kind));
+			return;
+		}
+		FYJJLootDef& Def = Loot.AddDefaulted_GetRef();
+		Def.Id = Name;
+		Def.Kind = static_cast<EYJJLootKind>(Kind);
+		Def.NameKey = Row.NameKey;
+		Def.DescKey = Row.DescKey;
+		Def.Icon = Row.Icon;
+		Def.Value = Row.Value;
+		Def.Weight = Row.Weight;
+		Def.Max = Row.Max;
+	});
+}
+
+void FYJJGameDatabase::LoadRecipes()
+{
+	Recipes.Reset();
+	const UDataTable* Table = LoadTable(TEXT("Recipes.csv"), FYJJRecipeRow::StaticStruct());
+	Table->ForeachRow<FYJJRecipeRow>(ContextName, [this](const FName& Name, const FYJJRecipeRow& Row)
+	{
+		FYJJRecipeDef Def;
+		Def.Id = Name;
+		Def.CardA = FindCard(Row.CardA, TEXT("Recipes.csv"));
+		Def.CardB = FindCard(Row.CardB, TEXT("Recipes.csv"));
+		Def.NameKey = Row.NameKey;
+		Def.DescKey = Row.DescKey;
+		Def.Building = Row.Target.IsEmpty() ? INDEX_NONE : FindBuilding(Row.Target, TEXT("Recipes.csv"));
+		Def.Value = Row.Value;
+		if (!ParseStat(Row.Stat, Def.Stat))
+		{
+			Problem(FString::Printf(TEXT("Recipes.csv %s: 모르는 능력치 %s"), *Name.ToString(), *Row.Stat));
+			return;
+		}
+		if (Def.CardA != INDEX_NONE && Def.CardB != INDEX_NONE)
+		{
+			Recipes.Add(Def);
+		}
+	});
+}
+
+void FYJJGameDatabase::LoadModifiers()
+{
+	Modifiers.Reset();
+	const UDataTable* Table = LoadTable(TEXT("Modifiers.csv"), FYJJModifierRow::StaticStruct());
+	Table->ForeachRow<FYJJModifierRow>(ContextName, [this](const FName& Name, const FYJJModifierRow& Row)
+	{
+		const int32 Kind = TArrayView<const TCHAR* const>(ModifierKindNames).IndexOfByPredicate([&Row](const TCHAR* Key) { return Row.Kind == Key; });
+		if (Kind == INDEX_NONE)
+		{
+			Problem(FString::Printf(TEXT("Modifiers.csv %s: 모르는 Kind %s"), *Name.ToString(), *Row.Kind));
+			return;
+		}
+		FYJJModifierDef& Def = Modifiers.AddDefaulted_GetRef();
+		Def.Id = Name;
+		Def.Kind = static_cast<EYJJModifierKind>(Kind);
+		Def.NameKey = Row.NameKey;
+		Def.DescKey = Row.DescKey;
+		Def.Value = Row.Value;
+		Def.Weight = Row.Weight;
 	});
 }
 
@@ -960,6 +1057,13 @@ int32 YJJData::HeroIndex(const FName& Id)
 	return Index != INDEX_NONE ? Index : 0;
 }
 TConstArrayView<FYJJTalk> YJJData::Talks() { return FYJJGameDatabase::Get().Talks; }
+TConstArrayView<FYJJLootDef> YJJData::Loot() { return FYJJGameDatabase::Get().Loot; }
+TConstArrayView<FYJJRecipeDef> YJJData::Recipes() { return FYJJGameDatabase::Get().Recipes; }
+TConstArrayView<FYJJModifierDef> YJJData::Modifiers() { return FYJJGameDatabase::Get().Modifiers; }
+int32 YJJData::BuildingIndex(const FName& Id) { return Buildings().IndexOfByPredicate([&Id](const FYJJBuildingDef& Def) { return Def.Id == Id; }); }
+int32 YJJData::CardIndex(const FName& Id) { return Cards().IndexOfByPredicate([&Id](const FYJJPerkDef& Def) { return Def.Id == Id; }); }
+int32 YJJData::LootIndex(const FName& Id) { return Loot().IndexOfByPredicate([&Id](const FYJJLootDef& Def) { return Def.Id == Id; }); }
+int32 YJJData::RecipeIndex(const FName& Id) { return Recipes().IndexOfByPredicate([&Id](const FYJJRecipeDef& Def) { return Def.Id == Id; }); }
 
 const TCHAR* YJJData::TriggerKey(EYJJTalkTrigger Trigger)
 {
@@ -976,6 +1080,7 @@ const TCHAR* YJJData::TriggerKey(EYJJTalkTrigger Trigger)
 	case EYJJTalkTrigger::BossDown: return TEXT("BossDown");
 	case EYJJTalkTrigger::CampDown: return TEXT("CampDown");
 	case EYJJTalkTrigger::ChokePassed: return TEXT("ChokePassed");
+	case EYJJTalkTrigger::RecipeFound: return TEXT("RecipeFound");
 	default: return TEXT("");
 	}
 }

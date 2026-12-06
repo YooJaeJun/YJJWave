@@ -328,6 +328,8 @@ void AYJJWaveHUD::ResetBattleView()
 	AimingSpell = INDEX_NONE;
 	if (const FYJJBattle* Current = Battle())
 	{
+		// 고른 병영은 출전 병영 첫 칸부터
+		SelectedBuilding = Current->Loadout.Num() > 0 ? Current->Loadout[0] : 0;
 		Zoom = UI().ZoomDefault;
 		CamCenter = FVector2f(UI().CameraStartX, Current->FieldHeight * Half);
 	}
@@ -502,6 +504,14 @@ void AYJJWaveHUD::DrawHUD()
 			else if (MapPanel == EYJJMapPanel::Perks)
 			{
 				DrawTree();
+			}
+			else if (MapPanel == EYJJMapPanel::Barracks)
+			{
+				DrawBarracksBook();
+			}
+			else if (MapPanel == EYJJMapPanel::Dex)
+			{
+				DrawDexBook();
 			}
 			DrawMapButtons();
 		}

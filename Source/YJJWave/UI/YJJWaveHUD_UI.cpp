@@ -311,7 +311,11 @@ void AYJJWaveHUD::DrawPlotTooltip()
 	}
 	const FYJJPlot& Plot = Current->Plots[HoverPlot];
 	TArray<TPair<FString, FLinearColor>> Lines;
-	if (Plot.Building == INDEX_NONE)
+	if (Plot.bLocked)
+	{
+		Lines.Emplace(YJJLoc::Get(TEXT("UI.PlotLocked")), YJJUI::Muted);
+	}
+	else if (Plot.Building == INDEX_NONE)
 	{
 		const FYJJBuildingDef& Def = YJJData::Building(SelectedBuilding);
 		Lines.Emplace(YJJLoc::Format(TEXT("UI.PlotBuild"), { YJJLoc::Get(Def.NameKey) }), YJJUI::Paper);
@@ -323,7 +327,20 @@ void AYJJWaveHUD::DrawPlotTooltip()
 	{
 		const FYJJBuildingDef& Def = YJJData::Building(Plot.Building);
 		Lines.Emplace(YJJLoc::Format(TEXT("UI.PlotTitle"), { YJJLoc::Get(Def.NameKey), Plot.Level }), YJJUI::Paper);
-		Lines.Emplace(YJJLoc::Format(TEXT("UI.PlotSpawn"), { Current->SpawnCount(HoverPlot), FString::Printf(TEXT("%.1f"), Current->SpawnInterval(HoverPlot)) }), YJJUI::Muted);
+		const FString Every = FString::Printf(TEXT("%.1f"), Current->SpawnInterval(HoverPlot));
+		const float YieldNow = Def.YieldAmount * (1.f + Def.StatPerLevel * (Plot.Level - 1));
+		if (Def.HasUnit())
+		{
+			Lines.Emplace(YJJLoc::Format(TEXT("UI.PlotSpawn"), { Current->SpawnCount(HoverPlot), Every }), YJJUI::Muted);
+		}
+		else if (Def.Yield != EYJJYield::None)
+		{
+			Lines.Emplace(YJJLoc::Format(Def.Yield == EYJJYield::Gold ? TEXT("UI.PlotYieldGold") : TEXT("UI.PlotYieldBones"), { FMath::RoundToInt(YieldNow), Every }), YJJUI::Muted);
+		}
+		else
+		{
+			Lines.Emplace(YJJLoc::Get(TEXT("UI.PlotAura")), YJJUI::Muted);
+		}
 		// 이웃 효과: 지금 붙어 있는 것만
 		for (int32 StatIndex = 0; StatIndex < static_cast<int32>(EYJJStat::Count); ++StatIndex)
 		{
@@ -378,8 +395,12 @@ void AYJJWaveHUD::DrawGameOver()
 	const float Scale = FMath::Lerp(L.ResultPopStart, 1.f, 1.f - FMath::Square(1.f - Pop)) + FMath::Sin(Pop * UE_PI) * L.ResultPopOvershoot;
 	DrawBox(0.f, 0.f, VirtualW, VirtualHeight, YJJUI::WithAlpha(YJJUI::Shade, Pop));
 	const bool bWon = Current->bVictory;
+	// 곰탕·뼈 육수 줄과 전리품 카드 줄만큼 창이 길어진다
+	const AYJJWaveGameMode* MetaMode = GetWorld()->GetAuthGameMode<AYJJWaveGameMode>();
+	const int32 MetaLines = MetaMode ? (MetaMode->HeatRaisedTo() > 0 ? 1 : 0) + (MetaMode->GetProgress().StockBones > 0.f ? 1 : 0) : 0;
+	const float LootArea = MetaMode && MetaMode->LootPicksLeft() > 0 ? L.MidText + L.PanelPad * 2.f + L.PanelPad * Half + L.LootCardH : 0.f;
 	const float W = L.GameOverW * Scale;
-	const float H = L.ResultWinH * Scale;
+	const float H = (L.ResultWinH + MetaLines * L.TipLineH + LootArea) * Scale;
 	const float X = WorldCenterVirtualX() - W * Half;
 	const float Y = (VirtualHeight - H) * Half;
 	DrawPanel(X, Y, W, H, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanel));
@@ -410,7 +431,20 @@ void AYJJWaveHUD::DrawGameOver()
 	const float StatsT = ResultStep(Clock);
 	DrawValueLabel(YJJLoc::Format(TEXT("UI.GameOverStats"), { YJJLoc::Get(Current->StageDef().NameKey), FormatCount(Current->Kills), FMath::RoundToInt(Current->Time), FormatCount(Current->SoulsEarned) }),
 		X + Pad * 2.f, RowY + (1.f - StatsT) * Slide, L.MidText, YJJUI::WithAlpha(YJJUI::Paper, StatsT), W - Pad * 4.f);
+	RowY += L.MidText + Pad;
 	Clock += Step;
+
+	// 곰탕·뼈 육수·전리품 (다 고르기 전에는 버튼이 없다)
+	const float LootT = ResultStep(Clock);
+	if (LootT > 0.f)
+	{
+		DrawResultLoot(X, W, RowY + (1.f - LootT) * Slide, LootT);
+	}
+	Clock += Step;
+	if (Mode && Mode->LootPicksLeft() > 0)
+	{
+		return;
+	}
 
 	// 버튼: 다 나온 뒤에야 누를 수 있다
 	const float ButtonsT = ResultStep(Clock);
@@ -429,6 +463,60 @@ void AYJJWaveHUD::DrawGameOver()
 		const float BX = X + Pad + Index * (ButtonW + L.CardGap);
 		DrawMenuButton(Kinds[Index], 0, BX, ButtonY, ButtonW, L.ResultButtonH, YJJLoc::Get(Keys[Index]), Index == NumButtons - 1 && bNext);
 	}
+}
+
+float AYJJWaveHUD::DrawResultLoot(float X, float W, float RowY, float Alpha)
+{
+	const FYJJBattle* Current = Battle();
+	const AYJJWaveGameMode* Mode = GetWorld()->GetAuthGameMode<AYJJWaveGameMode>();
+	if (!Mode)
+	{
+		return RowY;
+	}
+	const FYJJUILayout& L = UI();
+	const float Pad = L.PanelPad;
+	const FYJJTuning& T = YJJData::Tune();
+	// 이겼으면 곰탕이 진해진 것, 졌으면 다음 판으로 넘어가는 뼈 육수
+	if (Mode->HeatRaisedTo() > 0)
+	{
+		DrawValueLabel(YJJLoc::Format(TEXT("UI.HeatUp"), { Mode->HeatRaisedTo(), FMath::RoundToInt(T.HeatEnemyRate * Mode->HeatRaisedTo() * YJJMeta::Percent), FMath::RoundToInt(T.HeatReward * Mode->HeatRaisedTo() * YJJMeta::Percent) }),
+			X + Pad * 2.f, RowY, L.SmallText, YJJUI::WithAlpha(YJJUI::Highlight, Alpha), W - Pad * 4.f);
+		RowY += L.TipLineH;
+	}
+	if (Mode->GetProgress().StockBones > 0.f)
+	{
+		DrawValueLabel(YJJLoc::Format(TEXT("UI.BoneStock"), { FMath::RoundToInt(Mode->GetProgress().StockBones) }), X + Pad * 2.f, RowY, L.SmallText, YJJUI::WithAlpha(YJJUI::Gold, Alpha), W - Pad * 4.f);
+		RowY += L.TipLineH;
+	}
+	const TConstArrayView<FYJJLootOffer> Offer = Mode->LootOffer();
+	if (Mode->LootPicksLeft() <= 0 || Offer.Num() == 0)
+	{
+		return RowY;
+	}
+	RowY += Pad * Half;
+	DrawLabel(YJJLoc::Format(TEXT("Loot.Title"), { Mode->LootPicksLeft() }), X + W * Half, RowY, L.MidText, YJJUI::WithAlpha(YJJUI::Highlight, Alpha), Half);
+	RowY += L.MidText + Pad;
+	const float CardW = L.LootCardW;
+	const float RowW = Offer.Num() * CardW + (Offer.Num() - 1) * L.CardGap;
+	const FYJJButton* Hover = ButtonAt(ToVirtual(MouseScreen()));
+	for (int32 Index = 0; Index < Offer.Num(); ++Index)
+	{
+		const FYJJLootDef& Def = YJJData::Loot()[Offer[Index].Loot];
+		const float CX = X + (W - RowW) * Half + Index * (CardW + L.CardGap);
+		const bool bHover = Hover && Hover->Kind == static_cast<int32>(EButton::Loot) && Hover->Index == Index;
+		DrawPanel(CX, RowY, CardW, L.LootCardH, bHover ? FMath::Lerp(YJJUI::PanelTint, YJJUI::Highlight, Half) : YJJUI::PanelTint, FMath::RoundToInt(L.UiCard));
+		DrawIcon(Def.Icon, CX + (CardW - L.LootIconSize) * Half, RowY + Pad, L.LootIconSize, YJJUI::WithAlpha(FLinearColor::White, Alpha));
+		float TextY = RowY + Pad + L.LootIconSize + Pad * Half;
+		DrawLabel(YJJMeta::LootName(Offer[Index]), CX + CardW * Half, TextY, L.MidText, YJJUI::WithAlpha(YJJUI::Highlight, Alpha), Half, CardW - Pad * 2.f);
+		TextY += L.MidText + Pad * Half;
+		for (const FString& Line : WrapText(YJJMeta::LootDesc(Offer[Index]), L.SmallText, CardW - Pad * 2.f))
+		{
+			DrawLabel(Line, CX + CardW * Half, TextY, L.SmallText, YJJUI::WithAlpha(YJJUI::Paper, Alpha), Half);
+			TextY += L.SmallText + L.HeatLineGap;
+		}
+		AddButton(EButton::Loot, Index, CX, RowY, CardW, L.LootCardH);
+	}
+	return RowY + L.LootCardH + Pad;
 }
 
 void AYJJWaveHUD::DrawResultStars(float CenterX, float Y, float Start, int32 Stars)
@@ -738,8 +826,9 @@ void AYJJWaveHUD::HandleMouseDown(bool bRight)
 		{
 		case EButton::BuildCard:
 			// 누르면 그 카드 아래 구매 팝업, 같은 카드나 다른 카드를 누르면 닫힌다
+			// 병사 없는 건물(금고·부엌·북)은 즉시 구매가 없다
 			SelectedBuilding = Button->Index;
-			BuyPopupFor = BuyPopupFor == INDEX_NONE ? Button->Index : INDEX_NONE;
+			BuyPopupFor = BuyPopupFor == INDEX_NONE && YJJData::Building(Button->Index).HasUnit() ? Button->Index : INDEX_NONE;
 			break;
 		case EButton::Spell:
 			PressSpell(static_cast<EYJJSpell>(Button->Index));
@@ -799,6 +888,14 @@ void AYJJWaveHUD::HandleMouseDown(bool bRight)
 				Mode->SetHero(YJJData::Heroes()[BookView].Id);
 				Mode->SaveProgress();
 			}
+			else if (MapPanel == EYJJMapPanel::Barracks)
+			{
+				Mode->ToggleLoadout(BookView);
+			}
+			else if (MapPanel == EYJJMapPanel::Dex && YJJData::Recipes().IsValidIndex(BookView))
+			{
+				Mode->SetDish(YJJData::Recipes()[BookView].Id);
+			}
 			break;
 		case EButton::TitleStart:
 			Mode->GoToWorldMap();
@@ -820,6 +917,16 @@ void AYJJWaveHUD::HandleMouseDown(bool bRight)
 			break;
 		case EButton::ResultMap:
 			Mode->GoToWorldMap();
+			break;
+		case EButton::Loot:
+			if (Mode->LootOffer().IsValidIndex(Button->Index))
+			{
+				const FString Name = YJJMeta::LootName(Mode->LootOffer()[Button->Index]);
+				if (Mode->PickLoot(Button->Index))
+				{
+					AddBanner(YJJLoc::Format(TEXT("Loot.Taken"), { Name }), YJJUI::Good);
+				}
+			}
 			break;
 		}
 		return;
@@ -1026,9 +1133,9 @@ void AYJJWaveHUD::HandleKey(const FKey& Key)
 		PickSeasoning(BuildingIndex);
 		return;
 	}
-	if (YJJData::Buildings().IsValidIndex(BuildingIndex))
+	if (LoadoutBuilding(BuildingIndex) != INDEX_NONE)
 	{
-		SelectedBuilding = BuildingIndex;
+		SelectedBuilding = LoadoutBuilding(BuildingIndex);
 		return;
 	}
 

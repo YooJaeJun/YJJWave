@@ -40,16 +40,18 @@ bool FYJJAutoPilot::TickMenus(float RealDeltaSeconds)
 	case 0: Mode->TakeShot(FString::Printf(TEXT("%sTitle"), ShotPrefix)); return false;
 	case 1: Mode->GoToWorldMap(); return false;
 	case 2: Mode->TakeShot(FString::Printf(TEXT("%sWorldMap"), ShotPrefix)); return false;
-	case 3: case 5: case 7:
-		// 월드맵 창 셋 (영웅·스킬·특성) 을 하나씩 열어 찍는다
+	case 3: case 5: case 7: case 9: case 11:
+		// 월드맵 창 다섯 (영웅·주문·특성·병영·도감) 을 하나씩 열어 찍는다
 		if (AYJJWaveHUD* HUD = Cast<AYJJWaveHUD>(Mode->GetWorld()->GetFirstPlayerController() ? Mode->GetWorld()->GetFirstPlayerController()->GetHUD() : nullptr))
 		{
-			HUD->OpenMapPanel(MenuStep == 4 ? EYJJMapPanel::Heroes : MenuStep == 6 ? EYJJMapPanel::Skills : EYJJMapPanel::Perks);
+			HUD->OpenMapPanel(MenuStep == 4 ? EYJJMapPanel::Heroes : MenuStep == 6 ? EYJJMapPanel::Skills : MenuStep == 8 ? EYJJMapPanel::Perks : MenuStep == 10 ? EYJJMapPanel::Barracks : EYJJMapPanel::Dex);
 		}
 		return false;
 	case 4: Mode->TakeShot(FString::Printf(TEXT("%sMapHeroes"), ShotPrefix)); return false;
 	case 6: Mode->TakeShot(FString::Printf(TEXT("%sMapSkills"), ShotPrefix)); return false;
 	case 8: Mode->TakeShot(FString::Printf(TEXT("%sMapPerks"), ShotPrefix)); return false;
+	case 10: Mode->TakeShot(FString::Printf(TEXT("%sMapBarracks"), ShotPrefix)); return false;
+	case 12: Mode->TakeShot(FString::Printf(TEXT("%sMapDex"), ShotPrefix)); return false;
 	default:
 		if (AYJJWaveHUD* HUD = Cast<AYJJWaveHUD>(Mode->GetWorld()->GetFirstPlayerController() ? Mode->GetWorld()->GetFirstPlayerController()->GetHUD() : nullptr))
 		{
@@ -316,11 +318,16 @@ void FYJJAutoPilot::Tick(float RealDeltaSeconds)
 	{
 		return;
 	}
-	// 결과 창을 찍고, 그 화면이 저장될 때까지 조금 더 기다린 뒤 다음 스테이지
+	// 결과 창을 찍고, 그 화면이 저장될 때까지 조금 더 기다린 뒤 전리품을 (첫 후보부터) 고르고 다음 스테이지
 	if (Battle.bGameOver && !bResultShot)
 	{
 		bResultShot = true;
 		Mode->TakeShot(FString::Printf(TEXT("%sStage%d"), ShotPrefix, Battle.Stage + 1));
+		return;
+	}
+	if (Battle.bGameOver && Mode->LootPicksLeft() > 0 && ResultWait >= ResultShotDelay + MenuShotWait)
+	{
+		Mode->PickLoot(0);
 		return;
 	}
 	if (Battle.bGameOver && Mode->HasNextStage() && ResultWait >= ResultShotDelay + MenuShotWait)
@@ -390,7 +397,7 @@ int32 FYJJAutoPilot::PickBuilding(const FYJJBattle& Battle) const
 	// 지은 수 / 비중이 가장 작은 병영 (비중 0은 안 짓는다)
 	int32 Best = INDEX_NONE;
 	float BestRatio = TNumericLimits<float>::Max();
-	for (int32 Building = 0; Building < YJJData::Buildings().Num(); ++Building)
+	for (const int32 Building : Battle.Loadout)
 	{
 		const float Weight = YJJData::Building(Building).BotWeight;
 		if (Weight <= 0.f)
@@ -411,7 +418,7 @@ void FYJJAutoPilot::SpendGold(FYJJBattle& Battle)
 {
 	// 빈 칸이 있으면 짓는 데 돈을 모은다
 	const int32 Building = PickBuilding(Battle);
-	const int32 Empty = Battle.Plots.IndexOfByPredicate([](const FYJJPlot& Plot) { return Plot.Building == INDEX_NONE; });
+	const int32 Empty = Battle.Plots.IndexOfByPredicate([](const FYJJPlot& Plot) { return Plot.Building == INDEX_NONE && !Plot.bLocked; });
 	if (Empty != INDEX_NONE && Building != INDEX_NONE)
 	{
 		Battle.Build(Empty, Building);

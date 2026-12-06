@@ -5,6 +5,7 @@
 #include "Sim/YJJWaveTypes.h"
 #include "Data/YJJGameData.h"
 #include "Meta/YJJGuard.h"
+#include "Meta/YJJProgress.h"
 
 /** 진지의 건설 칸 하나 */
 struct FYJJPlot
@@ -15,6 +16,8 @@ struct FYJJPlot
 	float SpawnTimer = 0.f;
 	/** 방금 병사를 내보냈다 (HUD가 들썩이는 연출에 쓴다) */
 	float Pulse = 0.f;
+	/** 아직 안 열린 땅 (전리품 "새 땅"으로 연다) */
+	bool bLocked = false;
 };
 
 enum class EYJJEffectKind : uint8
@@ -52,17 +55,6 @@ struct FYJJEffect
 	float BurnTime = 0.f;
 	/** 스킬 연출: 1 = 아군, -1 = 적 (색) */
 	float Side = 0.f;
-};
-
-/** 판이 끝나도 남는 것: 영혼과 찍은 특성, 깬 스테이지, 스테이지별 최고 별 (저장 파일과 주고받는다) */
-struct FYJJProgress
-{
-	double Souls = 0.0;
-	TArray<FName> Perks;
-	int32 Cleared = 0;   // 깬 스테이지 수 (다음에 열리는 스테이지 = Cleared)
-	TArray<int32> Stars; // 스테이지 번호 → 최고 별 (0 = 아직)
-	/** 출전할 영웅 (Heroes.csv 이름, 비면 첫 영웅) */
-	FName Hero;
 };
 
 /**
@@ -197,6 +189,32 @@ public:
 	/** 등급 배율을 곱한 카드 (능력치 전부 + GradeScale 이 가리키는 특수 효과 값) */
 	static FYJJPerkDef GradedCard(int32 Card, int32 Grade);
 
+	// ---- 판과 판 사이에서 넘어온 것 (전리품·도감·곰탕·오늘의 적) ----
+	/** 이번 판 출전 병영 (Buildings 번호, 짓기 카드 순서) */
+	TArray<int32> Loadout;
+	/** 국자에 나올 수 있는 양념 (Cards 번호) */
+	TArray<int32> CardPool;
+	/** 공짜로 지을 수 있는 남은 수 */
+	int32 FreeBuildsLeft = 0;
+	/** 이번 판 곰탕 난이도 (이 스테이지를 이긴 수) */
+	int32 Heat = 0;
+	/** 오늘의 적 (Modifiers.csv 번호, 없으면 INDEX_NONE) */
+	int32 Modifier = INDEX_NONE;
+	/** 판 시작에 낸 대표 요리 (Recipes.csv 번호) */
+	int32 Dish = INDEX_NONE;
+	/** 이번 판에 처음 찾은 요리 (Recipes.csv 번호) */
+	TArray<int32> NewRecipes;
+	/** 이번 판에 모은 뼈 (냄비가 가득 차도 센다) */
+	float BonesGathered = 0.f;
+	/** 지난 판에서 넘어온 뼈 육수 */
+	float StockBonesIn = 0.f;
+	/** 지면 다음 판 냄비로 넘길 뼈 (이기면 0) */
+	float StockBonesOut() const;
+	/** 오늘의 적이 그 종류면 1 + 값, 아니면 1 */
+	float ModifierScale(EYJJModifierKind Kind) const;
+	/** 곰탕 단계마다 PerStep 씩 */
+	float HeatScale(float PerStep) const { return 1.f + PerStep * Heat; }
+
 	// ---- 상태 ----
 	FYJJHorde Horde;
 	TArray<FYJJPlot> Plots;
@@ -275,7 +293,15 @@ private:
 	/** 찍힌 중간 별로 유닛 종류별 특수 효과와 판 단위 효과를 다시 계산 */
 	void RebuildSpecials();
 	void Finish(bool bWon);
+	/** 냄비에 뼈 (마지막 단계에서는 더 들어가지 않는다, 모은 수는 센다) */
+	void AddBones(float Amount);
+	/** 진지 칸 잠금·출전 병영·양념 통·곰탕·오늘의 적 (Reset 첫머리) */
+	void ApplyMeta(const FYJJProgress& Progress);
 
+	/** 아는 요리 (저장된 것 + 이번 판에 찾은 것) */
+	TArray<FName> KnownRecipes;
+	/** 이웃 효과 배율 (전리품 "이웃사촌") */
+	float SynergyScale = 1.f;
 	TArray<uint8> PerkAllocated;
 	int32 PerksTaken = 0;
 	/** [능력치][0 = 공통, 1+ = 병영 번호+1] */

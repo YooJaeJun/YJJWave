@@ -440,7 +440,9 @@ void AYJJWaveHUD::DrawCamp()
 		const int32 Row = Plot.Building == INDEX_NONE ? 0 : FMath::Clamp(Plot.Level - 1, 0, FMath::RoundToInt(UI().BuildingTiers) - 1);
 		const FVector2f QuadSize(Size, Size * Bounce);
 		const FVector2f TopLeft(Feet.X - QuadSize.X * Half, Feet.Y - QuadSize.Y * UI().PlotAnchor);
-		AddQuad(Batch, TopLeft, QuadSize, BuildingAtlas.UV(Column, Row), BuildingAtlas.CellUV, bHover ? YJJUI::Highlight : FLinearColor::White, false);
+		// 잠긴 땅은 흐리게 (전리품 "새 땅"으로 연다)
+		const FLinearColor Tint = Plot.bLocked ? YJJUI::WithAlpha(FLinearColor::White, UI().LockedPlotAlpha) : (bHover ? YJJUI::Highlight : FLinearColor::White);
+		AddQuad(Batch, TopLeft, QuadSize, BuildingAtlas.UV(Column, Row), BuildingAtlas.CellUV, Tint, false);
 	}
 
 	// 이웃 효과가 붙은 칸 사이에 선 (오른쪽·아래 이웃만 보면 한 쌍을 한 번만 그린다)

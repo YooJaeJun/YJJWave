@@ -6,6 +6,47 @@
 #include "UI/YJJWaveHUD.h"
 #include "YJJWaveGameMode.h"
 
+float AYJJWaveHUD::DrawMetaLines(float X, float Y, float W)
+{
+	const FYJJBattle* Current = Battle();
+	const FYJJUILayout& L = UI();
+	TArray<TPair<FString, FLinearColor>> Lines;
+	if (Current->Heat > 0)
+	{
+		Lines.Emplace(YJJLoc::Format(TEXT("UI.Heat"), { Current->Heat }), YJJUI::Highlight);
+	}
+	if (YJJData::Modifiers().IsValidIndex(Current->Modifier))
+	{
+		const FYJJModifierDef& Mod = YJJData::Modifiers()[Current->Modifier];
+		Lines.Emplace(YJJLoc::Format(TEXT("UI.TodayEnemy"), { YJJLoc::Get(Mod.NameKey) + TEXT(" · ") + YJJLoc::Get(Mod.DescKey) }), YJJUI::Bad);
+	}
+	if (YJJData::Recipes().IsValidIndex(Current->Dish))
+	{
+		const FYJJRecipeDef& Dish = YJJData::Recipes()[Current->Dish];
+		Lines.Emplace(YJJLoc::Format(TEXT("UI.DishServed"), { YJJLoc::Get(Dish.NameKey) + TEXT(" · ") + YJJLoc::Get(Dish.DescKey) }), YJJUI::Good);
+	}
+	if (Lines.Num() == 0)
+	{
+		return Y;
+	}
+	const float Pad = L.PanelPad;
+	const float H = Lines.Num() * (L.SmallText + L.HeatLineGap) - L.HeatLineGap + Pad * 2.f;
+	DrawPanel(X, Y, W, H, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanelDark));
+	float RowY = Y + Pad;
+	for (const TPair<FString, FLinearColor>& Line : Lines)
+	{
+		DrawLabel(Line.Key, X + Pad, RowY, L.SmallText, Line.Value, 0.f, W - Pad * 2.f);
+		RowY += L.SmallText + L.HeatLineGap;
+	}
+	return Y + H + L.SectionGap;
+}
+
+int32 AYJJWaveHUD::LoadoutBuilding(int32 Slot) const
+{
+	const FYJJBattle* Current = Battle();
+	return Current && Current->Loadout.IsValidIndex(Slot) ? Current->Loadout[Slot] : INDEX_NONE;
+}
+
 void AYJJWaveHUD::DrawSidePanel()
 {
 	const FYJJBattle* Current = Battle();
@@ -33,6 +74,7 @@ void AYJJWaveHUD::DrawSidePanel()
 		DrawBar(X + Pad, Y + H - Pad - L.BarH, W - Pad * 2.f, L.BarH, Current->LevelTime / FMath::Max(Current->LevelDuration(), KINDA_SMALL_NUMBER), YJJUI::LevelBar);
 		Y += H + L.SectionGap;
 	}
+	Y = DrawMetaLines(X, Y, W);
 
 	// ---- 아군 VS 적 (영웅·보스 체력은 머리 위) ----
 	{
@@ -72,19 +114,20 @@ void AYJJWaveHUD::DrawSidePanel()
 		Y += H + L.SectionGap;
 	}
 
-	// ---- 병영 카드 (2열) ----
+	// ---- 병영 카드 (2열, 월드맵에서 고른 출전 병영만) ----
 	{
-		const TConstArrayView<FYJJBuildingDef> Defs = YJJData::Buildings();
+		const TArray<int32>& Slots = Current->Loadout;
 		const float CardW = (W - L.CardGap) * Half;
-		for (int32 Index = 0; Index < Defs.Num(); ++Index)
+		for (int32 Slot = 0; Slot < Slots.Num(); ++Slot)
 		{
-			const FYJJBuildingDef& Def = Defs[Index];
-			const float CX = X + (Index % 2) * (CardW + L.CardGap);
-			const float CY = Y + (Index / 2) * (L.CardH + L.CardGap);
+			const int32 Index = Slots[Slot];
+			const FYJJBuildingDef& Def = YJJData::Building(Index);
+			const float CX = X + (Slot % 2) * (CardW + L.CardGap);
+			const float CY = Y + (Slot / 2) * (L.CardH + L.CardGap);
 			const int32 Cost = Current->BuildCost(Index);
 			DrawPanel(CX, CY, CardW, L.CardH, Index == SelectedBuilding ? YJJUI::Highlight : YJJUI::PanelTint, FMath::RoundToInt(L.UiCard));
 			DrawIcon(Def.IconCol, CX + (CardW - L.CardIcon) * Half, CY + Pad, L.CardIcon);
-			DrawLabel(FString::FromInt(Index + 1), CX + Pad, CY + Pad * Half, L.SmallText, YJJUI::Paper);
+			DrawLabel(FString::FromInt(Slot + 1), CX + Pad, CY + Pad * Half, L.SmallText, YJJUI::Paper);
 			const int32 Owned = Current->BuildingCount(Index);
 			if (Owned > 0)
 			{
@@ -94,14 +137,14 @@ void AYJJWaveHUD::DrawSidePanel()
 			// 금화 아이콘과 비용 숫자를 같은 높이 가운데로
 			const float CostCY = CY + L.CardH - Pad - L.SmallText * Half;
 			DrawIcon(FMath::RoundToInt(L.UiCoin), CX + Pad, CostCY - L.SmallText * Half, L.SmallText);
-			DrawLabelLeftMiddle(FormatCount(Cost), CX + CardW - Pad, CostCY, L.SmallText, Current->Gold >= Cost ? YJJUI::Gold : YJJUI::Bad, 1.f);
+			DrawLabelLeftMiddle(Cost == 0 ? YJJLoc::Get(TEXT("UI.FreeBuild")) : FormatCount(Cost), CX + CardW - Pad, CostCY, L.SmallText, Current->Gold >= Cost ? YJJUI::Gold : YJJUI::Bad, 1.f);
 			AddButton(EButton::BuildCard, Index, CX, CY, CardW, L.CardH);
 			if (Index == BuyPopupFor)
 			{
 				BuyPopupY = CY + L.CardH;
 			}
 		}
-		const int32 Rows = FMath::DivideAndRoundUp(Defs.Num(), 2);
+		const int32 Rows = FMath::DivideAndRoundUp(Slots.Num(), 2);
 		Y += Rows * (L.CardH + L.CardGap) - L.CardGap + L.SectionGap;
 
 	}

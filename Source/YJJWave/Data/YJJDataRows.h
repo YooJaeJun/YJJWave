@@ -103,6 +103,11 @@ struct FYJJBuildingRow : public FTableRowBase
 	UPROPERTY() int32 IconCol = 0;
 	UPROPERTY() float BotWeight = 0.f;
 	UPROPERTY() int32 BuyCost = 0;
+	/** 병사 대신 내는 것: Gold / Bones / 빈칸 */
+	UPROPERTY() FString Yield;
+	UPROPERTY() float YieldAmount = 0.f;
+	/** 1 = 전리품으로 열어야 쓸 수 있다 */
+	UPROPERTY() int32 Unlock = 0;
 };
 
 /** Stages.csv */
@@ -326,6 +331,51 @@ struct FYJJCardRow : public FYJJEffectRow
 	UPROPERTY() FString FlavorKey;
 	/** 재료 등급이 키우는 특수 효과 값: A / B / 빈칸 (능력치는 늘 등급 배율) */
 	UPROPERTY() FString GradeScale;
+	/** 1 = 전리품으로 열어야 국자에 나온다 */
+	UPROPERTY() int32 Unlock = 0;
+};
+
+/** Loot.csv: 판 끝 전리품 */
+USTRUCT()
+struct FYJJLootRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString Kind;
+	UPROPERTY() FString NameKey;
+	UPROPERTY() FString DescKey;
+	UPROPERTY() int32 Icon = -1;
+	UPROPERTY() float Value = 0.f;
+	UPROPERTY() float Weight = 0.f;
+	UPROPERTY() int32 Max = 0;
+};
+
+/** Recipes.csv: 양념 두 개로 찾는 요리 */
+USTRUCT()
+struct FYJJRecipeRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString CardA;
+	UPROPERTY() FString CardB;
+	UPROPERTY() FString NameKey;
+	UPROPERTY() FString DescKey;
+	UPROPERTY() FString Stat;
+	UPROPERTY() FString Target;
+	UPROPERTY() float Value = 0.f;
+};
+
+/** Modifiers.csv: 오늘의 적 */
+USTRUCT()
+struct FYJJModifierRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString Kind;
+	UPROPERTY() FString NameKey;
+	UPROPERTY() FString DescKey;
+	UPROPERTY() float Value = 0.f;
+	UPROPERTY() float Weight = 0.f;
 };
 
 /** Synergies.csv: 진지 칸 이웃 효과 */

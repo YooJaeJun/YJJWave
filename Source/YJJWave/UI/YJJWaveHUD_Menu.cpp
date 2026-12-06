@@ -213,6 +213,11 @@ void AYJJWaveHUD::DrawWorldMap()
 			const bool bEarned = Index < Mode->StageStars(Stage);
 			DrawIcon(FMath::RoundToInt(L.UiStar), StarsLeft + Index * Star, BandY + L.PanelPad * Half + L.SmallText, Star, bEarned ? YJJUI::PerkTaken : YJJUI::WithAlpha(YJJUI::Ink, L.ResultStarEmptyAlpha));
 		}
+		const int32 StageHeat = YJJMeta::StageHeat(Mode->GetProgress(), Stage);
+		if (StageHeat > 0)
+		{
+			DrawLabelCentered(YJJLoc::Format(TEXT("Map.StageHeat"), { StageHeat }), P.X, BandY + L.SmallText + Star + L.PanelPad + L.SmallText * Half, L.SmallText, YJJUI::Highlight);
+		}
 		if (bOpen && MapPanel == EYJJMapPanel::None)
 		{
 			AddButton(EButton::WorldStage, Stage, P.X - Size * Half, P.Y - Size, Size, Size + L.StageNameGap + L.SmallText + Star + L.PanelPad);
@@ -242,8 +247,9 @@ void AYJJWaveHUD::DrawMapButtons()
 	}
 	const AYJJWaveGameMode* Mode = GetWorld()->GetAuthGameMode<AYJJWaveGameMode>();
 	const int32 HeroFace = Mode && YJJData::Heroes().Num() > 0 ? YJJData::Heroes()[YJJData::HeroIndex(Mode->GetProgress().Hero)].Portrait : FMath::RoundToInt(L.UiHero);
-	const int32 Icons[MapPanelCount] = { HeroFace, FMath::RoundToInt(L.UiMeteor), FMath::RoundToInt(L.UiBigStar) };
-	const TCHAR* Keys[MapPanelCount] = { TEXT("Map.Heroes"), TEXT("Map.Spells"), TEXT("Map.Perks") };
+	const int32 BarracksIcon = YJJData::Buildings().Num() > 0 ? YJJData::Building(0).IconCol : FMath::RoundToInt(L.UiSword);
+	const int32 Icons[MapPanelCount] = { HeroFace, FMath::RoundToInt(L.UiMeteor), FMath::RoundToInt(L.UiBigStar), BarracksIcon, FMath::RoundToInt(L.UiPot) };
+	const TCHAR* Keys[MapPanelCount] = { TEXT("Map.Heroes"), TEXT("Map.Spells"), TEXT("Map.Perks"), TEXT("Map.Barracks"), TEXT("Map.Dex") };
 	const float Size = L.MapButtonSize;
 	const float LabelH = L.MidText + L.PanelPad;
 	const float Y = VirtualHeight - L.MapButtonMargin - Size - LabelH;
@@ -268,10 +274,24 @@ void AYJJWaveHUD::DrawBookFrame()
 	DrawMenuButton(EButton::MapClose, 0, L.BookPad, L.BookPad, L.BookCloseSize, L.BookCloseSize, TEXT("<"), false);
 }
 
-void AYJJWaveHUD::DrawBookTile(int32 Index, float X, float Y, int32 Icon, bool bPicked, bool bEquipped)
+void AYJJWaveHUD::FitBookTiles(int32 Count, float Avail, int32& OutCols, float& OutSize) const
 {
 	const FYJJUILayout& L = UI();
-	const float Size = L.BookTileSize;
+	const float Width = L.BookListW - L.BookPad;
+	OutCols = FMath::Max(1, FMath::FloorToInt(Width / (L.BookTileSize + L.BookTileGap)));
+	OutSize = L.BookTileSize;
+	// 넘치면 한 줄에 하나씩 더 넣으며 칸을 줄인다
+	while (FMath::DivideAndRoundUp(Count, OutCols) * (OutSize + L.BookTileGap) - L.BookTileGap > Avail && OutCols < Count)
+	{
+		++OutCols;
+		OutSize = FMath::Min(L.BookTileSize, (Width - (OutCols - 1) * L.BookTileGap) / OutCols);
+	}
+}
+
+void AYJJWaveHUD::DrawBookTile(int32 Index, float X, float Y, int32 Icon, bool bPicked, bool bEquipped, float InSize)
+{
+	const FYJJUILayout& L = UI();
+	const float Size = InSize > 0.f ? InSize : L.BookTileSize;
 	const bool bHover = HoverButton(EButton::BookPick) && ButtonAt(ToVirtual(MouseScreen()))->Index == Index;
 	DrawPanel(X, Y, Size, Size, bPicked ? YJJUI::Highlight : (bHover ? FMath::Lerp(YJJUI::PanelTint, YJJUI::Highlight, Half) : YJJUI::PanelTint), FMath::RoundToInt(L.UiCard));
 	const float Inner = Size - L.PanelPad * 2.f;

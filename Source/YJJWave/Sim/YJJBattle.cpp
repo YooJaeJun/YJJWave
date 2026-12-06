@@ -1,4 +1,5 @@
 ﻿#include "Sim/YJJBattle.h"
+#include "Meta/YJJMeta.h"
 #include "Data/YJJGameData.h"
 #include "YJJWave.h"
 #include "Algo/Count.h"
@@ -13,6 +14,9 @@ void FYJJBattle::Reset(int32 InStage, const FYJJProgress& Progress)
 	const FYJJTuning& T = YJJData::Tune();
 	Random.Initialize(RandomSeed);
 	Stage = FMath::Clamp(InStage, 0, FMath::Max(YJJData::Stages().Num() - 1, 0));
+	// 곰탕·오늘의 적은 적 진지가 서기 전에 (진지 체력에도 붙는다)
+	Heat = YJJMeta::StageHeat(Progress, Stage);
+	Modifier = YJJMeta::TodayModifier(Stage, Heat);
 	FieldWidth = T.FieldWidth;
 	FieldHeight = T.FieldHeight;
 	CampEdgeX = T.CampEdgeX;
@@ -29,12 +33,13 @@ void FYJJBattle::Reset(int32 InStage, const FYJJProgress& Progress)
 			Plot.Pos = FVector2f(T.PlotStartX + Column * T.PlotSpacingX, FieldHeight * Half - GridHeight * Half + Row * T.PlotSpacingY);
 		}
 	}
+	ApplyMeta(Progress);
 
 	Effects.Reset();
 	Sounds.Reset();
 	RecentDeaths.Reset();
 	RecentCraters.Reset();
-	Gold = T.StartGold;
+	Gold = T.StartGold + YJJMeta::LootTotal(Progress, EYJJLootKind::StartGold);
 	Souls = Progress.Souls;
 	SoulsEarned = 0.0;
 	Kills = 0;
@@ -57,7 +62,10 @@ void FYJJBattle::Reset(int32 InStage, const FYJJProgress& Progress)
 	NecroTimer = 0.f;
 	RallyTime = 0.f;
 	RallyAttack = 1.f;
-	BonesInPot = 0.f;
+	// 진 판에서 넘어온 뼈 육수
+	BonesGathered = 0.f;
+	StockBonesIn = YJJData::Broth().Num() > 0 ? FMath::Min(Progress.StockBones, YJJData::Broth().Last().Bones) : 0.f;
+	BonesInPot = StockBonesIn;
 	OverflowTime = 0.f;
 	LidAge = -1.f;
 	OverflowAge = -1.f;
@@ -100,16 +108,27 @@ void FYJJBattle::Reset(int32 InStage, const FYJJProgress& Progress)
 		}
 	}
 
+	// 대표 요리: 판 시작에 한 번
+	KnownRecipes = Progress.Recipes;
+	NewRecipes.Reset();
+	Dish = KnownRecipes.Contains(Progress.Dish) ? YJJData::RecipeIndex(Progress.Dish) : INDEX_NONE;
+	if (Dish != INDEX_NONE)
+	{
+		const FYJJRecipeDef& Recipe = YJJData::Recipes()[Dish];
+		Mods[ModIndex(Recipe.Stat, Recipe.Building + 1)] += Recipe.Value;
+	}
+
 	EnemyCarry.Reset();
 	HordeCarry = 0.f;
 	HordeUnpaid = 0.f;
 	EnemyCarry.AddZeroed(YJJData::Units().Num());
-	// 처음부터 지어진 병영: 시작하자마자 병사가 나온다 (첫 칸부터 차례로)
-	for (int32 Index = 0; Index < StageDef().StartBuild.Num() && Plots.IsValidIndex(Index); ++Index)
+	// 처음부터 지어진 병영: 시작하자마자 병사가 나온다 (먼저 열리는 칸부터 차례로)
+	const TArray<int32> Order = YJJMeta::PlotOrder();
+	for (int32 Index = 0; Index < StageDef().StartBuild.Num() && Order.IsValidIndex(Index) && Plots.IsValidIndex(Order[Index]); ++Index)
 	{
-		Plots[Index].Building = StageDef().StartBuild[Index];
-		Plots[Index].Level = 1;
-		Plots[Index].SpawnTimer = SpawnInterval(Index);
+		Plots[Order[Index]].Building = StageDef().StartBuild[Index];
+		Plots[Order[Index]].Level = 1;
+		Plots[Order[Index]].SpawnTimer = SpawnInterval(Order[Index]);
 	}
 	// 적 진지: 전장 비율 자리에 세운다. 있으면 아군은 멈추지 않고 끝까지 밀고 간다
 	CampSpots.Reset();
@@ -672,6 +691,56 @@ void FYJJBattle::TickRealTime(float RealDeltaSeconds)
 	}
 }
 
+void FYJJBattle::ApplyMeta(const FYJJProgress& Progress)
+{
+	// 진지 칸: 여는 순서대로 앞의 몇 칸만
+	const TArray<int32> Order = YJJMeta::PlotOrder();
+	const int32 Open = YJJMeta::OpenPlotCount(Progress);
+	for (int32 Rank = 0; Rank < Order.Num(); ++Rank)
+	{
+		if (Plots.IsValidIndex(Order[Rank]))
+		{
+			Plots[Order[Rank]].bLocked = Rank >= Open;
+		}
+	}
+	Loadout = YJJMeta::LoadoutIndices(Progress);
+	CardPool.Reset();
+	for (int32 Card = 0; Card < YJJData::Cards().Num(); ++Card)
+	{
+		if (YJJMeta::IsCardOpen(Progress, Card))
+		{
+			CardPool.Add(Card);
+		}
+	}
+	FreeBuildsLeft = FMath::RoundToInt(YJJMeta::LootTotal(Progress, EYJJLootKind::FreeBuild));
+	SynergyScale = 1.f + YJJMeta::LootTotal(Progress, EYJJLootKind::Synergy);
+	UE_LOG(LogYJJWave, Display, TEXT("[Meta] 진지 칸 %d/%d, 출전 병영 %d, 양념 %d, 공짜 %d, 곰탕 %d, 오늘의 적 %s, 뼈 육수 %.0f"),
+		Open, Order.Num(), Loadout.Num(), CardPool.Num(), FreeBuildsLeft, Heat,
+		YJJData::Modifiers().IsValidIndex(Modifier) ? *YJJData::Modifiers()[Modifier].Id.ToString() : TEXT("-"), Progress.StockBones);
+}
+
+float FYJJBattle::StockBonesOut() const
+{
+	if (bVictory || YJJData::Broth().Num() == 0)
+	{
+		return 0.f;
+	}
+	return FMath::Min(BonesGathered * YJJData::Tune().BoneStockRatio, YJJData::Broth().Last().Bones);
+}
+
+float FYJJBattle::ModifierScale(EYJJModifierKind Kind) const
+{
+	return YJJData::Modifiers().IsValidIndex(Modifier) && YJJData::Modifiers()[Modifier].Kind == Kind ? 1.f + YJJData::Modifiers()[Modifier].Value : 1.f;
+}
+
+void FYJJBattle::AddBones(float Amount)
+{
+	if (Amount <= 0.f || YJJData::Broth().Num() == 0)
+	{
+		return;
+	}
+	BonesGathered += Amount;
+	BonesInPot = FMath::Min(BonesInPot + Amount, YJJData::Broth().Last().Bones);
 }
 
 void FYJJBattle::Finish(bool bWon)
@@ -770,8 +839,9 @@ int32 FYJJBattle::SpawnEnemyAt(int32 Unit, const FVector2f& Pos)
 		return INDEX_NONE;
 	}
 	FYJJSpawnStats Stats;
-	Stats.HP = FMath::Pow(T.LevelHPGrowth, static_cast<float>(Level - 1)) * StageDef().HPScale;
-	Stats.Damage = FMath::Pow(T.LevelDamageGrowth, static_cast<float>(Level - 1));
+	Stats.HP = FMath::Pow(T.LevelHPGrowth, static_cast<float>(Level - 1)) * StageDef().HPScale * HeatScale(T.HeatEnemyHP) * ModifierScale(EYJJModifierKind::EnemyHP);
+	Stats.Damage = FMath::Pow(T.LevelDamageGrowth, static_cast<float>(Level - 1)) * ModifierScale(EYJJModifierKind::EnemyDamage);
+	Stats.MoveSpeed = ModifierScale(EYJJModifierKind::EnemySpeed);
 	const int32 Slot = Horde.Spawn(Unit, EYJJTeam::Enemy, Pos, Stats);
 	if (Slot == INDEX_NONE)
 	{
@@ -833,16 +903,16 @@ void FYJJBattle::TickNecro(float Dt)
 
 void FYJJBattle::OfferCards()
 {
-	const int32 NumCards = YJJData::Cards().Num();
+	// 열린 양념 통에서만 (전리품 "새 양념"으로 늘어난다)
 	CardOffer.Reset();
-	if (NumCards == 0)
+	if (CardPool.Num() == 0)
 	{
 		return;
 	}
-	const int32 Want = FMath::Min(YJJData::Tune().CardChoices, NumCards);
+	const int32 Want = FMath::Min(YJJData::Tune().CardChoices, CardPool.Num());
 	while (CardOffer.Num() < Want)
 	{
-		CardOffer.AddUnique(Random.RandHelper(NumCards));
+		CardOffer.AddUnique(CardPool[Random.RandHelper(CardPool.Num())]);
 	}
 	CardOfferGrades.Reset();
 	for (int32 Index = 0; Index < CardOffer.Num(); ++Index)
@@ -910,6 +980,18 @@ bool FYJJBattle::PickCard(int32 Choice)
 	}
 	RebuildSpecials();
 	RecomputeHero();
+	// 도감: 이번 판에 넣은 양념 둘이 요리가 되면 처음 한 번 찾는다
+	for (int32 Recipe = 0; Recipe < YJJData::Recipes().Num(); ++Recipe)
+	{
+		const FYJJRecipeDef& Def = YJJData::Recipes()[Recipe];
+		if (!KnownRecipes.Contains(Def.Id) && CardsTaken.Contains(Def.CardA) && CardsTaken.Contains(Def.CardB))
+		{
+			KnownRecipes.Add(Def.Id);
+			NewRecipes.Add(Recipe);
+			AddEvent(EYJJTalkTrigger::RecipeFound, Recipe);
+			UE_LOG(LogYJJWave, Display, TEXT("[Battle] 새 요리: %s"), *Def.Id.ToString());
+		}
+	}
 	bCardPending = false;
 	CardOffer.Reset();
 	CardOfferGrades.Reset();
@@ -924,11 +1006,15 @@ void FYJJBattle::TickEnemies(float Dt)
 	{
 		return;
 	}
-	for (const FYJJWaveSpawn& Spawn : StageDef().Waves[Level - 1].Spawns)
+	const TArray<FYJJWaveSpawn>& Spawns = StageDef().Waves[Level - 1].Spawns;
+	// 곰탕이 진할수록, 오늘의 적이 "떼거리"면 더 많이
+	const float RateScale = HeatScale(YJJData::Tune().HeatEnemyRate) * ModifierScale(EYJJModifierKind::EnemyRate);
+	float RateSum = 0.f;
+	for (const FYJJWaveSpawn& Spawn : Spawns)
 	{
 		RateSum += Spawn.Rate;
 		float& Carry = EnemyCarry[Spawn.Unit];
-		Carry += Spawn.Rate * Dt;
+		Carry += Spawn.Rate * RateScale * Dt;
 		while (Carry >= 1.f)
 		{
 			Carry -= 1.f;
@@ -1059,6 +1145,23 @@ void FYJJBattle::TickPlots(float Dt)
 			continue;
 		}
 		Plot.SpawnTimer += SpawnInterval(PlotIndex);
+		const FYJJBuildingDef& Def = YJJData::Building(Plot.Building);
+		// 병사 없는 건물: 금화·뼈를 내거나 (북 망루처럼) 이웃 효과만
+		if (!Def.HasUnit())
+		{
+			const float Amount = Def.YieldAmount * (1.f + Def.StatPerLevel * (Plot.Level - 1));
+			if (Def.Yield == EYJJYield::Gold)
+			{
+				Gold += Amount;
+				Plot.Pulse = T.PlotPulseTime;
+			}
+			else if (Def.Yield == EYJJYield::Bones)
+			{
+				AddBones(Amount);
+				Plot.Pulse = T.PlotPulseTime;
+			}
+			continue;
+		}
 		Plot.Pulse = T.PlotPulseTime;
 
 		const FYJJSpawnStats Stats = PlayerStats(Plot.Building, Plot.Level, PlotIndex);
@@ -1077,8 +1180,10 @@ void FYJJBattle::TickPlots(float Dt)
 
 void FYJJBattle::CollectRewards()
 {
-	const float GoldScale = (1.f + Bonus(EYJJStat::Gold, INDEX_NONE)) * FrontBonus;
-	const float SoulScale = (1.f + Bonus(EYJJStat::Souls, INDEX_NONE)) * FrontBonus;
+	// 곰탕이 진할수록 보상도 크다
+	const float HeatReward = HeatScale(YJJData::Tune().HeatReward);
+	const float GoldScale = (1.f + Bonus(EYJJStat::Gold, INDEX_NONE)) * FrontBonus * HeatReward * ModifierScale(EYJJModifierKind::Gold);
+	const float SoulScale = (1.f + Bonus(EYJJStat::Souls, INDEX_NONE)) * FrontBonus * HeatReward;
 	const int32 MaxCorpses = YJJData::Tune().MaxCorpses;
 	for (const FYJJDeath& Death : Horde.Deaths)
 	{
@@ -1097,10 +1202,7 @@ void FYJJBattle::CollectRewards()
 			const float SoulMult = (Random.FRand() < SoulBurstChance ? SoulBurstMult : 1.f) * Pay;
 			Gold += Def.Bounty * GoldScale * GoldMult;
 			// 뼈는 냄비로 (마지막 단계에서는 더 들어가지 않는다). 화면 아래 솥 숫자가 오른다
-			if (Def.Bones > 0.f && YJJData::Broth().Num() > 0)
-			{
-				BonesInPot = FMath::Min(BonesInPot + Def.Bones, YJJData::Broth().Last().Bones);
-			}
+			AddBones(Def.Bones * Pay * ModifierScale(EYJJModifierKind::Bones));
 			Souls += Def.Souls * SoulScale * SoulMult;
 			SoulsEarned += Def.Souls * SoulScale * SoulMult;
 			++Kills;
@@ -1241,7 +1343,7 @@ int32 FYJJBattle::BuyCost(int32 Building, int32 Count) const
 
 bool FYJJBattle::CanBuy(int32 Building, int32 Count) const
 {
-	return !bGameOver && Count > 0 && YJJData::Buildings().IsValidIndex(Building) && Gold >= BuyCost(Building, Count)
+	return !bGameOver && Count > 0 && YJJData::Buildings().IsValidIndex(Building) && YJJData::Building(Building).HasUnit() && Gold >= BuyCost(Building, Count)
 		&& Horde.Num(EYJJTeam::Player) + Count <= YJJData::Tune().MaxUnitsPerTeam;
 }
 
@@ -1259,6 +1361,11 @@ bool FYJJBattle::Buy(int32 Building, int32 Count)
 
 void FYJJBattle::SpawnSquad(int32 Building, int32 Count)
 {
+	// 병사 없는 건물(금고·부엌·북)은 내보낼 병사가 없다 (함성이 모든 병영을 부를 때)
+	if (!YJJData::Buildings().IsValidIndex(Building) || !YJJData::Building(Building).HasUnit())
+	{
+		return;
+	}
 	const FYJJTuning& T = YJJData::Tune();
 	int32 BestLevel = 1;
 	for (const FYJJPlot& Plot : Plots)
@@ -1282,13 +1389,20 @@ void FYJJBattle::SpawnSquad(int32 Building, int32 Count)
 int32 FYJJBattle::BuildCost(int32 Building) const
 {
 	const FYJJBuildingDef& Def = YJJData::Building(Building);
-	return FMath::RoundToInt(Def.Cost * FMath::Pow(Def.BuildCostGrowth, static_cast<float>(BuildingCount(Building))));
+	// 전리품 "공짜 막사"가 남았으면 0
+	if (FreeBuildsLeft > 0)
+	{
+		return 0;
+	}
+	// 정비 시간에는 할인
+	const float Discount = bCardPending ? 1.f - YJJData::Tune().RefitDiscount : 1.f;
+	return FMath::RoundToInt(Def.Cost * FMath::Pow(Def.BuildCostGrowth, static_cast<float>(BuildingCount(Building))) * Discount);
 }
 
 bool FYJJBattle::CanBuild(int32 Plot, int32 Building) const
 {
-	return !bGameOver && Plots.IsValidIndex(Plot) && Plots[Plot].Building == INDEX_NONE
-		&& YJJData::Buildings().IsValidIndex(Building) && Gold >= BuildCost(Building);
+	return !bGameOver && Plots.IsValidIndex(Plot) && Plots[Plot].Building == INDEX_NONE && !Plots[Plot].bLocked
+		&& Loadout.Contains(Building) && Gold >= BuildCost(Building);
 }
 
 bool FYJJBattle::Build(int32 PlotIndex, int32 Building)
@@ -1298,6 +1412,7 @@ bool FYJJBattle::Build(int32 PlotIndex, int32 Building)
 		return false;
 	}
 	Gold -= BuildCost(Building);
+	FreeBuildsLeft = FMath::Max(FreeBuildsLeft - 1, 0);
 	FYJJPlot& Plot = Plots[PlotIndex];
 	Plot.Building = Building;
 	Plot.Level = 1;
@@ -1583,6 +1698,15 @@ void FYJJBattle::WriteProgress(FYJJProgress& Progress) const
 		for (int32 Point = 0; Point < PerkAllocated[Perk]; ++Point)
 		{
 			Progress.Perks.Add(YJJData::Perks()[Perk].Id);
+		}
+	}
+	// 이번 판에 찾은 요리 (대표 요리가 없으면 처음 찾은 것을 낸다)
+	for (const int32 Recipe : NewRecipes)
+	{
+		Progress.Recipes.AddUnique(YJJData::Recipes()[Recipe].Id);
+		if (Progress.Dish.IsNone())
+		{
+			Progress.Dish = YJJData::Recipes()[Recipe].Id;
 		}
 	}
 }

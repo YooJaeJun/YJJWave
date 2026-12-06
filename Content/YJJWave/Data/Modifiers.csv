@@ -1,0 +1,7 @@
+﻿Name,Kind,NameKey,DescKey,Value,Weight
+Tough,EnemyHP,Mod.Tough,Mod.ToughDesc,0.3,2
+Swarm,EnemyRate,Mod.Swarm,Mod.SwarmDesc,0.3,2
+Rush,EnemySpeed,Mod.Rush,Mod.RushDesc,0.25,1
+Brutal,EnemyDamage,Mod.Brutal,Mod.BrutalDesc,0.3,1
+Rich,Gold,Mod.Rich,Mod.RichDesc,0.3,1
+Marrow,Bones,Mod.Marrow,Mod.MarrowDesc,0.5,1

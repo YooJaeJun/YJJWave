@@ -1,0 +1,8 @@
+﻿Name,CardA,CardB,NameKey,DescKey,Stat,Target,Value
+ArmorSuyuk,ThickArmor,SharpBlades,Recipe.ArmorSuyuk,Recipe.ArmorSuyukDesc,HP,,0.1
+Kalguksu,Flood,QuickFeet,Recipe.Kalguksu,Recipe.KalguksuDesc,MoveSpeed,,0.1
+Haejang,SharpBlades,BloodRite,Recipe.Haejang,Recipe.HaejangDesc,Damage,,0.1
+GoldTteok,GoldRain,Flood,Recipe.GoldTteok,Recipe.GoldTteokDesc,Gold,,0.25
+FireSkewer,FireArrows,QuickFeet,Recipe.FireSkewer,Recipe.FireSkewerDesc,AttackSpeed,ArcherPost,0.15
+Samgyetang,SecondWind,ThickArmor,Recipe.Samgyetang,Recipe.SamgyetangDesc,HP,Barracks,0.2
+Galbijjim,CaptainRage,BigSwing,Recipe.Galbijjim,Recipe.GalbijjimDesc,Damage,Forge,0.2

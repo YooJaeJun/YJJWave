@@ -196,6 +196,18 @@ struct FYJJTuning
 	UPROPERTY() float BotScoopShotAt = 0.f;   // 봇: 국자가 도는 중 스크린샷을 찍는 때 (초)
 	UPROPERTY() float BenchDepth = 0.f;   // 벤치마크: 양 끝에서 전장 너비의 이 비율 안에 깐다
 	UPROPERTY() float BenchCameraZoom = 0.f;   // 벤치마크 카메라 확대 (전장 전체가 보이게 = 그리기 최악)
+	UPROPERTY() float LoadoutSlots = 0.f;   // 출전 병영 칸 수 (월드맵 병영 창)
+	UPROPERTY() float StartPlots = 0.f;   // 처음 열린 진지 칸 수 (전리품으로 늘린다)
+	UPROPERTY() float PlotUnlockRowWeight = 0.f;   // 진지 칸 여는 순서: 가운데 줄에서 먼 정도의 무게 (성문 쪽 열과 더해 작은 것부터)
+	UPROPERTY() float LootChoices = 0.f;   // 판이 끝나면 고르는 전리품 후보 수
+	UPROPERTY() float LootPicksWin = 0.f;   // 이긴 판 전리품 고르는 수
+	UPROPERTY() float LootPicksLose = 0.f;   // 진 판 전리품 고르는 수
+	UPROPERTY() float BoneStockRatio = 0.f;   // 진 판에서 모은 뼈 중 다음 판 냄비로 넘기는 비율 (뼈 육수)
+	UPROPERTY() float HeatMax = 0.f;   // 스테이지 곰탕 난이도 최대 단계
+	UPROPERTY() float HeatEnemyRate = 0.f;   // 곰탕 한 단계마다 적 생산 +비율
+	UPROPERTY() float HeatEnemyHP = 0.f;   // 곰탕 한 단계마다 적 체력 +비율
+	UPROPERTY() float HeatReward = 0.f;   // 곰탕 한 단계마다 금화·영혼 +비율
+	UPROPERTY() float ModifierMinHeat = 0.f;   // 오늘의 적 변화가 붙는 곰탕 단계 (깬 스테이지부터)
 };
 
 /**
@@ -784,4 +796,12 @@ struct FYJJUILayout
 	UPROPERTY() float SpellNodeLvGap = 0.f;   // 주문 별 아래 Lv 글자 간격
 	UPROPERTY() float LinkWidth = 0.f;   // 선 굵기
 	UPROPERTY() float LinkTakenWidth = 0.f;   // 찍은 선 굵기
+	UPROPERTY() float LootCardW = 0.f;   // 결과 창 전리품 카드 너비
+	UPROPERTY() float LootCardH = 0.f;   // 결과 창 전리품 카드 높이
+	UPROPERTY() float LootIconSize = 0.f;   // 전리품 카드 그림 크기
+	UPROPERTY() float LockedPlotAlpha = 0.f;   // 잠긴 진지 칸 진하기
+	UPROPERTY() float DexCardW = 0.f;   // 도감 창 요리 카드 너비
+	UPROPERTY() float DexCardH = 0.f;   // 도감 창 요리 카드 높이
+	UPROPERTY() float DexCols = 0.f;   // 도감 창 한 줄 요리 수
+	UPROPERTY() float HeatLineGap = 0.f;   // 전투 화면 곰탕·오늘의 적 글자 줄 간격
 };

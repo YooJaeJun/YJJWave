@@ -23,6 +23,28 @@ FString UYJJWaveSave::SignedContent() const
 	{
 		Content += FString::FromInt(Star) + TEXT(",");
 	}
+	// 판과 판 사이 것은 하나라도 있을 때만 붙인다 (전리품 도입 전 저장의 서명이 그대로 맞게)
+	if (Loot.Num() + OpenBuildings.Num() + OpenCards.Num() + Recipes.Num() + Heat.Num() == 0 && StockBones == 0.f)
+	{
+		return Content;
+	}
+	auto AddNames = [&Content](const TArray<FName>& Names)
+	{
+		Content += TEXT("|");
+		for (const FName& Name : Names)
+		{
+			Content += Name.ToString() + TEXT(",");
+		}
+	};
+	AddNames(Loot);
+	AddNames(OpenBuildings);
+	AddNames(OpenCards);
+	AddNames(Recipes);
+	Content += FString::Printf(TEXT("|%.3f|"), StockBones);
+	for (const int32 Step : Heat)
+	{
+		Content += FString::FromInt(Step) + TEXT(",");
+	}
 	return Content;
 }
 
@@ -43,6 +65,14 @@ FYJJProgress UYJJWaveSave::Load()
 		Progress.Cleared = Save->Cleared;
 		Progress.Stars = Save->Stars;
 		Progress.Hero = Save->Hero;
+		Progress.Loot = Save->Loot;
+		Progress.OpenBuildings = Save->OpenBuildings;
+		Progress.OpenCards = Save->OpenCards;
+		Progress.Recipes = Save->Recipes;
+		Progress.StockBones = Save->StockBones;
+		Progress.Heat = Save->Heat;
+		Progress.Loadout = Save->Loadout;
+		Progress.Dish = Save->Dish;
 	}
 	UE_LOG(LogYJJWave, Display, TEXT("[Save] 불러옴 %s: 영혼 %.0f, 특성 %d개, 깬 스테이지 %d"), *SlotName(), Progress.Souls, Progress.Perks.Num(), Progress.Cleared);
 	return Progress;
@@ -62,6 +92,14 @@ void UYJJWaveSave::Store(const FYJJProgress& Progress)
 	Save->Cleared = Progress.Cleared;
 	Save->Stars = Progress.Stars;
 	Save->Hero = Progress.Hero;
+	Save->Loot = Progress.Loot;
+	Save->OpenBuildings = Progress.OpenBuildings;
+	Save->OpenCards = Progress.OpenCards;
+	Save->Recipes = Progress.Recipes;
+	Save->StockBones = Progress.StockBones;
+	Save->Heat = Progress.Heat;
+	Save->Loadout = Progress.Loadout;
+	Save->Dish = Progress.Dish;
 	Save->Signature = YJJGuard::Sign(Save->SignedContent());
 	UGameplayStatics::SaveGameToSlot(Save, SlotName(), UserIndex);
 }

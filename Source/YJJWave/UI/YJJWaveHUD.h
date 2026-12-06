@@ -146,6 +146,8 @@ enum class EYJJMapPanel : uint8
 	Heroes,
 	Skills,
 	Perks,
+	Barracks,
+	Dex,
 	None,
 };
 
@@ -238,6 +240,7 @@ private:
 		WorldBack,
 		ResultMap,
 		Seasoning,
+		Loot,
 	};
 
 	/** 기다리지 않는 판 (Horde 밖 필드만). 유닛은 View() */
@@ -352,10 +355,22 @@ private:
 	void DrawMapButtons();
 	void DrawHeroLineup();
 	void DrawHeroSkills();
+	/** 병영 창: 왼쪽 병영 목록 · 가운데 병사 + 출전 칸 · 오른쪽 설명·출전 버튼 */
+	void DrawBarracksBook();
+	/** 양념 도감: 찾은 요리와 대표 요리 */
+	void DrawDexBook();
+	/** 결과 창 아래쪽: 곰탕·뼈 육수 한 줄 + 전리품 카드 (RowY 부터, 다 그린 아래 y 를 돌려준다) */
+	float DrawResultLoot(float X, float W, float RowY, float Alpha);
+	/** 좌측 패널 머리 아래: 곰탕·오늘의 적·대표 요리 (있을 때만, 다음 y 를 돌려준다) */
+	float DrawMetaLines(float X, float Y, float W);
+	/** 짓기 카드·숫자 키 칸 → 병영 번호 (출전 병영 순서, 없으면 INDEX_NONE) */
+	int32 LoadoutBuilding(int32 Slot) const;
 	/** 전체 화면 창 공통: 어두운 바탕 + 왼쪽 위 닫기 */
 	void DrawBookFrame();
 	/** 왼쪽 목록 칸 (얼굴·그림 + 고른 표시) */
-	void DrawBookTile(int32 Index, float X, float Y, int32 Icon, bool bPicked, bool bEquipped);
+	void DrawBookTile(int32 Index, float X, float Y, int32 Icon, bool bPicked, bool bEquipped, float Size = 0.f);
+	/** 왼쪽 목록 칸: Count 개가 판 높이 Avail 안에 들어가는 열 수와 칸 크기 (BookTileSize 보다 크지 않게) */
+	void FitBookTiles(int32 Count, float Avail, int32& OutCols, float& OutSize) const;
 	/** 싹쓸이 글자 (스킬 한 번에 많이 쓰러뜨렸을 때) */
 	void DrawSkillTexts();
 	/** 맞는 순간 찌그러짐·날아갈 때 떠오름을 넣은 유닛 사각형 (가운데, 반너비, 반높이) */
@@ -567,7 +582,7 @@ private:
 	int32 PickedType = INDEX_NONE;
 	FVector2f PickedPos = FVector2f::ZeroVector;
 	static constexpr int32 HeroSlotCount = 2;
-	static constexpr int32 MapPanelCount = 3;   // 영웅·스킬·특성
+	static constexpr int32 MapPanelCount = static_cast<int32>(EYJJMapPanel::None);   // 영웅·주문·특성·병영·도감
 	int32 HoverPerk = INDEX_NONE;
 	int32 ForcedHoverPerk = INDEX_NONE;
 	float FrameMs = 0.f;

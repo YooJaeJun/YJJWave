@@ -5,6 +5,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "HAL/IConsoleManager.h"
 #include "Sim/YJJBattle.h"
+#include "Meta/YJJMeta.h"
 #include "Tasks/Task.h"
 #include "YJJWaveGameMode.generated.h"
 
@@ -68,6 +69,18 @@ public:
 	void SaveProgress();
 	/** 출전할 영웅 (월드맵 영웅 고르기) */
 	void SetHero(const FName& Hero) { Progress.Hero = Hero; }
+	/** 월드맵 병영 창: 출전 병영에 넣거나 뺀다 */
+	void ToggleLoadout(int32 Building);
+	/** 월드맵 도감: 판 시작에 낼 대표 요리 */
+	void SetDish(const FName& Dish);
+
+	// ---- 판 끝 전리품 (결과 창에서 고른다) ----
+	TConstArrayView<FYJJLootOffer> LootOffer() const { return Loot; }
+	int32 LootPicksLeft() const { return LootPicks; }
+	/** 후보 하나를 받는다 (저장까지) */
+	bool PickLoot(int32 Choice);
+	/** 방금 이 판에서 곰탕이 진해졌다 (결과 창 글자, 아니면 0) */
+	int32 HeatRaisedTo() const { return HeatRaised; }
 
 	// ---- 화면 흐름 ----
 	EYJJScreen GetScreen() const { return Screen; }
@@ -96,6 +109,13 @@ private:
 	FYJJProgress Progress;
 	EYJJScreen Screen = EYJJScreen::Title;
 	bool bResultSaved = false;
+	/** 판 끝 전리품 후보와 남은 고르기 수 */
+	TArray<FYJJLootOffer> Loot;
+	int32 LootPicks = 0;
+	int32 HeatRaised = 0;
+	FRandomStream LootRandom;
+	/** 판이 끝났을 때 한 번: 별·깬 스테이지·곰탕·뼈 육수·전리품 후보 */
+	void SettleResult();
 	/** 스피드핵 감지 (Meta/YJJGuard.h) */
 	FYJJSpeedWatch SpeedWatch;
 	int32 CutIndex = INDEX_NONE;

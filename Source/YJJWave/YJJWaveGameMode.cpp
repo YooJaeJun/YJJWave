@@ -39,6 +39,7 @@ void AYJJWaveGameMode::BeginPlay()
 	}
 	FYJJOptions::Get().Apply();
 	Progress = UYJJWaveSave::Load();
+	LootRandom.Initialize(static_cast<int32>(FPlatformTime::Cycles()));
 	// 아직 안 깬 가장 앞 스테이지부터
 	const int32 First = FMath::Clamp(Progress.Cleared, 0, FMath::Max(YJJData::Stages().Num() - 1, 0));
 	// 처음엔 타이틀. 판은 미리 준비만 해 둔다 (HUD가 늘 읽을 수 있게)
@@ -103,6 +104,68 @@ void AYJJWaveGameMode::NextStage()
 	}
 }
 
+void AYJJWaveGameMode::SettleResult()
+{
+	const FYJJTuning& T = YJJData::Tune();
+	HeatRaised = 0;
+	if (Battle.bVictory)
+	{
+		Progress.Cleared = FMath::Max(Progress.Cleared, Battle.Stage + 1);
+		if (Progress.Stars.Num() <= Battle.Stage)
+		{
+			Progress.Stars.SetNumZeroed(Battle.Stage + 1);
+		}
+		Progress.Stars[Battle.Stage] = FMath::Max(Progress.Stars[Battle.Stage], Battle.Stars);
+		// 이긴 스테이지는 곰탕이 한 단계 진해진다 (다음엔 적이 더 많고 질기지만 보상도 크다)
+		if (Progress.Heat.Num() <= Battle.Stage)
+		{
+			Progress.Heat.SetNumZeroed(Battle.Stage + 1);
+		}
+		const int32 Before = Progress.Heat[Battle.Stage];
+		Progress.Heat[Battle.Stage] = FMath::Min(Before + 1, FMath::RoundToInt(T.HeatMax));
+		HeatRaised = Progress.Heat[Battle.Stage] > Before ? Progress.Heat[Battle.Stage] : 0;
+	}
+	// 지면 모은 뼈 일부가 다음 판 냄비로 (뼈 육수)
+	Progress.StockBones = Battle.StockBonesOut();
+	Loot = YJJMeta::RollLoot(Progress, LootRandom, FMath::RoundToInt(T.LootChoices));
+	LootPicks = FMath::Min(FMath::RoundToInt(Battle.bVictory ? T.LootPicksWin : T.LootPicksLose), Loot.Num());
+	UE_LOG(LogYJJWave, Display, TEXT("[Meta] 판 끝: 곰탕 %d, 뼈 육수 %.0f, 전리품 후보 %d (고르기 %d)"), HeatRaised, Progress.StockBones, Loot.Num(), LootPicks);
+	SaveProgress();
+}
+
+bool AYJJWaveGameMode::PickLoot(int32 Choice)
+{
+	if (LootPicks <= 0 || !Loot.IsValidIndex(Choice))
+	{
+		return false;
+	}
+	UE_LOG(LogYJJWave, Display, TEXT("[Meta] 전리품: %s"), *YJJMeta::LootDesc(Loot[Choice]));
+	YJJMeta::ApplyLoot(Progress, Loot[Choice]);
+	Loot.RemoveAt(Choice);
+	--LootPicks;
+	if (LootPicks == 0)
+	{
+		Loot.Reset();
+	}
+	SaveProgress();
+	return true;
+}
+
+void AYJJWaveGameMode::ToggleLoadout(int32 Building)
+{
+	YJJMeta::ToggleLoadout(Progress, Building);
+	SaveProgress();
+}
+
+void AYJJWaveGameMode::SetDish(const FName& Dish)
+{
+	if (Progress.Recipes.Contains(Dish))
+	{
+		Progress.Dish = Dish;
+		SaveProgress();
+	}
+}
+
 void AYJJWaveGameMode::SaveProgress()
 {
 	WaitForSim();
@@ -141,6 +204,12 @@ void AYJJWaveGameMode::StartStage(int32 Stage)
 	bResultSaved = false;
 	PendingPostDt = 0.f;
 	Battle.Reset(Stage, Progress);
+	// 뼈 육수는 이번 판 냄비에 부었다. 남은 전리품 고르기는 버린다
+	Progress.StockBones = 0.f;
+	Loot.Reset();
+	LootPicks = 0;
+	HeatRaised = 0;
+	UYJJWaveSave::Store(Progress);
 	StartCutscene();
 	Accumulator = 0.0;
 	bBenchSpawned = false;
@@ -288,16 +357,7 @@ void AYJJWaveGameMode::Tick(float DeltaSeconds)
 	if (Battle.bGameOver && !bResultSaved)
 	{
 		bResultSaved = true;
-		if (Battle.bVictory)
-		{
-			Progress.Cleared = FMath::Max(Progress.Cleared, Battle.Stage + 1);
-			if (Progress.Stars.Num() <= Battle.Stage)
-			{
-				Progress.Stars.SetNumZeroed(Battle.Stage + 1);
-			}
-			Progress.Stars[Battle.Stage] = FMath::Max(Progress.Stars[Battle.Stage], Battle.Stars);
-		}
-		SaveProgress();
+		SettleResult();
 	}
 
 	if (AutoPilot)

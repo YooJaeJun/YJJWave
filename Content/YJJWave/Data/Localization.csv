@@ -353,3 +353,79 @@ UI.ScoopJackpot,대박!,Jackpot!,전설 재료
 UI.GradeMult,효과 ×{0},Effect ×{0},등급 배율
 UI.RefitSub,적은 멈추지 않는다! 시간 안에 하나 고르자. 정비 동안 짓기·강화 {0}% 할인,The horde won't wait! Pick one in time. Build and upgrade {0}% off while refitting,정비 시간 설명
 UI.Synergy,이웃 효과: {0},Neighbor bonus: {0},진지 칸 이웃 효과 (Synergies.csv)
+Building.VetCamp,노병 막사,Veteran Camp,새 병영
+Building.VetCampDesc,노병이 둘씩 나온다. 졸병보다 세고 비싸다,Veterans in pairs. Tougher than grunts,
+Building.GeneralHall,장군 막사,General Hall,
+Building.GeneralHallDesc,장군이 하나 나온다. 느리지만 전장의 기둥,One general. Slow but a pillar of the front,
+Building.Depot,금고,Depot,
+Building.DepotDesc,병사 대신 금화가 쌓인다. 일찍 지을수록 이득,Makes gold instead of soldiers,
+Building.Kitchen,뼈 부엌,Bone Kitchen,
+Building.KitchenDesc,병사 대신 냄비에 뼈를 보탠다,Adds bones to the pot instead of soldiers,
+Building.Drum,북 망루,Drum Tower,
+Building.DrumDesc,병사는 없다. 바로 옆 병영 병사의 공격이 빨라진다,No soldiers. Neighbors attack faster,
+UI.PlotYieldGold,{1}초마다 금화 {0},{0} gold every {1}s,진지 칸 설명
+UI.PlotYieldBones,{1}초마다 뼈 {0},{0} bones every {1}s,
+UI.PlotAura,옆 병영을 북으로 띄운다,Drums up the neighbors,
+UI.PlotLocked,잠긴 땅: 전리품으로 연다,Locked: open it with loot,
+UI.FreeBuild,공짜,Free,공짜 건설이 남았을 때 비용 자리
+Map.Barracks,병영,Barracks,월드맵 버튼
+Map.Dex,도감,Recipes,월드맵 버튼
+Book.BarracksTitle,병영,Barracks,병영 창
+Book.Loadout,출전 병영 ({0}/{1}),Loadout ({0}/{1}),
+Book.Join,출전,Deploy,
+Book.Leave,빼기,Remove,
+Book.BarracksLocked,잠김: 판 끝 전리품으로 연다,Locked: unlock with run loot,
+Book.BuildingCost,짓기 {0} · 생산 {1}초,Build {0} · every {1}s,
+Book.NoUnit,병사 없는 건물,No soldiers,
+Book.DexTitle,양념 도감,Seasoning Recipes,도감 창
+Book.DexHint,한 판에 두 양념을 같이 넣으면 요리를 찾는다. 찾은 요리 하나를 판 시작에 낸다,Take both seasonings in one run to find a dish. Serve one at the start of each run,
+Book.DexUnknown,???,???,
+Book.Serve,대표 요리로,Serve,
+Book.Serving,대표 요리,Serving,
+Loot.Title,전리품 고르기 ({0}),Pick loot ({0}),결과 창
+Loot.Plot,새 땅,New Land,
+Loot.PlotDesc,진지 칸 {0}개를 더 연다,Opens {0} more plots,
+Loot.Seasoning,새 양념,New Seasoning,
+Loot.SeasoningDesc,{0}(이)가 국자에 나오기 시작한다,{0} joins the ladle pool,
+Loot.Barracks,새 병영,New Barracks,
+Loot.BarracksDesc,{0}(을)를 연다 (월드맵 병영 창에서 출전),Unlocks {0} (deploy it on the map),
+Loot.FreeBuild,공짜 막사,Free Build,
+Loot.FreeBuildDesc,판마다 처음 짓는 {0}채가 공짜,First {0} builds each run are free,
+Loot.Synergy,이웃사촌,Good Neighbors,
+Loot.SynergyDesc,진지 이웃 효과 +{0}%,Neighbor bonus +{0}%,
+Loot.StartGold,비상금,Rainy Day Fund,
+Loot.StartGoldDesc,판 시작 금화 +{0},+{0} starting gold,
+Loot.Taken,{0} 받음!,Got {0}!,배너
+UI.BoneStock,뼈 육수: 다음 판 냄비에 뼈 {0},Bone stock: {0} bones carried to the next pot,진 판 결과 창
+UI.HeatUp,곰탕 {0}단계로 진해졌다! 적 +{1}% · 보상 +{2}%,Broth heat {0}! Enemies +{1}% · rewards +{2}%,이긴 판 결과 창
+UI.Heat,곰탕 {0}단계,Heat {0},전투 화면 위
+UI.TodayEnemy,오늘의 적: {0},Today's foe: {0},
+UI.RecipeFound,새 요리 발견! {0},New dish! {0},배너
+UI.DishServed,대표 요리: {0},Serving: {0},
+Map.StageHeat,곰탕 {0},Heat {0},월드맵 스테이지 이름 아래
+Recipe.ArmorSuyuk,갑옷 수육,Armor Suyuk,
+Recipe.ArmorSuyukDesc,아군 체력 +10%,Allies HP +10%,
+Recipe.Kalguksu,후루룩 칼국수,Slurp Noodles,
+Recipe.KalguksuDesc,아군 이동 속도 +10%,Allies move +10%,
+Recipe.Haejang,선지 해장국,Blood Hangover Soup,
+Recipe.HaejangDesc,아군 공격력 +10%,Allies damage +10%,
+Recipe.GoldTteok,금가루 떡국,Gold Rice Cake Soup,
+Recipe.GoldTteokDesc,금화 +25%,Gold +25%,
+Recipe.FireSkewer,불화살 꼬치,Fire Arrow Skewers,
+Recipe.FireSkewerDesc,궁수 공격 속도 +15%,Archers attack speed +15%,
+Recipe.Samgyetang,보양 삼계탕,Ginseng Chicken Soup,
+Recipe.SamgyetangDesc,졸병 체력 +20%,Grunts HP +20%,
+Recipe.Galbijjim,매운 갈비찜,Spicy Braised Ribs,
+Recipe.GalbijjimDesc,망치 대장 공격력 +20%,Hammer Bosses damage +20%,
+Mod.Tough,질긴 놈들,Tough Hides,
+Mod.ToughDesc,적 체력 +30%,Enemy HP +30%,
+Mod.Swarm,떼거리,Swarm,
+Mod.SwarmDesc,적이 30% 더 몰려온다,30% more enemies,
+Mod.Rush,급한 놈들,In a Hurry,
+Mod.RushDesc,적 이동 속도 +25%,Enemies move +25%,
+Mod.Brutal,성난 놈들,Angry Lot,
+Mod.BrutalDesc,적 공격력 +30%,Enemy damage +30%,
+Mod.Rich,부자 놈들,Rich Pockets,
+Mod.RichDesc,처치 금화 +30%,Kill gold +30%,
+Mod.Marrow,골수 가득,Full of Marrow,
+Mod.MarrowDesc,뼈 +50%,Bones +50%,

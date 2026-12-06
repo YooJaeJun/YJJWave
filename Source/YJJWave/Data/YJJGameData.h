@@ -25,6 +25,12 @@ class YJJWAVE_API FYJJGameDatabase
 {
 public:
 	static FYJJGameDatabase& Get();
+	/** Loot.csv Kind 열 이름 (EYJJLootKind 순서) */
+	inline static const TCHAR* LootKindNames[] = { TEXT("Plot"), TEXT("Seasoning"), TEXT("Barracks"), TEXT("FreeBuild"), TEXT("Synergy"), TEXT("StartGold") };
+	/** Modifiers.csv Kind 열 이름 (EYJJModifierKind 순서) */
+	inline static const TCHAR* ModifierKindNames[] = { TEXT("EnemyHP"), TEXT("EnemyRate"), TEXT("EnemySpeed"), TEXT("EnemyDamage"), TEXT("Gold"), TEXT("Bones") };
+	/** Buildings.csv Yield 열 이름 (EYJJYield 순서, 0 = 빈칸) */
+	inline static const TCHAR* YieldNames[] = { TEXT(""), TEXT("Gold"), TEXT("Bones") };
 	/** Skills.csv Kind 열 이름 (EYJJSkillKind 순서) */
 	inline static const TCHAR* SkillKindNames[] = { TEXT("Area"), TEXT("Front"), TEXT("Ranged"), TEXT("Summon") };
 	/** Anims.csv Action 열 이름 (EYJJAnim 순서) */
@@ -55,6 +61,12 @@ public:
 	TArray<FYJJSkillDef> Skills;
 	/** Heroes.csv: 고를 수 있는 영웅 (Order 순서) */
 	TArray<FYJJHeroDef> Heroes;
+	/** Loot.csv: 판 끝 전리품 */
+	TArray<FYJJLootDef> Loot;
+	/** Recipes.csv: 양념 두 개로 찾는 요리 */
+	TArray<FYJJRecipeDef> Recipes;
+	/** Modifiers.csv: 오늘의 적 */
+	TArray<FYJJModifierDef> Modifiers;
 
 	/** UILayout Anim* 공통 동작 칸 (Anims.csv 에 없는 유닛, 큰 유닛의 Units.png 작은 그림 줄) */
 	FYJJAnimRange DefaultAnims[static_cast<int32>(EYJJAnim::Count)];
@@ -86,6 +98,10 @@ private:
 	void LoadDialogues();
 	void LoadSkills();
 	void LoadHeroes();
+	void LoadLoot();
+	void LoadRecipes();
+	void LoadModifiers();
+	int32 FindCard(const FString& Id, const TCHAR* Where);
 	bool ParseTrigger(const FString& Name, EYJJTalkTrigger& Out);
 	/** Voice 열: 비우면 소리 없음 (대사는 글로만) */
 	static FName VoiceFor(const FString& Voice, const FString& Speaker);
@@ -136,6 +152,14 @@ namespace YJJData
 	YJJWAVE_API TConstArrayView<FYJJSkillDef> Skills();
 	YJJWAVE_API const FYJJSkillDef& Skill(int32 Index);
 	YJJWAVE_API TConstArrayView<FYJJHeroDef> Heroes();
+	YJJWAVE_API TConstArrayView<FYJJLootDef> Loot();
+	YJJWAVE_API TConstArrayView<FYJJRecipeDef> Recipes();
+	YJJWAVE_API TConstArrayView<FYJJModifierDef> Modifiers();
+	/** 이름으로 번호 (없으면 INDEX_NONE) */
+	YJJWAVE_API int32 BuildingIndex(const FName& Id);
+	YJJWAVE_API int32 CardIndex(const FName& Id);
+	YJJWAVE_API int32 LootIndex(const FName& Id);
+	YJJWAVE_API int32 RecipeIndex(const FName& Id);
 	/** Skills.csv Kind 열·Localization SkillKind.<이름>·SkillWhen.<이름> */
 	YJJWAVE_API const TCHAR* SkillKindKey(EYJJSkillKind Kind);
 	/** Heroes.csv 에서 Id 인 영웅 번호 (없으면 0) */

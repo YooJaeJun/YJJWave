@@ -46,6 +46,74 @@ struct FYJJSynergy
 	float Value = 0.f;
 };
 
+/** Buildings.csv Yield: 병사 대신 내는 것 (병사도 없고 이것도 없으면 이웃 효과만 주는 건물) */
+enum class EYJJYield : uint8
+{
+	None,
+	Gold,
+	Bones,
+};
+
+/** Loot.csv Kind: 판이 끝나면 고르는 전리품 (다음 판부터 계속) */
+enum class EYJJLootKind : uint8
+{
+	Plot,        // 진지 칸 Value 개 더
+	Seasoning,   // 잠긴 양념 하나가 국자에 나오기 시작
+	Barracks,    // 잠긴 병영 하나를 연다
+	FreeBuild,   // 판마다 처음 짓는 Value 채 공짜
+	Synergy,     // 이웃 효과 +Value 비율
+	StartGold,   // 판 시작 금화 +Value
+	Count
+};
+
+struct FYJJLootDef
+{
+	FName Id;
+	EYJJLootKind Kind = EYJJLootKind::Plot;
+	FString NameKey;
+	FString DescKey;
+	int32 Icon = INDEX_NONE;
+	float Value = 0.f;
+	float Weight = 0.f;
+	/** 받을 수 있는 최대 횟수 (0 = 열 것이 남아 있는 한) */
+	int32 Max = 0;
+};
+
+/** Recipes.csv: 한 판에 두 양념(CardA·CardB)을 같이 넣으면 찾는 요리. 찾은 요리 하나를 판 시작에 낸다 (Stat += Value) */
+struct FYJJRecipeDef
+{
+	FName Id;
+	int32 CardA = INDEX_NONE;
+	int32 CardB = INDEX_NONE;
+	FString NameKey;
+	FString DescKey;
+	EYJJStat Stat = EYJJStat::HP;
+	int32 Building = INDEX_NONE;   // INDEX_NONE 이면 모든 병영
+	float Value = 0.f;
+};
+
+/** Modifiers.csv Kind: 오늘의 적 (깬 스테이지에 날짜마다 하나) */
+enum class EYJJModifierKind : uint8
+{
+	EnemyHP,
+	EnemyRate,
+	EnemySpeed,
+	EnemyDamage,
+	Gold,
+	Bones,
+	Count
+};
+
+struct FYJJModifierDef
+{
+	FName Id;
+	EYJJModifierKind Kind = EYJJModifierKind::EnemyHP;
+	FString NameKey;
+	FString DescKey;
+	float Value = 0.f;
+	float Weight = 0.f;
+};
+
 /** CardGrades.csv: 국자로 뜬 재료 등급 (흔함 → 귀함 → 전설) */
 struct FYJJCardGrade
 {
@@ -337,6 +405,12 @@ struct FYJJBuildingDef
 	int32 IconCol = 0;          // UI.png 칸
 	float BotWeight = 0.f;      // 오토파일럿이 짓는 비중
 	int32 BuyCost = 0;          // 병사 즉시 구매: 한 마리 값
+	/** 병사 대신 생산 주기마다 내는 것 (Unit 이 없을 때) */
+	EYJJYield Yield = EYJJYield::None;
+	float YieldAmount = 0.f;    // 한 번에 (레벨마다 StatPerLevel 비율씩 늘어난다)
+	/** 전리품으로 열어야 쓸 수 있다 */
+	bool bLocked = false;
+	bool HasUnit() const { return Unit != INDEX_NONE; }
 };
 
 /** Waves.csv: 물결 레벨별로 나오는 몬스터 */
@@ -432,6 +506,8 @@ struct FYJJPerkDef
 	FString FlavorKey;
 	/** 재료 등급이 능력치와 함께 키우는 특수 효과 값 (Cards.csv) */
 	EYJJGradeScale GradeScale = EYJJGradeScale::None;
+	/** 양념: 전리품으로 열어야 국자에 나온다 (Cards.csv Unlock) */
+	bool bLocked = false;
 };
 
 /** Broth.csv 한 줄: 왕국의 마지막 냄비 국물 단계 (뼈가 Bones 만큼 모이면 이 단계) */
@@ -461,6 +537,7 @@ enum class EYJJTalkTrigger : uint8
 	BossDown,     // 보스를 쓰러뜨렸다
 	CampDown,     // 적 진지를 무너뜨렸다 (Unit = 남은 진지 수)
 	ChokePassed,  // 아군 앞줄이 길목을 처음 넘었다 (Unit = 몇 번째 길목)
+	RecipeFound,  // 양념 두 개로 새 요리를 찾았다 (Unit = Recipes.csv 번호)
 	Count
 };
 

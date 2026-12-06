@@ -46,6 +46,10 @@ void AYJJWaveHUD::TakeEvents()
 		{
 			AddBanner(YJJLoc::Get(TEXT("Pot.OverflowBanner")), YJJUI::Bad);
 		}
+		else if (Event.Trigger == EYJJTalkTrigger::RecipeFound && YJJData::Recipes().IsValidIndex(Event.Unit))
+		{
+			AddBanner(YJJLoc::Format(TEXT("UI.RecipeFound"), { YJJLoc::Get(YJJData::Recipes()[Event.Unit].NameKey) }), YJJUI::Highlight);
+		}
 		for (int32 Index = 0; Index < Talks.Num(); ++Index)
 		{
 			if (!TalkUsed[Index] && Talks[Index].Lines.Num() > 0 && TalkMatches(Talks[Index], Event))
