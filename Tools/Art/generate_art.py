@@ -983,7 +983,7 @@ def big_atlas(name):
                 img = draw_unit(u, old_pose(action, phase), out=cell)
             index = frame * sub_count + sub
             atlas.alpha_composite(img, ((index % BIG_SHEET_COLS) * cell, (index // BIG_SHEET_COLS) * cell))
-    return atlas
+    return dot_pass(atlas, unit_dot(cell, unit_draw_sizes().get(name, cell)))
 
 
 PROP_W, PROP_H = 1024, 256   # Props.png 한 칸 (길목 바위: 가로로 긴 무더기)
@@ -1027,7 +1027,86 @@ def units_atlas():
     for kind in range(2):
         atlas.alpha_composite(projectile(kind), (kind * UNIT_CELL, PROJECTILE_ROW * UNIT_CELL))
     atlas.alpha_composite(orb(), (2 * UNIT_CELL, PROJECTILE_ROW * UNIT_CELL))
+    # 줄(유닛)마다 도트 격자: 유닛이 화면에 그려지는 크기가 달라도 도트 한 칸은 전장에서 같은 크기
+    sizes = unit_draw_sizes()
+    names = {row: u["name"] for row, u in enumerate(UNITS)}
+    for row in range(UNIT_ROWS):
+        box = (0, row * UNIT_CELL, atlas.size[0], (row + 1) * UNIT_CELL)
+        strip = atlas.crop(box)
+        if strip.getbbox():
+            atlas.paste(dot_pass(strip, unit_dot(UNIT_CELL, sizes.get(names.get(row), UNIT_DOT_FALLBACK_SIZE))), box)
     return atlas
+
+
+UNIT_DOT_WORLD = 1.5           # 유닛 도트 한 칸 = 전장 이만큼 (아틀라스 px = 칸 x 이것 / DrawSize). 졸병(90) 128 칸이면 2px
+UNIT_DOT_FALLBACK_SIZE = 90    # DrawSize 를 모르는 줄 (화살 등)
+UNIT_DOT_MIN = 2
+UNIT_DOT_MAX_SHARE = 8         # 도트는 칸의 1/8 보다 크지 않게
+UNIT_ALPHA_SHARE = 0.3         # 도트 칸 안 불투명 비율이 이 이상이면 칠한다 (가는 무기·먹선이 지워지지 않게)
+UNIT_INK_LUMA = 70
+UNIT_INK_SHARE = 0.4
+_palette_cache = []
+
+
+def unit_draw_sizes():
+    """Units.csv: 이름 → DrawSize (전장에서 칸이 그려지는 크기)"""
+    import csv
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Content", "YJJWave", "Data", "Units.csv")
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        return {r["Name"]: float(r["DrawSize"]) for r in csv.DictReader(f)}
+
+
+def unit_dot(cell, draw_size):
+    """칸을 나누어떨어지는 도트 크기 중 전장 도트 UNIT_DOT_WORLD 에 가장 가까운 것"""
+    want = cell * UNIT_DOT_WORLD / max(draw_size, 1.0)
+    divisors = [d for d in range(UNIT_DOT_MIN, cell // UNIT_DOT_MAX_SHARE + 1) if cell % d == 0]
+    return min(divisors, key=lambda d: abs(d - want))
+
+
+def cached_palette():
+    if not _palette_cache:
+        _palette_cache.append(world_palette())
+    return _palette_cache[0]
+
+
+def dot_pass(img, d, alpha_levels=0, keep_cells=(), cell=0):
+    """그림 전체를 d px 도트 격자로: 칸마다 먹선이 지나가면 먹선색, 아니면 평균. 색은 배경·건물·UI 공용 색.
+    투명도는 도트마다 딱 (alpha_levels 를 주면 그 단수로 반투명을 남긴다). keep_cells 칸(cell 크기)은 손대지 않는다"""
+    import numpy as np
+    pal = cached_palette()
+    src = img.convert("RGBA")
+    a = np.asarray(src).astype(np.float32)
+    H, W = a.shape[:2]
+    blocks = a.reshape(H // d, d, W // d, d, 4).transpose(0, 2, 1, 3, 4).reshape(H // d, W // d, d * d, 4)
+    solid = blocks[..., 3] > 128
+    rgb = blocks[..., :3]
+    ink = ((rgb @ np.array([0.3, 0.59, 0.11], np.float32)) < UNIT_INK_LUMA) & solid
+    ink_color = (rgb * ink[..., None]).sum(2) / np.maximum(ink.sum(-1, keepdims=True), 1)
+    body = (rgb * solid[..., None]).sum(2) / np.maximum(solid.sum(-1, keepdims=True), 1)
+    color = np.where(((ink.sum(-1) >= solid.sum(-1) * UNIT_INK_SHARE) & (ink.sum(-1) > 0))[..., None], ink_color, body)
+    on = solid.mean(-1) >= UNIT_ALPHA_SHARE
+    flat = color.reshape(-1, 3)
+    mapped = pal[np.argmin(((flat[:, None] - pal[None]) ** 2).sum(-1), 1)].reshape(color.shape)
+    out = np.zeros(on.shape + (4,), np.uint8)
+    out[..., :3] = np.clip(mapped, 0, 255).astype(np.uint8)
+    if alpha_levels > 0:
+        # 반투명 효과: 도트 평균 투명도를 몇 단으로 (0 단은 비움)
+        mean = blocks[..., 3].mean(-1) / 255.0
+        steps = np.round(mean * alpha_levels) / alpha_levels
+        out[..., 3] = (steps * 255).astype(np.uint8)
+        color_all = (rgb * blocks[..., 3:4]).sum(2) / np.maximum(blocks[..., 3:4].sum(2), 1)
+        faint = ~solid.any(-1)
+        flat_all = color_all.reshape(-1, 3)
+        mapped_all = pal[np.argmin(((flat_all[:, None] - pal[None]) ** 2).sum(-1), 1)].reshape(color_all.shape)
+        out[..., :3] = np.where(faint[..., None], np.clip(mapped_all, 0, 255), out[..., :3]).astype(np.uint8)
+    else:
+        out[..., 3] = np.where(on, 255, 0)
+    result = Image.fromarray(out, "RGBA").resize((W, H), Image.NEAREST)
+    cols = W // cell if cell else 0
+    for index in keep_cells:
+        box = ((index % cols) * cell, (index // cols) * cell, (index % cols + 1) * cell, (index // cols + 1) * cell)
+        result.paste(src.crop(box), box[:2])
+    return result
 
 
 # ------------------------------------------------------------------------------------------------
@@ -1343,7 +1422,14 @@ def fx_atlas():
     for name, make in (("dust", fx_dust_frame), ("impact", fx_burst_frame), ("slash", fx_slash_frame)):
         for f in range(FX_ANIM_FRAMES):
             atlas.alpha_composite(make(f), (f * FX_CELL, FX_ANIM_ROWS[name] * FX_CELL))
-    return atlas
+    # 도트 격자 (서서히 사라지는 단계는 투명도를 몇 단으로). 그림자·그을음·고리·흰 타원은 크게 늘려 쓰니 매끈하게 둔다
+    return dot_pass(atlas, FX_DOT, alpha_levels=FX_ALPHA_LEVELS, keep_cells=FX_SMOOTH_CELLS, cell=FX_CELL)
+
+
+FX_DOT = 4                         # Fx.png 256 칸 = 64 도트
+FX_ALPHA_LEVELS = 4                # 반투명 도트 단계 수
+FX_SMOOTH_CELLS = (0, 5, 7, 12)    # UILayout FxShadow·FxScorch·FxRing·FxBroth
+BUILDING_DOT = 4                   # Buildings.png 256 칸 = 64 도트 (냄비·뚜껑·강화 별·성벽 조각)
 
 def building(kind, tier=0):
     """병영 그림. tier 0~3 = 강화 Lv1~4: 돌 기단·깃발 → 옆 망루·문장 → 금 지붕 장식·왕관"""
