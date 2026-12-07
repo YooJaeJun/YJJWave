@@ -602,9 +602,10 @@ void AYJJWaveHUD::ClampCamera()
 	{
 		return;
 	}
-	// 전장 + 둘레 배경이 전장 화면 영역을 빈틈없이 채우도록: 이보다 멀리 볼 수 없다 (빈 띠가 안 보이게)
+	// 전장 + 둘레 배경이 전장 화면 영역을 빈틈없이 채우도록: 이보다 멀리 볼 수 없다 (빈 띠가 안 보이게).
+	// 양옆은 CamMarginX 까지만: 유닛이 전장 끝에 쌓여 세로로 잘려 보이지 않게 화면 끝을 전장 끝에 맞춘다
 	const FVector2f ViewSize = WorldViewSize();
-	const float MarginX = UI().ViewMarginX;
+	const float MarginX = UI().CamMarginX;
 	const float MarginY = UI().ViewMarginY;
 	const float AreaW = Current->FieldWidth + MarginX * 2.f;
 	const float AreaH = Current->FieldHeight + MarginY * 2.f;
