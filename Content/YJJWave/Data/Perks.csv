@@ -13,60 +13,130 @@ Barracks1,Small,-417.9,-42.3,Damage,Barracks,0.1,,,0,,,0,0,Barracks0 Barracks_Fi
 Barracks_FirstAid,Notable,-539.2,-29.1,,,0,,,0,LastStand,Barracks,0.3,0.5,Barracks1 Barracks3,Perk.FirstAid,,18
 Barracks3,Small,-658.3,47.5,SpawnRate,Barracks,0.08,,,0,,,0,0,Barracks4 Barracks_FirstAid,,,-1
 Barracks4,Small,-776.7,72.1,HP,Barracks,0.1,,,0,,,0,0,Barracks3 Barracks_StubbornGrunts,,,-1
-Barracks_StubbornGrunts,Notable,-899.8,-20.3,,,0,,,0,Revive,Barracks,0.5,0,Barracks4 Barracks_GruntParadise,Perk.StubbornGrunts,,19
+Barracks_StubbornGrunts,Notable,-899.8,-20.3,,,0,,,0,Revive,Barracks,0.5,0,Barracks4 Barracks_GruntParadise OuterBridge0L OuterBridge0R,Perk.StubbornGrunts,,19
 Barracks_GruntParadise,Keystone,-1020.0,0.0,SpawnCount,Barracks,4,Damage,Barracks,-0.35,,,0,0,Barracks_StubbornGrunts,Perk.GruntParadise,,-1
 Hero0,Small,-192.6,-230.0,HeroHP,,0.15,,,0,,,0,0,Hero1 Inner1,,,-1
 Hero1,Small,-272.9,-319.2,HeroHP,,0.15,,,0,,,0,0,Bridge0 Bridge1 Hero0 Hero_HeroBreath,,,-1
 Hero_HeroBreath,Notable,-399.1,-363.7,,,0,,,0,HeroRegen,Hero,40,0,Hero1 Hero3,Perk.HeroBreath,,20
 Hero3,Small,-512.2,-416.3,HeroHP,,0.15,,,0,,,0,0,Hero4 Hero_HeroBreath,,,-1
 Hero4,Small,-556.3,-546.7,HeroHP,,0.15,,,0,,,0,0,Hero3 Hero_FuriousCaptain,,,-1
-Hero_FuriousCaptain,Notable,-570.9,-695.7,,,0,,,0,Fury,Hero,0.5,1.0,Hero4 Hero_LoneHero,Perk.FuriousCaptain,,21
+Hero_FuriousCaptain,Notable,-570.9,-695.7,,,0,,,0,Fury,Hero,0.5,1.0,Hero4 Hero_LoneHero OuterBridge1L OuterBridge1R,Perk.FuriousCaptain,,21
 Hero_LoneHero,Keystone,-721.2,-721.2,HeroHP,,2.0,SpawnRate,,-0.25,,,0,0,Hero_FuriousCaptain,Perk.LoneHero,,-1
 Archer0,Small,28.5,-298.6,Damage,ArcherPost,0.1,,,0,,,0,0,Archer1 Inner2,,,-1
 Archer1,Small,-6.9,-419.9,AttackSpeed,ArcherPost,0.08,,,0,,,0,0,Archer0 Archer_BurstArrows Bridge1 Bridge2,,,-1
 Archer_BurstArrows,Notable,-56.1,-537.1,,,0,,,0,ArrowBurst,ArcherPost,30,0,Archer1 Archer3,Perk.BurstArrows,,22
 Archer3,Small,-25.8,-659.5,Damage,ArcherPost,0.1,,,0,,,0,0,Archer4 Archer_BurstArrows,,,-1
 Archer4,Small,64.8,-777.3,AttackSpeed,ArcherPost,0.08,,,0,,,0,0,Archer3 Archer_DoubleShot,,,-1
-Archer_DoubleShot,Notable,75.2,-896.9,,,0,,,0,ExtraShot,ArcherPost,1,0,Archer4,Perk.DoubleShot,,23
+Archer_DoubleShot,Notable,75.2,-896.9,,,0,,,0,ExtraShot,ArcherPost,1,0,Archer4 OuterBridge2L OuterBridge2R,Perk.DoubleShot,,23
 Treasury0,Small,215.2,-209.0,Gold,,0.08,,,0,,,0,0,Inner3 Treasury1,,,-1
 Treasury1,Small,267.2,-324.1,Souls,,0.06,,,0,,,0,0,Bridge2 Bridge3 Treasury0 Treasury_GoldenSkull,,,-1
 Treasury_GoldenSkull,Notable,355.8,-406.2,,,0,,,0,GoldBurst,,0.05,10,Treasury1 Treasury3,Perk.GoldenSkull,,24
 Treasury3,Small,494.1,-437.6,Gold,,0.08,,,0,,,0,0,Treasury4 Treasury_GoldenSkull,,,-1
 Treasury4,Small,603.1,-494.6,Souls,,0.06,,,0,,,0,0,Treasury3 Treasury_SoulBurst,,,-1
-Treasury_SoulBurst,Notable,631.4,-641.4,,,0,,,0,SoulBurst,,0.05,10,Treasury4,Perk.SoulBurst,,25
+Treasury_SoulBurst,Notable,631.4,-641.4,,,0,,,0,SoulBurst,,0.05,10,OuterBridge3L OuterBridge3R Treasury4,Perk.SoulBurst,,25
 Forge0,Small,299.1,-23.8,Splash,Forge,0.15,,,0,,,0,0,Forge1 Inner4,,,-1
 Forge1,Small,418.4,-36.6,Damage,Forge,0.1,,,0,,,0,0,Bridge3 Bridge4 Forge0 Forge_Shockwave,,,-1
 Forge_Shockwave,Notable,539.7,17.6,,,0,,,0,Shockwave,Forge,2.5,0,Forge1 Forge3,Perk.Shockwave,,26
 Forge3,Small,656.4,68.9,Splash,Forge,0.15,,,0,,,0,0,Forge4 Forge_Shockwave,,,-1
 Forge4,Small,779.8,18.2,Damage,Forge,0.1,,,0,,,0,0,Forge3 Forge_SmithGrit,,,-1
-Forge_SmithGrit,Notable,896.2,-82.8,,,0,,,0,LastStand,Forge,0.3,0.6,Forge4,Perk.SmithGrit,,27
+Forge_SmithGrit,Notable,896.2,-82.8,,,0,,,0,LastStand,Forge,0.3,0.6,Forge4 OuterBridge4L OuterBridge4R,Perk.SmithGrit,,27
 Spells0,Small,232.3,189.8,SpellPower,,0.1,,,0,,,0,0,Inner5 Spells1,,,-1
-Spells1,Small,296.5,297.5,SpellCooldown,,0.05,,,0,,,0,0,Bridge4 Bridge5 Spell_Meteor Spell_Rally Spells0 Spells_MeteorChain,,,-1
+Spells1,Small,296.5,297.5,SpellCooldown,,0.05,,,0,,,0,0,Bridge4 Bridge5 Spells0 Spells_MeteorChain,,,-1
 Spells_MeteorChain,Notable,341.2,418.5,,,0,,,0,MeteorTwice,,0.35,0,Spells1 Spells3,Perk.MeteorChain,,28
 Spells3,Small,441.6,490.5,SpellPower,,0.1,,,0,,,0,0,Spell_Ladle Spells4 Spells_MeteorChain,,,-1
 Spells4,Small,590.4,509.7,SpellCooldown,,0.05,,,0,,,0,0,Spells3 Spells_HealingCry,,,-1
-Spells_HealingCry,Notable,692.0,575.5,,,0,,,0,RallyHeal,,0.3,0,Spells4,Perk.HealingCry,,29
+Spells_HealingCry,Notable,692.0,575.5,,,0,,,0,RallyHeal,,0.3,0,OuterBridge5L OuterBridge5R Spell_Meteor Spell_Rally Spells4,Perk.HealingCry,,29
 Shield0,Small,8.8,299.9,HP,ShieldHall,0.15,,,0,,,0,0,Inner6 Shield1,,,-1
 Shield1,Small,-37.4,418.3,HP,ShieldHall,0.15,,,0,,,0,0,Bridge5 Bridge6 Shield0 Shield_ThornShield,,,-1
 Shield_ThornShield,Notable,-41.5,538.4,,,0,,,0,Thorns,ShieldHall,0.5,0,Shield1 Shield3,Perk.ThornShield,,30
 Shield3,Small,31.6,659.2,HP,ShieldHall,0.15,,,0,,,0,0,Shield4 Shield_ThornShield,,,-1
 Shield4,Small,79.8,775.9,HP,ShieldHall,0.15,,,0,,,0,0,Shield3 Shield_IronWill,,,-1
-Shield_IronWill,Notable,6.3,900.0,,,0,,,0,LastStand,ShieldHall,0.4,0.8,Shield4,Perk.IronWill,,31
+Shield_IronWill,Notable,6.3,900.0,,,0,,,0,LastStand,ShieldHall,0.4,0.8,OuterBridge6L OuterBridge6R Shield4,Perk.IronWill,,31
 Army0,Small,-226.2,197.0,HP,,0.05,,,0,,,0,0,Army1 Inner7,,,-1
 Army1,Small,-323.7,267.6,Damage,,0.05,,,0,,,0,0,Army0 Army_BloodArmy Bridge6 Bridge7,,,-1
 Army_BloodArmy,Notable,-374.8,388.7,,,0,,,0,Lifesteal,,0.1,0,Army1 Army3,Perk.BloodArmy,,32
 Army3,Small,-415.6,512.7,MoveSpeed,,0.05,,,0,,,0,0,Army4 Army_BloodArmy,,,-1
 Army4,Small,-530.5,571.8,AttackSpeed,,0.05,,,0,,,0,0,Army3 Army_Frenzy,,,-1
-Army_Frenzy,Notable,-687.6,580.6,,,0,,,0,Fury,,0.3,0.5,Army4 Army_HumanWave,Perk.Frenzy,,21
+Army_Frenzy,Notable,-687.6,580.6,,,0,,,0,Fury,,0.3,0.5,Army4 Army_HumanWave OuterBridge7L OuterBridge7R,Perk.Frenzy,,21
 Army_HumanWave,Keystone,-721.2,721.2,HP,,-0.4,SpawnCount,,2,,,0,0,Army_Frenzy,Perk.HumanWave,,-1
-Bridge0,Small,-388.0,-160.7,Damage,,0.04,,,0,,,0,0,Barracks1 Hero1,,,-1
-Bridge1,Small,-160.7,-388.0,HP,,0.04,,,0,,,0,0,Archer1 Hero1,,,-1
-Bridge2,Small,160.7,-388.0,Damage,,0.04,,,0,,,0,0,Archer1 Treasury1,,,-1
-Bridge3,Small,388.0,-160.7,HP,,0.04,,,0,,,0,0,Forge1 Treasury1,,,-1
-Bridge4,Small,388.0,160.7,Damage,,0.04,,,0,,,0,0,Forge1 Spells1,,,-1
-Bridge5,Small,160.7,388.0,HP,,0.04,,,0,,,0,0,Shield1 Spells1,,,-1
-Bridge6,Small,-160.7,388.0,Damage,,0.04,,,0,,,0,0,Army1 Shield1,,,-1
-Bridge7,Small,-388.0,160.7,HP,,0.04,,,0,,,0,0,Army1 Barracks1,,,-1
-Spell_Meteor,Spell,489.4,228.2,,,0,,,0,,,0,0,Spells1,Spell.Meteor,Meteor,-1
-Spell_Rally,Spell,228.2,489.4,,,0,,,0,,,0,0,Spells1,Spell.Rally,Rally,-1
-Spell_Ladle,Spell,668.6,401.7,,,0,,,0,,,0,0,Spells3,Spell.Ladle,Ladle,-1
+Bridge0,Small,-388.0,-160.7,Damage,,0.04,,,0,,,0,0,Barracks1 General0 Hero1,,,-1
+Bridge1,Small,-160.7,-388.0,HP,,0.04,,,0,,,0,0,Archer1 Hero1 HeroArms0,,,-1
+Bridge2,Small,160.7,-388.0,Damage,,0.04,,,0,,,0,0,Archer1 Drum0 Treasury1,,,-1
+Bridge3,Small,388.0,-160.7,HP,,0.04,,,0,,,0,0,Depot0 Forge1 Treasury1,,,-1
+Bridge4,Small,388.0,160.7,Damage,,0.04,,,0,,,0,0,Anvil0 Forge1 Spells1,,,-1
+Bridge5,Small,160.7,388.0,HP,,0.04,,,0,,,0,0,Bastion0 Shield1 Spells1,,,-1
+Bridge6,Small,-160.7,388.0,Damage,,0.04,,,0,,,0,0,Army1 Shield1 Volley0,,,-1
+Bridge7,Small,-388.0,160.7,HP,,0.04,,,0,,,0,0,Army1 Barracks1 Veteran0,,,-1
+Veteran0,Small,-517.6,153.9,HP,VetCamp,0.12,,,0,,,0,0,Bridge7 Veteran1,,,-1
+Veteran1,Small,-613.0,244.6,Damage,VetCamp,0.1,,,0,,,0,0,Veteran0 Veteran_OldScars,,,-1
+Veteran_OldScars,Notable,-688.5,366.6,,,0,,,0,Thorns,VetCamp,0.4,0,Veteran1 Veteran3,Perk.OldScars,,30
+Veteran3,Small,-807.5,397.5,HP,VetCamp,0.12,,,0,,,0,0,OuterBridge0L OuterBridge7R Veteran4 Veteran_OldScars,,,-1
+Veteran4,Small,-964.7,331.2,Damage,VetCamp,0.1,,,0,,,0,0,Veteran3 Veteran_VeteranGrit,,,-1
+Veteran_VeteranGrit,Notable,-1090.8,331.2,,,0,,,0,LastStand,VetCamp,0.35,0.6,Veteran4 Veteran_OldGuard,Perk.VeteranGrit,,18
+Veteran_OldGuard,Keystone,-1164.1,482.2,SpawnCount,VetCamp,1,SpawnRate,VetCamp,-0.3,,,0,0,Veteran_VeteranGrit,Perk.OldGuard,,-1
+General0,Small,-489.5,-228.0,Damage,GeneralHall,0.1,,,0,,,0,0,Bridge0 General1,,,-1
+General1,Small,-628.1,-202.8,HP,GeneralHall,0.12,,,0,,,0,0,General0 General_GeneralRoar,,,-1
+General_GeneralRoar,Notable,-743.6,-235.4,,,0,,,0,Shockwave,GeneralHall,2.0,0,General1 General3,Perk.GeneralRoar,,26
+General3,Small,-819.2,-372.7,Damage,GeneralHall,0.1,,,0,,,0,0,General4 General_GeneralRoar OuterBridge0R OuterBridge1L,,,-1
+General4,Small,-896.5,-486.5,HP,GeneralHall,0.12,,,0,,,0,0,General3 General_GeneralRage,,,-1
+General_GeneralRage,Notable,-1043.5,-458.9,,,0,,,0,Fury,GeneralHall,0.4,0.6,General4 General_IronGeneral,Perk.GeneralRage,,21
+General_IronGeneral,Keystone,-1164.1,-482.2,HP,GeneralHall,1.0,AttackSpeed,GeneralHall,-0.3,,,0,0,General_GeneralRage,Perk.IronGeneral,,-1
+HeroArms0,Small,-234.7,-486.3,HeroHP,,0.1,,,0,,,0,0,Bridge1 HeroArms1,,,-1
+HeroArms1,Small,-312.1,-581.5,SpellCooldown,,0.04,,,0,,,0,0,HeroArms0 HeroArms_HeroThirst,,,-1
+HeroArms_HeroThirst,Notable,-296.0,-721.7,,,0,,,0,Lifesteal,Hero,0.15,0,HeroArms1 HeroArms3,Perk.HeroThirst,,32
+HeroArms3,Small,-258.1,-862.2,HeroHP,,0.1,,,0,,,0,0,HeroArms4 HeroArms_HeroThirst OuterBridge1R OuterBridge2L,,,-1
+HeroArms4,Small,-341.9,-961.0,SpellCooldown,,0.04,,,0,,,0,0,HeroArms3 HeroArms_HeroSpikes,,,-1
+HeroArms_HeroSpikes,Notable,-513.5,-1017.8,,,0,,,0,Thorns,Hero,0.3,0,HeroArms4,Perk.HeroSpikes,,30
+Drum0,Small,153.4,-517.8,AttackSpeed,,0.04,,,0,,,0,0,Bridge2 Drum1,,,-1
+Drum1,Small,235.7,-616.5,MoveSpeed,,0.04,,,0,,,0,0,Drum0 Drum_MarchBeat,,,-1
+Drum_MarchBeat,Notable,362.0,-690.9,,,0,,,0,RallyHeal,,0.15,0,Drum1 Drum3,Perk.MarchBeat,,29
+Drum3,Small,406.3,-803.1,AttackSpeed,,0.04,,,0,,,0,0,Drum4 Drum_MarchBeat OuterBridge2R OuterBridge3L,,,-1
+Drum4,Small,343.3,-960.5,MoveSpeed,,0.04,,,0,,,0,0,Drum3 Drum_WarDrum,,,-1
+Drum_WarDrum,Notable,326.6,-1092.2,,,0,,,0,Fury,,0.25,0.3,Drum4 Drum_DrumMadness,Perk.WarDrum,,21
+Drum_DrumMadness,Keystone,482.2,-1164.1,AttackSpeed,,0.2,HP,,-0.2,,,0,0,Drum_WarDrum,Perk.DrumMadness,,-1
+Depot0,Small,486.5,-234.3,Gold,,0.08,,,0,,,0,0,Bridge3 Depot1,,,-1
+Depot1,Small,626.0,-209.2,Souls,,0.05,,,0,,,0,0,Depot0 Depot_GoldRush,,,-1
+Depot_GoldRush,Notable,745.4,-229.8,,,0,,,0,GoldBurst,,0.03,15,Depot1 Depot3,Perk.GoldRush,,24
+Depot3,Small,824.4,-361.0,Gold,,0.08,,,0,,,0,0,Depot4 Depot_GoldRush OuterBridge3R OuterBridge4L,,,-1
+Depot4,Small,896.6,-486.4,Souls,,0.05,,,0,,,0,0,Depot3 Depot_SoulHarvest,,,-1
+Depot_SoulHarvest,Notable,1036.9,-473.7,,,0,,,0,SoulBurst,,0.03,15,Depot4 Depot_Miser,Perk.SoulHarvest,,25
+Depot_Miser,Keystone,1164.1,-482.2,Gold,,0.6,SpawnRate,,-0.15,,,0,0,Depot_SoulHarvest,Perk.Miser,,-1
+Anvil0,Small,489.3,228.4,Splash,Forge,0.12,,,0,,,0,0,Anvil1 Bridge4,,,-1
+Anvil1,Small,580.5,314.1,Damage,Forge,0.08,,,0,,,0,0,Anvil0 Anvil_BloodHammer,,,-1
+Anvil_BloodHammer,Notable,717.2,306.6,,,0,,,0,Lifesteal,Forge,0.12,0,Anvil1 Anvil3,Perk.BloodHammer,,32
+Anvil3,Small,861.0,262.0,Splash,Forge,0.12,,,0,,,0,0,Anvil4 Anvil_BloodHammer OuterBridge4R OuterBridge5L,,,-1
+Anvil4,Small,965.2,329.9,Damage,Forge,0.08,,,0,,,0,0,Anvil3 Anvil_SpikedAnvil,,,-1
+Anvil_SpikedAnvil,Notable,1023.5,502.1,,,0,,,0,Thorns,Forge,0.3,0,Anvil4,Perk.SpikedAnvil,,30
+Bastion0,Small,153.9,517.6,HP,ShieldHall,0.12,,,0,,,0,0,Bastion1 Bridge5,,,-1
+Bastion1,Small,227.0,619.7,SpellPower,,0.06,,,0,,,0,0,Bastion0 Bastion_RisingShield,,,-1
+Bastion_RisingShield,Notable,356.2,693.9,,,0,,,0,Revive,ShieldHall,0.4,0,Bastion1 Bastion3,Perk.RisingShield,,19
+Bastion3,Small,413.9,799.2,HP,ShieldHall,0.12,,,0,,,0,0,Bastion4 Bastion_RisingShield OuterBridge5R OuterBridge6L,,,-1
+Bastion4,Small,356.2,955.8,SpellPower,,0.06,,,0,,,0,0,Bastion3 Bastion_AngryShield,,,-1
+Bastion_AngryShield,Notable,324.1,1092.9,,,0,,,0,Fury,ShieldHall,0.4,0.5,Bastion4 Bastion_IronTurtle,Perk.AngryShield,,21
+Bastion_IronTurtle,Keystone,482.2,1164.1,HP,ShieldHall,1.0,MoveSpeed,ShieldHall,-0.3,,,0,0,Bastion_AngryShield,Perk.IronTurtle,,-1
+Volley0,Small,-240.1,483.7,AttackSpeed,ArcherPost,0.08,,,0,,,0,0,Bridge6 Volley1,,,-1
+Volley1,Small,-216.5,623.5,Damage,ArcherPost,0.08,,,0,,,0,0,Volley0 Volley_ArcherGrit,,,-1
+Volley_ArcherGrit,Notable,-225.5,746.7,,,0,,,0,LastStand,ArcherPost,0.35,0.5,Volley1 Volley3,Perk.ArcherGrit,,18
+Volley3,Small,-348.8,829.7,AttackSpeed,ArcherPost,0.08,,,0,,,0,0,OuterBridge6R OuterBridge7L Volley4 Volley_ArcherGrit,,,-1
+Volley4,Small,-484.4,897.6,Damage,ArcherPost,0.08,,,0,,,0,0,Volley3 Volley_VampireArrows,,,-1
+Volley_VampireArrows,Notable,-487.7,1030.4,,,0,,,0,Lifesteal,ArcherPost,0.1,0,Volley4 Volley_ArrowRain,Perk.VampireArrows,,32
+Volley_ArrowRain,Keystone,-482.2,1164.1,Multishot,ArcherPost,2,Damage,ArcherPost,-0.4,,,0,0,Volley_VampireArrows,Perk.ArrowRain,,-1
+OuterBridge0R,Small,-1059.2,-210.7,HP,,0.04,,,0,,,0,0,Barracks_StubbornGrunts General3,,,-1
+OuterBridge0L,Small,-1059.2,210.7,HP,,0.04,,,0,,,0,0,Barracks_StubbornGrunts Veteran3,,,-1
+OuterBridge1R,Small,-600.0,-898.0,Damage,,0.04,,,0,,,0,0,HeroArms3 Hero_FuriousCaptain,,,-1
+OuterBridge1L,Small,-898.0,-600.0,Damage,,0.04,,,0,,,0,0,General3 Hero_FuriousCaptain,,,-1
+OuterBridge2R,Small,210.7,-1059.2,HP,,0.04,,,0,,,0,0,Archer_DoubleShot Drum3,,,-1
+OuterBridge2L,Small,-210.7,-1059.2,HP,,0.04,,,0,,,0,0,Archer_DoubleShot HeroArms3,,,-1
+OuterBridge3R,Small,898.0,-600.0,Damage,,0.04,,,0,,,0,0,Depot3 Treasury_SoulBurst,,,-1
+OuterBridge3L,Small,600.0,-898.0,Damage,,0.04,,,0,,,0,0,Drum3 Treasury_SoulBurst,,,-1
+OuterBridge4R,Small,1059.2,210.7,HP,,0.04,,,0,,,0,0,Anvil3 Forge_SmithGrit,,,-1
+OuterBridge4L,Small,1059.2,-210.7,HP,,0.04,,,0,,,0,0,Depot3 Forge_SmithGrit,,,-1
+OuterBridge5R,Small,600.0,898.0,Damage,,0.04,,,0,,,0,0,Bastion3 Spells_HealingCry,,,-1
+OuterBridge5L,Small,898.0,600.0,Damage,,0.04,,,0,,,0,0,Anvil3 Spells_HealingCry,,,-1
+OuterBridge6R,Small,-210.7,1059.2,HP,,0.04,,,0,,,0,0,Shield_IronWill Volley3,,,-1
+OuterBridge6L,Small,210.7,1059.2,HP,,0.04,,,0,,,0,0,Bastion3 Shield_IronWill,,,-1
+OuterBridge7R,Small,-898.0,600.0,Damage,,0.04,,,0,,,0,0,Army_Frenzy Veteran3,,,-1
+OuterBridge7L,Small,-600.0,898.0,Damage,,0.04,,,0,,,0,0,Army_Frenzy Volley3,,,-1
+Spell_Meteor,Spell,579.0,715.0,,,0,,,0,,,0,0,Spells_HealingCry,Spell.Meteor,Meteor,-1
+Spell_Rally,Spell,830.0,441.3,,,0,,,0,,,0,0,Spells_HealingCry,Spell.Rally,Rally,-1
+Spell_Ladle,Spell,469.4,622.9,,,0,,,0,,,0,0,Spells3,Spell.Ladle,Ladle,-1

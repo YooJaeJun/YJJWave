@@ -105,6 +105,28 @@ Perk.Frenzy,광란,Frenzy,중간 별
 Perk.GruntParadise,졸병 천국,Grunt Paradise,쐐기
 Perk.LoneHero,고독한 영웅,Lone Hero,쐐기
 Perk.HumanWave,인해전술,Human Wave,쐐기
+Perk.OldScars,묵은 흉터,Old Scars,중간 별
+Perk.VeteranGrit,노병의 버팀,Veteran's Grit,중간 별
+Perk.OldGuard,노병 결사대,Old Guard,쐐기
+Perk.GeneralRoar,장군의 호령,General's Roar,중간 별
+Perk.GeneralRage,장군의 분노,General's Rage,중간 별
+Perk.IronGeneral,강철 장군,Iron General,쐐기
+Perk.HeroThirst,피에 굶주린 영웅,Bloodthirsty Hero,중간 별
+Perk.HeroSpikes,가시 갑옷,Spiked Armor,중간 별
+Perk.MarchBeat,행군 장단,Marching Beat,중간 별
+Perk.WarDrum,전쟁 북,War Drum,중간 별
+Perk.DrumMadness,북소리 광기,Drum Madness,쐐기
+Perk.GoldRush,금맥,Gold Rush,중간 별
+Perk.SoulHarvest,영혼 수확,Soul Harvest,중간 별
+Perk.Miser,구두쇠,Miser,쐐기
+Perk.BloodHammer,피 먹은 망치,Bloodied Hammer,중간 별
+Perk.SpikedAnvil,가시 모루,Spiked Anvil,중간 별
+Perk.RisingShield,다시 서는 방패,Rising Shield,중간 별
+Perk.AngryShield,성난 방패,Angry Shield,중간 별
+Perk.IronTurtle,철갑 거북,Iron Turtle,쐐기
+Perk.ArcherGrit,궁수의 버팀,Archer's Grit,중간 별
+Perk.VampireArrows,흡혈 화살,Vampire Arrows,중간 별
+Perk.ArrowRain,화살비,Arrow Rain,쐐기
 Special.LastStand,{0} 체력이 {1}% 아래로 떨어지면 한 번 최대 체력의 {2}% 회복,{0} heal {2}% once when below {1}% health,{0} 대상 {1} 기준% {2} 회복%
 Special.Revive,{0}(이)가 처음 쓰러지면 체력 {1}%로 한 번 다시 일어남,{0} revive once with {1}% health,
 Special.HeroRegen,{0} 초당 체력 회복 +{3},{0} regenerates +{3} health/s,
