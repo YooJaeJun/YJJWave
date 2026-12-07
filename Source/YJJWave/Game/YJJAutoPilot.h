@@ -7,6 +7,22 @@ class AYJJWaveGameMode;
 class AYJJWaveHUD;
 class FYJJBattle;
 
+/** 밸런스 기록: 웨이브 하나 동안 봇이 모은 값. 웨이브가 바뀌거나 판이 끝나면 [Balance] 한 줄로 남긴다 (Tools/Check/balance.py 가 읽는다) */
+struct FYJJWaveSample
+{
+	float StartTime = 0.f;
+	float StartWall = 0.f;
+	int32 StartKills = 0;
+	int32 StartSpawned = 0;
+	/** 이번 웨이브에 들어온 금화 (처치·건물·기본 수입) */
+	double GoldEarned = 0.0;
+	int32 PeakEnemies = 0;
+	/** 적 앞줄이 성문에 가장 가까이 온 정도 (0 = 성문, 1 = 전장 끝) */
+	float ClosestFront = 1.f;
+	/** 끓기 단계마다 머문 게임 시간 */
+	TArray<float> BoilTime;
+};
+
 /**
  * 자동 플레이 봇 (검증·영상 소재용).
  * 병영을 Buildings.csv BotWeight 비율대로 짓고, 칸이 다 차면 가장 싼 강화를 사고,
@@ -32,6 +48,10 @@ private:
 	void FollowFront(const FYJJBattle& Battle, AYJJWaveHUD* HUD, float RealDeltaSeconds);
 	void Finish(const FYJJBattle& Battle);
 	int32 PickBuilding(const FYJJBattle& Battle) const;
+	/** 밸런스 기록: 매 틱 값 모으기, 웨이브 시작, 웨이브 한 줄 남기기 */
+	void TrackBalance(const FYJJBattle& Battle);
+	void BeginWave(const FYJJBattle& Battle);
+	void LogWave(const FYJJBattle& Battle, const TCHAR* End);
 
 	AYJJWaveGameMode* Mode = nullptr;
 	float Duration = 0.f;
@@ -94,6 +114,13 @@ private:
 	double DenseWaitMsSum = 0.0;
 	double DenseReorderMsSum = 0.0;
 	FRandomStream Random;
+	// 밸런스 기록
+	FYJJWaveSample Wave;
+	int32 BalanceStage = INDEX_NONE;
+	int32 BalanceWave = 0;
+	bool bStageLogged = false;
+	double LastGold = 0.0;
+	float LastBattleTime = 0.f;
 
 	static constexpr int32 RandomSeed = 1234;
 	static constexpr float MsPerSecond = 1000.f;

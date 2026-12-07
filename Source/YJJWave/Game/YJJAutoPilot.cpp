@@ -110,6 +110,8 @@ void FYJJAutoPilot::Tick(float RealDeltaSeconds)
 		return;
 	}
 
+	TrackBalance(Battle);
+
 	// 성능 기록
 	StepMsSum += Battle.Horde.LastStepMs();
 	FrameMsSum += RealDeltaSeconds * MsPerSecond;
@@ -266,6 +268,8 @@ void FYJJAutoPilot::Tick(float RealDeltaSeconds)
 		ThinkTimer = T.BotThinkInterval;
 		Think(Battle);
 	}
+	// 봇이 쓴 금화는 번 금화로 세지 않는다
+	LastGold = Battle.Gold.Get();
 
 	if (!bBench && SpeedCheck == 0 && Battle.Level >= SpeedCheckWave)
 	{
@@ -487,8 +491,86 @@ void FYJJAutoPilot::CastSpells(FYJJBattle& Battle)
 	}
 }
 
+void FYJJAutoPilot::TrackBalance(const FYJJBattle& Battle)
+{
+	if (Battle.Stage != BalanceStage)
+	{
+		BalanceStage = Battle.Stage;
+		BalanceWave = Battle.Level;
+		bStageLogged = false;
+		LastGold = Battle.Gold.Get();
+		LastBattleTime = Battle.Time;
+		BeginWave(Battle);
+		return;
+	}
+	if (bStageLogged)
+	{
+		return;
+	}
+	const double Gold = Battle.Gold.Get();
+	Wave.GoldEarned += FMath::Max(Gold - LastGold, 0.0);
+	LastGold = Gold;
+	const float Dt = FMath::Max(Battle.Time - LastBattleTime, 0.f);
+	LastBattleTime = Battle.Time;
+	if (Wave.BoilTime.IsValidIndex(Battle.BoilStage))
+	{
+		Wave.BoilTime[Battle.BoilStage] += Dt;
+	}
+	Wave.PeakEnemies = FMath::Max(Wave.PeakEnemies, Battle.Horde.Num(EYJJTeam::Enemy));
+	const float EnemyFront = Battle.Horde.FrontX(EYJJTeam::Enemy);
+	const float Depth = Battle.FieldWidth - Battle.CampEdgeX;
+	if (EnemyFront >= 0.f && Depth > 0.f)
+	{
+		Wave.ClosestFront = FMath::Min(Wave.ClosestFront, FMath::Clamp((EnemyFront - Battle.CampEdgeX) / Depth, 0.f, 1.f));
+	}
+	if (Battle.Level != BalanceWave)
+	{
+		LogWave(Battle, TEXT("next"));
+		BalanceWave = Battle.Level;
+		BeginWave(Battle);
+	}
+	if (Battle.bGameOver)
+	{
+		LogWave(Battle, Battle.bVictory ? TEXT("win") : TEXT("lose"));
+		bStageLogged = true;
+	}
+}
+
+void FYJJAutoPilot::BeginWave(const FYJJBattle& Battle)
+{
+	Wave = FYJJWaveSample();
+	Wave.StartTime = Battle.Time;
+	Wave.StartWall = Battle.WallHP;
+	Wave.StartKills = Battle.Kills;
+	Wave.StartSpawned = Battle.Spawned[static_cast<int32>(EYJJTeam::Enemy)];
+	Wave.BoilTime.Init(0.f, FMath::Max(YJJData::Boil().Num(), 1));
+}
+
+void FYJJAutoPilot::LogWave(const FYJJBattle& Battle, const TCHAR* End)
+{
+	// 한 줄 = 웨이브 하나. 이름=값 꼴이라 도구가 그대로 읽는다
+	const float WallMax = FMath::Max(Battle.WallMaxHP, KINDA_SMALL_NUMBER);
+	FString Boil;
+	for (const float Seconds : Wave.BoilTime)
+	{
+		Boil += FString::Printf(TEXT("%s%.1f"), Boil.IsEmpty() ? TEXT("") : TEXT("/"), Seconds);
+	}
+	const int32 Buildings = Battle.Plots.FilterByPredicate([](const FYJJPlot& Plot) { return Plot.Building != INDEX_NONE; }).Num();
+	UE_LOG(LogYJJWave, Display, TEXT("[Balance] stage=%s wave=%d waves=%d end=%s stars=%d time=%.1f dur=%.1f wall=%.3f lost=%.3f spawned=%d kills=%d enemyLeft=%d army=%d peakEnemy=%d gold=%.0f earned=%.0f buildings=%d perks=%d front=%.3f boil=%s"),
+		*Battle.StageDef().Id.ToString(), BalanceWave, Battle.NumWaves(), End, Battle.Stars, Battle.Time, Battle.Time - Wave.StartTime,
+		Battle.WallHP / WallMax, (Wave.StartWall - Battle.WallHP) / WallMax,
+		Battle.Spawned[static_cast<int32>(EYJJTeam::Enemy)] - Wave.StartSpawned, Battle.Kills - Wave.StartKills,
+		Battle.Horde.Num(EYJJTeam::Enemy), Battle.Horde.Num(EYJJTeam::Player), Wave.PeakEnemies,
+		Battle.Gold.Get(), Wave.GoldEarned, Buildings, Battle.NumAllocated(), Wave.ClosestFront, *Boil);
+}
+
 void FYJJAutoPilot::Finish(const FYJJBattle& Battle)
 {
+	if (!bStageLogged && BalanceStage != INDEX_NONE)
+	{
+		LogWave(Battle, TEXT("cut"));
+		bStageLogged = true;
+	}
 	bFinished = true;
 	ExitTimer = YJJData::Tune().BotExitDelay;
 	Mode->TakeShot(FString::Printf(TEXT("%sEnd"), ShotPrefix));
