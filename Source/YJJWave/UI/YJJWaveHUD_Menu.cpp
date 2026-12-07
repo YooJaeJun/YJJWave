@@ -328,7 +328,7 @@ void AYJJWaveHUD::DrawBookFrame(int32 CenterSlots)
 {
 	const FYJJUILayout& L = UI();
 	LayoutBook(CenterSlots);
-	DrawBox(0.f, 0.f, VirtualW, VirtualHeight, YJJUI::TreeBack);
+	DrawBox(0.f, 0.f, VirtualW, VirtualHeight, YJJUI::BookBack);
 	DrawMenuButton(EButton::MapClose, 0, L.BookPad, L.BookPad, L.BookCloseSize, L.BookCloseSize, TEXT("<"), false);
 }
 

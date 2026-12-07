@@ -33,6 +33,8 @@ namespace YJJUI
 	inline const FLinearColor LinkIdle = FLinearColor(0.25f, 0.23f, 0.3f, 1.f);
 	inline const FLinearColor LinkTaken = FLinearColor(1.f, 0.7f, 0.2f, 1.f);
 	inline const FLinearColor TreeBack = FLinearColor(0.02f, 0.02f, 0.05f, 0.92f);
+	/** 도감 뒤 월드맵 덮개: 나무 UI 결의 짙은 갈색 */
+	inline const FLinearColor BookBack = FLinearColor(FColor(28, 20, 14, 199));
 	/** 월드맵 그림 둘레 바다 (화면 비율이 그림과 다를 때) */
 	inline const FLinearColor MapSea = FLinearColor(0.07f, 0.25f, 0.46f, 1.f);
 

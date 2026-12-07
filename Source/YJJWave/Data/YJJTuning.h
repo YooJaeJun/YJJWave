@@ -302,7 +302,8 @@ struct FYJJUILayout
 	UPROPERTY() float ResultStarBurstScale = 0.f;   // 별이 박힐 때 터짐 크기 (별 크기 배율)
 	UPROPERTY() float UnitPickRadius = 0.f;   // 유닛 고르기: 클릭 자리에서 이 거리 안 (월드)
 	UPROPERTY() float SkillWarnAlpha = 0.f;   // 스킬 예고: 바깥 원 진하기
-	UPROPERTY() float SkillWarnFillAlpha = 0.f;   // 스킬 예고: 차오르는 안쪽 원 처음 진하기 (다 차면 1)
+	UPROPERTY() float SkillWarnFillAlpha = 0.f;   // 스킬 예고: 차오르는 안쪽 원 처음 진하기
+	UPROPERTY() float SkillWarnFillMax = 0.f;   // 스킬 예고: 안쪽 원이 다 찼을 때 진하기
 	UPROPERTY() float SkillBlastStart = 0.f;   // 스킬 쾅 고리 처음 크기 (반경 배율)
 	UPROPERTY() float SkillBlastEnd = 0.f;   // 스킬 쾅 고리 끝 크기 (반경 배율)
 	UPROPERTY() float SkillBlastImpact = 0.f;   // 스킬 쾅 가운데 먹 튀김 크기 (고리 크기 배율, 크면 쓰는 유닛을 가린다)

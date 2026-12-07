@@ -2275,8 +2275,8 @@ def _table_values(file, names):
 AI_ROAD_TOP = 0.345      # Gemini 바닥 그림에서 흙길 위끝 (그림 높이 비율)
 AI_ROAD_EDGE = 0.04      # 흙길 가장자리 띠 두께 (그림 높이 비율)
 AI_GROUND_SHRINK = 0.22  # 바닥 원본을 이만큼 작게 (선 굵기를 유닛 먹선만큼)
-AI_GROUND_SATURATION = 0.72   # 바닥 채도 (유닛보다 눈에 덜 띄게)
-AI_GROUND_BRIGHTNESS = 0.86   # 바닥 밝기
+AI_GROUND_SATURATION = 0.62   # 바닥 채도 (유닛보다 눈에 덜 띄게)
+AI_GROUND_BRIGHTNESS = 0.94   # 바닥 밝기
 AI_ROAD_BOTTOM = 0.68    # 흙길 아래끝
 FIELD_ROAD_TOP = 0.3     # 전장에서 흙길이 놓일 자리 (전장 높이 비율)
 FIELD_ROAD_BOTTOM = 0.72
