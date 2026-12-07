@@ -1,14 +1,21 @@
 # -*- coding: utf-8 -*-
-"""게임을 띄우지 않고 UI가 깨질 곳을 미리 찾는다.
+"""게임을 띄우지 않고 UI가 깨질 곳을 미리 찾는다 — 해상도·화면 비율마다 따로 계산한다.
 
-검사하는 것
-  1. 현지화: 코드·표에서 쓰는 글 키가 Localization.csv 에 있고 ko·en 둘 다 채워졌는지, {0} 자리 수가 같은지
-  2. 그림 번호: 표의 Icon·IconCol·Portrait·AtlasCol, UILayout 의 UI 칸·Fx 칸이 아틀라스 칸 수 안인지
-  3. 글자 폭: 실제 게임 글꼴(갈무리)로 ko·en 글자 폭을 재서 정해진 칸을 넘는지 (넘으면 깨짐, 자동 축소가 크면 경고)
-  4. 배치: 전체 화면 창(영웅·주문·병영·도감) 목록 칸, 가운데 장착 칸, 오른쪽 설명 높이가 패널 안에 들어가는지
+게임 UI 규칙 (YJJWaveHUD)
+  가상 화면 높이는 늘 1080, 가상 너비 = 1080 x 화면 비율 (4:3 이면 1440, 21:9 면 2520)
+  배율 = 화면 높이 / 1080. 글꼴 포인트 = round(글자 크기 x 배율 x FontPointScale), 최소 MinFontSize
+  → 작은 해상도에서는 최소 포인트 때문에 글자가 칸보다 상대적으로 커진다
 
-  python Tools/Check/check_ui.py          # 문제만 출력, 깨짐이 있으면 종료 코드 1
-  python Tools/Check/check_ui.py -v       # 칸마다 여유까지 출력
+검사하는 것 (해상도마다)
+  1. 글자 폭: 실제 게임 글꼴(갈무리)로 ko·en 폭을 재서 칸을 넘는지 (자동 축소가 크면 경고, 축소해도 넘치면 깨짐)
+  2. 전체 화면 창(영웅·주문·병영·도감): 게임 LayoutBook 과 같은 계산으로 목록 칸, 가운데 그림·장착 칸, 오른쪽 설명 높이
+  3. 월드맵: 그림 맞춤(MapFit)에서 지역·스테이지 이름 띠가 화면 밖으로 나가는지, 버튼과 겹치는지
+  4. 특성 성좌: 화면에 맞춘 배율이 너무 작아지지 않는지
+  5. 작은 글자가 화면 픽셀로 너무 작아지지 않는지
+그리고 해상도와 상관없이: 현지화 키·빈칸·{n} 자리, 그림 번호가 아틀라스 안인지
+
+  python Tools/Check/check_ui.py        # 문제만, 깨짐이 있으면 종료 코드 1
+  python Tools/Check/check_ui.py -v     # 해상도별 배치 수치까지
 """
 import csv
 import math
@@ -16,7 +23,7 @@ import os
 import re
 import sys
 
-from PIL import ImageFont
+from PIL import Image, ImageFont
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 DATA = os.path.join(ROOT, "Content", "YJJWave", "Data")
@@ -24,22 +31,36 @@ ART = os.path.join(ROOT, "Content", "YJJWave", "Art")
 FONTS = os.path.join(ROOT, "Content", "YJJWave", "Fonts")
 SOURCE = os.path.join(ROOT, "Source", "YJJWave")
 LANGS = ("ko", "en")
-VIRTUAL_W = 1920.0
 VIRTUAL_H = 1080.0
-# Slate 글꼴 포인트 → 픽셀 (96 DPI)
-POINT_TO_PIXEL = 96.0 / 72.0
-# 자동 축소가 이보다 작아지면 경고 (글자가 눈에 띄게 작아짐)
-SHRINK_WARN = 0.85
-# 표 열 중 그림 칸 번호 → 아틀라스
+POINT_TO_PIXEL = 96.0 / 72.0          # Slate 포인트 → 화면 픽셀
+SHRINK_WARN = 0.8                      # 자동 축소가 이보다 작으면 경고
+TITLE_SHRINK_WARN = 0.65               # 큰 제목(54)은 이만큼 줄어도 충분히 크다
+READABLE_PX = 11                       # 화면 픽셀로 이보다 작은 글자는 읽기 어렵다 (갈무리11 기준)
+TREE_MIN_SHARE = 0.6                   # 성좌가 디자인 배율의 이 비율보다 작아지면 경고 (별을 누르기 어려움)
+HERO_MIN_SHARE = 0.55                  # 가운데 큰 그림이 디자인 크기의 이 비율보다 작아지면 경고
+# 지원 해상도 (옵션 목록 + 흔한 모니터·창 비율): 여기서 깨지면 오류
+RESOLUTIONS = [(1280, 720), (1366, 768), (1600, 900), (1920, 1080), (2560, 1440), (3840, 2160),
+               (1280, 800), (1440, 900), (1680, 1050), (1920, 1200),
+               (1024, 768), (1280, 1024), (2560, 1080), (3440, 1440)]
+# 아주 작은 창: 깨지면 경고만
+SMALL_WINDOWS = [(960, 540), (800, 600)]
 ICON_COLUMNS = {"Icon": "UI", "IconCol": "UI", "Portrait": "UI", "AtlasCol": "Buildings"}
 ATLAS_CELL_ROWS = {"UI": "UiCell", "Fx": "FxCell", "Buildings": "BuildingCell", "Units": "UnitCell"}
-# UILayout 줄 이름 앞머리 + 설명 앞머리 → 아틀라스
 LAYOUT_CELL_PREFIX = {("Ui", "UI 칸"): "UI", ("Fx", "Fx 칸"): "Fx"}
 VERBOSE = "-v" in sys.argv
+ACCEPT = "--accept" in sys.argv
+# 이 검사기가 따라 하는 게임 함수와 그 본문 지문. 게임 쪽이 바뀌면 검사기 계산도 맞춰 고친 뒤 --accept 로 새 지문을 적는다
+# (2026-12-07: 게임 LayoutBook 이 자기 자신을 참조하는 버그가 있었는데 검사기는 의도한 식으로 계산해 통과시켰다)
+MIRRORED = {
+    "LayoutBook": "7b8edc91d5a3",
+    "FitBookTiles": "bee1a6ffd811",
+    "MapFit": "125f794f9878",
+    "TreeFitScale": "eadf6c629f54",
+    "MakeFont": "e7bd379f7c18",
+    "WrapText": "e4dac8f4c765",
+}
 
-errors = []
-warnings = []
-notes = []
+errors, warnings, notes = [], [], []
 
 
 def read_csv(name):
@@ -60,6 +81,17 @@ def table(name):
 L = table("UILayout.csv")
 T = table("Tuning.csv")
 LOC = {row["Key"]: row for row in read_csv("Localization.csv")}
+HEROES = read_csv("Heroes.csv")
+UNITS = {r["Name"]: r for r in read_csv("Units.csv")}
+SKILLS = {r["Name"]: r for r in read_csv("Skills.csv")}
+BUILDINGS = read_csv("Buildings.csv")
+RECIPES = read_csv("Recipes.csv")
+SPELLS = sorted({r["Spell"] for r in read_csv("Spells.csv") if r.get("Spell")})
+REGIONS = read_csv("Regions.csv")
+STAGES = read_csv("Stages.csv")
+PERKS = read_csv("Perks.csv")
+HALF = 0.5
+QUARTER = 0.25
 
 
 def loc(key, lang):
@@ -73,79 +105,363 @@ def fmt(text, *args):
     return text
 
 
-# ---------------------------------------------------------------- 글꼴
-_fonts = {}
+# ---------------------------------------------------------------- 화면 한 장 (해상도 하나)
+class Screen:
+    def __init__(self, w, h, strict):
+        self.w, self.h, self.strict = w, h, strict
+        self.scale = h / VIRTUAL_H
+        self.vw = w / self.scale
+        self.tag = "%dx%d" % (w, h)
+        self._fonts = {}
 
+    def problem(self, msg):
+        (errors if self.strict else warnings).append("[%s] %s" % (self.tag, msg))
 
-def font_for(lang, size):
-    """게임의 MakeFont 와 같은 크기: 포인트 = 글자 크기 x FontPointScale (최소 MinFontSize)"""
-    point = max(round(size * L["FontPointScale"]), round(L["MinFontSize"]))
-    key = (lang, point)
-    if key not in _fonts:
-        file_name = loc("Font.File", lang) or "Galmuri11-Bold.ttf"
-        _fonts[key] = ImageFont.truetype(os.path.join(FONTS, file_name), max(1, round(point * POINT_TO_PIXEL)))
-    return _fonts[key]
+    def warn(self, msg):
+        warnings.append("[%s] %s" % (self.tag, msg))
 
+    def point(self, size):
+        return max(round(size * self.scale * L["FontPointScale"]), round(L["MinFontSize"]))
 
-def width(text, size, lang):
-    outline = max(round(size * L["TextOutline"]), 1)
-    return font_for(lang, size).getlength(text) + outline * 2
+    def font(self, lang, point):
+        key = (lang, point)
+        if key not in self._fonts:
+            name = loc("Font.File", lang) or "Galmuri11-Bold.ttf"
+            self._fonts[key] = ImageFont.truetype(os.path.join(FONTS, name), max(1, round(point * POINT_TO_PIXEL)))
+        return self._fonts[key]
 
+    def width_at(self, text, size, lang, point):
+        outline = max(round(size * L["TextOutline"] * self.scale), 1)
+        return (self.font(lang, point).getlength(text) + outline * 2) / self.scale
 
-def wrap(text, size, max_w, lang):
-    """게임 WrapText 와 같다: 줄 단위로 나누고 공백 단어를 이어 붙이다 넘으면 다음 줄"""
-    out = []
-    for para in text.split("\n"):
-        line = ""
-        for word in para.split():
-            cand = word if not line else line + " " + word
-            if width(cand, size, lang) > max_w and line:
+    def width(self, text, size, lang):
+        return self.width_at(text, size, lang, self.point(size))
+
+    def line_h(self, size):
+        """글자 한 줄이 실제로 차지하는 높이 (가상 픽셀)"""
+        return self.point(size) * POINT_TO_PIXEL / self.scale
+
+    def fit_line(self, place, key, text, size, max_w, lang, shrinks, shrink_warn=SHRINK_WARN):
+        """게임 MakeFont 와 같다: MaxWidth 가 있으면 포인트를 floor(비율) 로 줄이되 최소 포인트 아래로는 안 줄인다"""
+        if not text:
+            return
+        point = self.point(size)
+        w = self.width_at(text, size, lang, point)
+        if w <= max_w:
+            if VERBOSE:
+                notes.append("[%s] ok [%s] %s %s 폭 %.0f/%.0f" % (self.tag, lang, place, key, w, max_w))
+            return
+        msg = "[%s] %s: %s \"%s\" 폭 %.0f / 칸 %.0f" % (lang, place, key, text, w, max_w)
+        if not shrinks:
+            self.problem(msg + " → 넘침")
+            return
+        small = max(math.floor(point * max_w / w), round(L["MinFontSize"]))
+        w2 = self.width_at(text, size, lang, small)
+        while w2 > max_w and small > round(L["MinFontSize"]):
+            small -= 1
+            w2 = self.width_at(text, size, lang, small)
+        if w2 > max_w + 0.5:
+            self.problem(msg + " → 최소 글꼴로 줄여도 %.0f 로 넘침" % w2)
+        elif small / point < shrink_warn:
+            self.warn(msg + " → %.0f%% 로 줄어듦" % (small / point * 100))
+
+    def wrap(self, text, size, max_w, lang):
+        out = []
+        for para in text.split("\n"):
+            line = ""
+            for word in para.split():
+                cand = word if not line else line + " " + word
+                if self.width(cand, size, lang) > max_w and line:
+                    out.append(line)
+                    line = word
+                else:
+                    line = cand
+            if line:
                 out.append(line)
-                line = word
-            else:
-                line = cand
-        if line:
-            out.append(line)
-    return out
+        return out
+
+    def fit_wrap(self, place, key, text, size, max_w, lang):
+        lines = self.wrap(text, size, max_w, lang) if text else []
+        for line in lines:
+            if self.width(line, size, lang) > max_w + 0.5:
+                self.problem("[%s] %s: %s 한 단어가 칸보다 김 \"%s\" (%.0f > %.0f)" % (lang, place, key, line, self.width(line, size, lang), max_w))
+        return lines
 
 
-def where(lang, place, key):
-    return "[%s] %s: %s" % (lang, place, key)
+# ---------------------------------------------------------------- 게임 계산 따라 하기
+def layout_book(s, center_slots):
+    """YJJWaveHUD_Menu.cpp LayoutBook 과 같다"""
+    pad = L["BookPad"]
+    b = {"Top": pad * 2 + L["BookCloseSize"], "Bottom": VIRTUAL_H - pad}
+    fit = min(max((s.vw - pad * 2 - L["BookCenterMin"]) / (L["BookListW"] + L["BookInfoW"]), L["BookSideMin"]), 1.0)
+    b["ListX"] = pad
+    b["ListW"] = L["BookListW"] * fit
+    b["InfoW"] = L["BookInfoW"] * fit
+    b["InfoX"] = s.vw - pad - b["InfoW"]
+    b["CenterW"] = b["InfoX"] - (b["ListX"] + b["ListW"])
+    b["CenterX"] = b["ListX"] + b["ListW"] + b["CenterW"] * HALF
+    slots = max(center_slots, 1)
+    b["SlotSize"] = min(L["BookSlotSize"], (b["CenterW"] - pad - (slots - 1) * L["BookTileGap"]) / slots)
+    slot_top = b["Bottom"] - pad - b["SlotSize"] - L["MidText"] - pad
+    b["HeroSize"] = min(L["BookHeroSize"], b["CenterW"] - pad, (slot_top - b["Top"]) / max(L["FootAnchor"], 1e-6))
+    b["Fit"] = fit
+    return b
 
 
-def fit_line(place, key, text, size, max_w, lang, shrinks):
-    """한 줄 글자. shrinks = 게임이 MaxWidth 로 줄여 주는 자리 (넘으면 경고), 아니면 넘치면 깨짐"""
-    if not text:
-        return
-    w = width(text, size, lang)
-    msg = "%s \"%s\" 폭 %.0f / 칸 %.0f" % (where(lang, place, key), text, w, max_w)
-    if w <= max_w:
+def fit_book_tiles(b, count, avail):
+    """FitBookTiles 와 같다"""
+    width = b["ListW"] - L["BookPad"] * 2
+    gap = L["BookTileGap"]
+    cols = max(1, math.floor((width + gap) / (L["BookTileSize"] + gap)))
+    while True:
+        rows = math.ceil(count / cols)
+        size = min(L["BookTileSize"], (width - (cols - 1) * gap) / cols, (avail + gap) / rows - gap)
+        if size >= L["BookTileMin"] or cols >= count:
+            return cols, size
+        cols += 1
+
+
+def map_fit(s):
+    """MapFit 과 같다"""
+    art_w, art_h = Image.open(os.path.join(ART, "WorldMap.png")).size
+    pts = [(num(r["MapX"]), num(r["MapY"])) for r in REGIONS] + [(num(r["MapX"]), num(r["MapY"])) for r in STAGES]
+    mn = (min(p[0] for p in pts), min(p[1] for p in pts))
+    mx = (max(p[0] for p in pts), max(p[1] for p in pts))
+    span = (max(mx[0] - mn[0] + L["MapSafeX"] * 2, 1e-6), max(mx[1] - mn[1] + L["MapSafeY"] * 2, 1e-6))
+    contain = min(s.vw / art_w, VIRTUAL_H / art_h)
+    cover = max(s.vw / art_w, VIRTUAL_H / art_h)
+    safe = min(s.vw / (art_w * min(span[0], 1)), VIRTUAL_H / (art_h * min(span[1], 1)))
+    scale = max(contain, min(cover, safe))
+    size = (art_w * scale, art_h * scale)
+    mid = ((mn[0] + mx[0]) * HALF, (mn[1] + mx[1]) * HALF)
+    ox = s.vw * HALF - mid[0] * size[0]
+    oy = VIRTUAL_H * HALF - mid[1] * size[1]
+    ox = min(max(ox, s.vw - size[0]), 0) if size[0] >= s.vw else (s.vw - size[0]) * HALF
+    oy = min(max(oy, VIRTUAL_H - size[1]), 0) if size[1] >= VIRTUAL_H else (VIRTUAL_H - size[1]) * HALF
+    return (ox, oy), size
+
+
+def tree_fit_scale(s, left):
+    reach = max(abs(num(p["X"])) for p in PERKS)
+    up = max(-num(p["Y"]) for p in PERKS)
+    down = max(num(p["Y"]) for p in PERKS)
+    edge = L["PerkKeystone"] * L["PerkHoverScale"] + L["PanelPad"]
+    fx = ((s.vw - left) * HALF - edge) / max(reach, 1)
+    fu = (L["TreeCenterY"] - L["TreeTop"] - edge) / max(up, 1)
+    fd = (VIRTUAL_H - L["TreeCenterY"] - edge) / max(down, 1)
+    return max(min(L["TreeScale"], fx, fu, fd), 1e-6)
+
+
+def num(value, default=0.0):
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
+# ---------------------------------------------------------------- 해상도마다 검사
+def check_books(s):
+    pad = L["BookPad"]
+    tune_slots = int(T.get("LoadoutSlots", 4))
+    screens = (("영웅", len(HEROES), 2), ("주문", len(SPELLS), len(SPELLS)), ("병영", len(BUILDINGS), tune_slots), ("도감", len(RECIPES), 1))
+    for name, count, slots in screens:
+        b = layout_book(s, slots)
+        grid_top = b["Top"] + pad * 2 + L["BigText"]
+        avail = b["Bottom"] - pad - grid_top
+        cols, tile = fit_book_tiles(b, count, avail)
+        need = math.ceil(count / cols) * (tile + L["BookTileGap"]) - L["BookTileGap"]
+        grid_w = cols * tile + (cols - 1) * L["BookTileGap"]
         if VERBOSE:
-            notes.append("ok " + msg)
-        return
-    if shrinks:
-        scale = max_w / w
-        if scale < SHRINK_WARN:
-            warnings.append("%s → %.0f%% 로 줄어듦" % (msg, scale * 100))
-    else:
-        errors.append(msg + " → 넘침")
+            notes.append("[%s] %s 창: 목록 %.0f 설명 %.0f 가운데 %.0f, 목록 %d열 칸 %.0f, 큰 그림 %.0f, 장착 칸 %.0f" % (
+                s.tag, name, b["ListW"], b["InfoW"], b["CenterW"], cols, tile, b["HeroSize"], b["SlotSize"]))
+        for part in ("ListW", "InfoW", "CenterW", "SlotSize", "HeroSize"):
+            if b[part] <= 0:
+                s.problem("%s 창 %s 가 %.0f (0 이하)" % (name, part, b[part]))
+        if tile <= 0:
+            s.problem("%s 창 목록 칸 크기 %.0f (0 이하)" % (name, tile))
+        if need > avail + 0.5 or grid_w > b["ListW"] - pad + 0.5:
+            s.problem("%s 창 목록 %d개가 패널을 넘침 (%d열 칸 %.0f, 높이 %.0f/%.0f, 폭 %.0f/%.0f)" % (name, count, cols, tile, need, avail, grid_w, b["ListW"]))
+        if b["CenterW"] < L["BookCenterMin"] - 0.5:
+            s.problem("%s 창 가운데 폭 %.0f < 최소 %.0f (목록·설명이 %.0f%% 까지 줄었는데도 좁음)" % (name, b["CenterW"], L["BookCenterMin"], b["Fit"] * 100))
+        slot_row = slots * b["SlotSize"] + (slots - 1) * L["BookTileGap"]
+        if slot_row > b["CenterW"] + 0.5 or b["SlotSize"] < L["BookSlotSize"] * HALF:
+            s.problem("%s 창 장착 칸 %d개가 가운데(%.0f)에 안 들어감 (칸 %.0f)" % (name, slots, b["CenterW"], b["SlotSize"]))
+        if b["HeroSize"] < L["BookHeroSize"] * HERO_MIN_SHARE:
+            s.warn("%s 창 가운데 큰 그림이 %.0f 로 작아짐 (디자인 %.0f)" % (name, b["HeroSize"], L["BookHeroSize"]))
+        for lang in LANGS:
+            key = {"영웅": "Book.Heroes", "주문": "Book.Spells", "병영": "Book.BarracksTitle", "도감": "Book.DexTitle"}[name]
+            s.fit_line(name + " 창 목록 제목", key, loc(key, lang), L["BigText"], b["ListW"] - pad * 2, lang, True)
+            s.fit_line(name + " 창 장착 줄 제목", key, loc({"영웅": "Book.Equipped", "주문": "Book.EquippedSpells", "병영": "Book.Loadout", "도감": "Book.Serving"}[name], lang).replace("{0}", "4").replace("{1}", "4"),
+                       L["MidText"], b["CenterW"], lang, False)
+    check_info_columns(s)
 
 
-def fit_wrap(place, key, text, size, max_w, lang, max_lines):
-    if not text:
-        return []
-    lines = wrap(text, size, max_w, lang)
-    for line in lines:
-        if width(line, size, lang) > max_w:
-            errors.append("%s 한 단어가 칸보다 김: \"%s\"" % (where(lang, place, key), line))
-    if max_lines and len(lines) > max_lines:
-        errors.append("%s %d줄 (최대 %d): \"%s\"" % (where(lang, place, key), len(lines), max_lines, text))
-    elif VERBOSE:
-        notes.append("ok %s %d줄" % (where(lang, place, key), len(lines)))
-    return lines
+def check_info_columns(s):
+    pad = L["BookPad"]
+    for lang in LANGS:
+        # 영웅: 제목·설명·능력치·스킬이 출전 버튼 위에서 끝나야
+        b = layout_book(s, 2)
+        text_w = b["InfoW"] - pad * 2
+        button_top = b["Bottom"] - pad - L["ResultButtonH"]
+        for h in HEROES:
+            unit = UNITS.get(h["Name"], {})
+            s.fit_line("영웅 이름", unit.get("NameKey", ""), loc(unit.get("NameKey", ""), lang), L["TitleText"], text_w, lang, True, TITLE_SHRINK_WARN)
+            lines = s.fit_wrap("영웅 설명", h["DescKey"], loc(h["DescKey"], lang), L["SmallText"], text_w, lang)
+            icon = L["TipLineH"] + pad * HALF
+            y = b["Top"] + pad + L["TitleText"] + L["BookTitleGap"] + len(lines) * L["TipLineH"] + pad * HALF
+            y += 3 * L["TipLineH"] + pad * HALF + L["MidText"] + pad * HALF
+            for col in ("Skill1", "Skill2", "Skill3"):
+                sk = SKILLS.get(h.get(col, ""))
+                if not sk:
+                    continue
+                y += icon + pad * QUARTER
+                # 게임처럼 쿨타임 글자 폭을 먼저 재고, 이름은 남은 자리
+                cooldown_w = s.width(fmt(loc("Book.Cooldown", lang), round(num(sk["Cooldown"]))), L["SmallText"], lang)
+                skill_w = b["InfoW"] - pad * 2.5 - icon - cooldown_w - L["BookCooldownGap"]
+                # 게임처럼 "이름 · 종류" 가 그대로 안 들어가면 이름만
+                text = loc(sk["NameKey"], lang) + " · " + loc("SkillKind." + sk["Kind"], lang)
+                if s.width(text, L["SmallText"], lang) > skill_w:
+                    text = loc(sk["NameKey"], lang)
+                s.fit_line("영웅 스킬 줄", sk["NameKey"], text, L["SmallText"], skill_w, lang, True)
+            if y > button_top:
+                s.problem("[%s] 영웅 %s 설명이 출전 버튼을 덮음 (%.0f > %.0f)" % (lang, h["Name"], y, button_top))
+            for key in ("Book.HP", "Book.Atk", "Book.Speed"):
+                bar = min(L["BookStatBarW"], text_w * HALF)
+                s.fit_line("영웅 능력치 이름", key, loc(key, lang), L["SmallText"], text_w - bar - pad * QUARTER, lang, False)
+        for key in ("Book.Equip", "Book.EquippedNow"):
+            s.fit_line("영웅 출전 버튼", key, loc(key, lang), L["MidText"], text_w - L["PanelPad"], lang, True)
+        # 잠긴 출전 칸: 글이 칸에 안 들어가면 게임이 "잠김"만 남긴다 → 그 "잠김"은 들어가야
+        slot_inner = b["SlotSize"] - L["PanelPad"] * 2
+        s.fit_line("영웅 잠긴 칸", "Book.Locked", loc("Book.Locked", lang), L["SmallText"], slot_inner, lang, True)
+        lines = s.wrap(fmt(loc("UI.HeroSlotLocked", lang), int(T.get("HeroSlot2Stage", 3))), L["TinyText"], slot_inner, lang)
+        step = L["TinyText"] + L["PanelPad"] * QUARTER
+        if L["SmallText"] + L["PanelPad"] * HALF + len(lines) * step > b["SlotSize"] - L["PanelPad"]:
+            s.warn("[%s] 영웅 잠긴 칸이 작아 여는 조건 글을 숨김 (%d줄)" % (lang, len(lines)))
+        # 주문
+        b = layout_book(s, len(SPELLS))
+        text_w = b["InfoW"] - pad * 2
+        for sp in SPELLS:
+            s.fit_line("주문 이름", "Spell." + sp, loc("Spell." + sp, lang), L["TitleText"], text_w, lang, True, TITLE_SHRINK_WARN)
+            lines = s.fit_wrap("주문 설명", "SpellDesc." + sp, loc("SpellDesc." + sp, lang), L["SmallText"], text_w, lang)
+            y = b["Top"] + pad + L["TitleText"] + L["BookTitleGap"] + (len(lines) + 5) * L["TipLineH"] + pad * HALF
+            if y > b["Bottom"] - pad:
+                s.problem("[%s] 주문 %s 설명이 패널 아래로 넘침" % (lang, sp))
+        # 병영
+        b = layout_book(s, int(T.get("LoadoutSlots", 4)))
+        text_w = b["InfoW"] - pad * 2
+        button_top = b["Bottom"] - pad - L["ResultButtonH"]
+        synergies = read_csv("Synergies.csv")
+        for bd in BUILDINGS:
+            s.fit_line("병영 이름", bd["NameKey"], loc(bd["NameKey"], lang), L["TitleText"], text_w, lang, True, TITLE_SHRINK_WARN)
+            lines = s.fit_wrap("병영 설명", bd["DescKey"], loc(bd["DescKey"], lang), L["SmallText"], text_w, lang)
+            mine = [x for x in synergies if x.get("Building") == bd["Name"]]
+            y = b["Top"] + pad + L["TitleText"] + L["BookTitleGap"] + len(lines) * L["TipLineH"] + pad * HALF
+            y += 3 * L["TipLineH"] + pad * HALF + len(mine) * L["TipLineH"]
+            if y > button_top:
+                s.problem("[%s] 병영 %s 설명이 버튼을 덮음 (%.0f > %.0f)" % (lang, bd["Name"], y, button_top))
+        for key in ("Book.Join", "Book.Leave"):
+            s.fit_line("병영 버튼", key, loc(key, lang), L["MidText"], text_w - L["PanelPad"], lang, True)
+        s.fit_line("병영 잠김 글", "Book.BarracksLocked", loc("Book.BarracksLocked", lang), L["MidText"], text_w, lang, True)
+        # 도감
+        b = layout_book(s, 1)
+        text_w = b["InfoW"] - pad * 2
+        for r in RECIPES:
+            s.fit_line("요리 이름", r["NameKey"], loc(r["NameKey"], lang), L["TitleText"], text_w, lang, True, TITLE_SHRINK_WARN)
+            s.fit_line("요리 효과", r["DescKey"], loc(r["DescKey"], lang), L["MidText"], text_w, lang, True)
 
 
-# ---------------------------------------------------------------- 1. 현지화
+def check_map(s):
+    origin, size = map_fit(s)
+    pad = L["PanelPad"]
+    if VERBOSE:
+        notes.append("[%s] 월드맵: 그림 %.0fx%.0f, 시작 (%.0f, %.0f), 가상 너비 %.0f" % (s.tag, size[0], size[1], origin[0], origin[1], s.vw))
+    # 오른쪽 아래 버튼 다섯 + 왼쪽 위 머리글 + 오른쪽 위 타이틀로 버튼
+    count = 5
+    btn = L["MapButtonSize"]
+    buttons_x = s.vw - L["MapButtonMargin"] - count * btn - (count - 1) * L["MapButtonGap"]
+    buttons_y = VIRTUAL_H - L["MapButtonMargin"] - btn - (L["MidText"] + pad)
+    header = (pad, pad, pad + L["MapHeaderW"], pad + L["TitleText"] + L["SmallText"] + L["TextPad"] * 2 + pad)
+    back = (s.vw - pad - L["TitleButtonW"], pad, s.vw - pad, pad + L["TitleButtonH"])
+    if back[0] < header[2] + pad:
+        s.problem("월드맵 머리글과 타이틀로 버튼이 겹침")
+    if buttons_x < 0:
+        s.problem("월드맵 버튼 줄이 화면보다 넓음")
+    for lang in LANGS:
+        for key in ("Map.Heroes", "Map.Spells", "Map.Perks", "Map.Barracks", "Map.Dex"):
+            s.fit_line("월드맵 버튼", key, loc(key, lang), L["MidText"], btn, lang, True)
+        s.fit_line("월드맵 타이틀로", "Map.Back", loc("Map.Back", lang), L["MidText"], L["TitleButtonW"] - pad, lang, True)
+        s.fit_line("월드맵 머리글", "Map.Hint", loc("Map.Hint", lang), L["SmallText"], L["MapHeaderW"] - L["TextPad"] * 2, lang, True)
+        bands = []
+        for r in REGIONS:
+            x = origin[0] + num(r["MapX"]) * size[0]
+            y = origin[1] + num(r["MapY"]) * size[1]
+            w = s.width(loc(r["NameKey"], lang), L["BigText"], lang) + pad * 2
+            top = y - L["RegionLabelLift"] - L["BigText"] * HALF - pad * HALF
+            bands.append(("지역 " + r["Name"], x - w * HALF, top, x + w * HALF, top + L["BigText"] + pad))
+        for r in STAGES:
+            x = origin[0] + num(r["MapX"]) * size[0]
+            y = origin[1] + num(r["MapY"]) * size[1]
+            w = max(s.width(loc(r["NameKey"], lang), L["SmallText"], lang), L["ResultStarCount"] * L["StageStarSize"]) + pad * 2
+            top = y + L["StageNameGap"]
+            bands.append(("스테이지 " + r["Name"], x - w * HALF, y - L["StageFlagSize"], x + w * HALF, top + L["SmallText"] + L["StageStarSize"] + pad))
+        for name, x0, y0, x1, y1 in bands:
+            if x0 < 0 or y0 < 0 or x1 > s.vw or y1 > VIRTUAL_H:
+                s.problem("[%s] 월드맵 %s 이름 띠가 화면 밖 (%.0f,%.0f ~ %.0f,%.0f)" % (lang, name, x0, y0, x1, y1))
+            for other, rx0, ry0, rx1, ry1 in (("머리글", *header), ("타이틀로 버튼", *back), ("창 버튼", buttons_x, buttons_y, s.vw, VIRTUAL_H)):
+                if x0 < rx1 and x1 > rx0 and y0 < ry1 and y1 > ry0:
+                    s.warn("[%s] 월드맵 %s 이(가) %s 에 가림" % (lang, name, other))
+
+
+def check_tree(s):
+    for where, left in (("월드맵", 0.0), ("전장", L["SidePanelW"])):
+        scale = tree_fit_scale(s, left)
+        if VERBOSE:
+            notes.append("[%s] %s 성좌 배율 %.3f (디자인 %.3f)" % (s.tag, where, scale, L["TreeScale"]))
+        if scale < L["TreeScale"] * TREE_MIN_SHARE:
+            s.problem("%s 특성 성좌가 %.0f%% 로 작아짐 (별 누르기 어려움)" % (where, scale / L["TreeScale"] * 100))
+
+
+def check_readable(s):
+    for name in ("TinyText", "SmallText"):
+        px = s.point(L[name]) * POINT_TO_PIXEL
+        if px < READABLE_PX:
+            s.warn("%s 가 화면 %.0f픽셀로 작음" % (name, px))
+
+
+# ---------------------------------------------------------------- 해상도와 무관
+def function_body(name):
+    """Source 에서 AYJJWaveHUD::이름( 의 본문을 찾아 주석·공백을 뺀 글"""
+    import hashlib
+    for base, _, files in os.walk(os.path.join(SOURCE, "UI")):
+        for f in files:
+            if not f.endswith(".cpp"):
+                continue
+            with open(os.path.join(base, f), encoding="utf-8-sig") as src:
+                text = src.read()
+            m = re.search(r"AYJJWaveHUD::%s\(" % name, text)
+            if not m:
+                continue
+            start = text.index("{", m.end())
+            depth = 0
+            for i in range(start, len(text)):
+                depth += {"{": 1, "}": -1}.get(text[i], 0)
+                if depth == 0:
+                    body = re.sub(r"//[^\n]*", "", text[start:i + 1])
+                    return hashlib.sha1(re.sub(r"\s+", "", body).encode("utf-8")).hexdigest()[:12]
+    return None
+
+
+def check_mirror():
+    for name, expected in MIRRORED.items():
+        now = function_body(name)
+        if ACCEPT:
+            print('    "%s": "%s",' % (name, now))
+        elif now is None:
+            errors.append("게임 함수 %s 를 못 찾음 → 검사기 계산을 게임에 맞춰 고칠 것" % name)
+        elif now != expected:
+            errors.append("게임 함수 %s 가 바뀜 (지문 %s → %s) → 검사기 계산을 맞춘 뒤 --accept" % (name, expected, now))
+
+
 def check_loc():
     used = set()
     pattern = re.compile(r'YJJLoc::(?:Get|Format)\(TEXT\("([A-Za-z0-9_]+\.[A-Za-z0-9_.]*[A-Za-z0-9_])"\)')
@@ -161,10 +477,8 @@ def check_loc():
             for col, value in row.items():
                 if col and col.endswith("Key") and value and "." in value and not value.endswith("."):
                     used.add(value)
-    for row in read_csv("Spells.csv"):
-        if row.get("Spell"):
-            used.add("Spell." + row["Spell"])
-            used.add("SpellDesc." + row["Spell"])
+    for sp in SPELLS:
+        used.update(("Spell." + sp, "SpellDesc." + sp))
     placeholder = re.compile(r"\{\d+\}")
     for key in sorted(used):
         row = LOC.get(key)
@@ -178,161 +492,57 @@ def check_loc():
             errors.append("현지화 {n} 자리가 ko·en 다름: %s" % key)
 
 
-# ---------------------------------------------------------------- 2. 그림 번호
-def atlas_cells(name):
-    from PIL import Image
-    path = os.path.join(ART, name + ".png")
-    if not os.path.exists(path):
-        errors.append("아틀라스 파일 없음: %s.png" % name)
-        return 0
-    cell = L[ATLAS_CELL_ROWS[name]]
-    w, h = Image.open(path).size
-    return int(w // cell) * int(h // cell)
-
-
 def check_icons():
-    cells = {name: atlas_cells(name) for name in ATLAS_CELL_ROWS}
+    cells = {}
+    for name, row in ATLAS_CELL_ROWS.items():
+        path = os.path.join(ART, name + ".png")
+        if not os.path.exists(path):
+            errors.append("아틀라스 파일 없음: %s.png" % name)
+            cells[name] = 0
+            continue
+        w, h = Image.open(path).size
+        cells[name] = int(w // L[row]) * int(h // L[row])
     for name in os.listdir(DATA):
         if not name.endswith(".csv"):
             continue
         for row in read_csv(name):
             for col, atlas in ICON_COLUMNS.items():
                 value = (row.get(col) or "").strip()
-                if not value or not re.fullmatch(r"-?\d+", value):
-                    continue
-                index = int(value)
-                if index < 0:
-                    continue  # -1 = 그림 없음
-                if index >= cells[atlas]:
-                    errors.append("그림 번호 범위 밖: %s %s.%s = %d (%s.png 칸 %d개)" % (name, row.get("Name"), col, index, atlas, cells[atlas]))
+                if re.fullmatch(r"\d+", value) and int(value) >= cells[atlas]:
+                    errors.append("그림 번호 범위 밖: %s %s.%s = %s (%s.png 칸 %d개)" % (name, row.get("Name"), col, value, atlas, cells[atlas]))
     with open(os.path.join(DATA, "UILayout.csv"), encoding="utf-8-sig", newline="") as f:
         for row in csv.DictReader(f):
             for (prefix, note), atlas in LAYOUT_CELL_PREFIX.items():
-                if row["Name"].startswith(prefix) and row["Note"].startswith(note):
-                    index = int(float(row["Value"]))
-                    if index >= cells[atlas]:
-                        errors.append("그림 번호 범위 밖: UILayout %s = %d (%s.png 칸 %d개)" % (row["Name"], index, atlas, cells[atlas]))
-    for row in read_csv("Units.csv"):
-        if row.get("BigRow", "").strip() not in ("", "-1") and not os.path.exists(os.path.join(ART, "Big_%s.png" % row["Name"])):
-            warnings.append("큰 그림 파일 없음 (작은 그림을 키워 흐려짐): Big_%s.png" % row["Name"])
-
-
-# ---------------------------------------------------------------- 3. 글자 폭
-def check_text():
-    heroes = read_csv("Heroes.csv")
-    units = {r["Name"]: r for r in read_csv("Units.csv")}
-    skills = {r["Name"]: r for r in read_csv("Skills.csv")}
-    buildings = read_csv("Buildings.csv")
-    recipes = read_csv("Recipes.csv")
-    spells = sorted({r["Spell"] for r in read_csv("Spells.csv") if r.get("Spell")})
-    pad = L["BookPad"]
-    info_text_w = L["BookInfoW"] - pad * 2
-    for lang in LANGS:
-        # 월드맵 아이콘 버튼 글자 (버튼 아래 작은 판)
-        for key in ("Map.Heroes", "Map.Spells", "Map.Perks", "Map.Barracks", "Map.Dex"):
-            fit_line("월드맵 버튼", key, loc(key, lang), L["MidText"], L["MapButtonSize"], lang, True)
-        fit_line("월드맵 타이틀로 버튼", "Map.Back", loc("Map.Back", lang), L["MidText"], L["TitleButtonW"] - L["PanelPad"], lang, True)
-        # 전체 화면 창 버튼·목록 제목
-        for key in ("Book.Equip", "Book.EquippedNow", "Book.Join", "Book.Leave"):
-            fit_line("창 버튼", key, loc(key, lang), L["MidText"], info_text_w - L["PanelPad"], lang, True)
-        for key in ("Book.Heroes", "Book.Spells", "Book.BarracksTitle", "Book.DexTitle"):
-            fit_line("창 목록 제목", key, loc(key, lang), L["BigText"], L["BookListW"] - pad * 2, lang, False)
-        # 오른쪽 큰 제목 (한 줄, 넘치면 게임이 줄인다)
-        titles = [units[h["Name"]]["NameKey"] for h in heroes if h["Name"] in units]
-        titles += ["Spell." + s for s in spells]
-        titles += [b["NameKey"] for b in buildings] + [r["NameKey"] for r in recipes] + ["Book.DexUnknown"]
-        for key in titles:
-            fit_line("창 큰 제목", key, loc(key, lang), L["TitleText"], info_text_w, lang, True)
-        # 설명 (줄 수)
-        for h in heroes:
-            fit_wrap("영웅 설명", h["DescKey"], loc(h["DescKey"], lang), L["SmallText"], info_text_w, lang, 3)
-        for b in buildings:
-            fit_wrap("병영 설명", b["DescKey"], loc(b["DescKey"], lang), L["SmallText"], info_text_w, lang, 3)
-        for s in spells:
-            fit_wrap("주문 설명", "SpellDesc." + s, loc("SpellDesc." + s, lang), L["SmallText"], info_text_w, lang, 3)
-        # 영웅 잠긴 출전 칸 (칸 안 줄바꿈, 두 줄까지)
-        slot_text = fmt(loc("UI.HeroSlotLocked", lang), int(T.get("HeroSlot2Stage", 3)))
-        fit_wrap("영웅 잠긴 칸", "UI.HeroSlotLocked", slot_text, L["TinyText"], L["BookSlotSize"] - L["PanelPad"] * 2, lang, 2)
-        fit_line("영웅 잠긴 칸", "Book.Locked", loc("Book.Locked", lang), L["SmallText"], L["BookSlotSize"] - L["PanelPad"] * 2, lang, False)
-        # 영웅 스킬 줄: 이름 · 종류 (쿨타임 글자 자리 빼고)
-        icon = L["TipLineH"] + pad * 0.5
-        skill_w = L["BookInfoW"] - pad * 3 - icon - L["BookCooldownW"]
-        for h in heroes:
-            for col in ("Skill1", "Skill2", "Skill3"):
-                s = skills.get(h.get(col, ""))
-                if s:
-                    text = loc(s["NameKey"], lang) + " · " + loc("SkillKind." + s["Kind"], lang)
-                    fit_line("영웅 스킬 줄", s["NameKey"], text, L["SmallText"], skill_w, lang, True)
-
-
-# ---------------------------------------------------------------- 4. 배치
-def fit_book_tiles(count, avail):
-    """게임 FitBookTiles 와 같은 계산"""
-    width_ = L["BookListW"] - L["BookPad"] * 2
-    gap = L["BookTileGap"]
-    cols = max(1, math.floor((width_ + gap) / (L["BookTileSize"] + gap)))
-    while True:
-        rows = math.ceil(count / cols)
-        size = min(L["BookTileSize"], (width_ - (cols - 1) * gap) / cols, (avail + gap) / rows - gap)
-        if size >= L["BookTileMin"] or cols >= count:
-            return cols, size
-        cols += 1
-
-
-def check_layout():
-    pad = L["BookPad"]
-    top = pad * 2 + L["BookCloseSize"]
-    bottom = VIRTUAL_H - pad
-    grid_top = top + pad * 2 + L["BigText"]
-    avail = bottom - pad - grid_top
-    lists = {"병영": len(read_csv("Buildings.csv")), "도감": len(read_csv("Recipes.csv"))}
-    for name, count in lists.items():
-        cols, size = fit_book_tiles(count, avail)
-        need = math.ceil(count / cols) * (size + L["BookTileGap"]) - L["BookTileGap"]
-        msg = "%s 목록 %d개 → %d열 칸 %.0f, 높이 %.0f / %.0f" % (name, count, cols, size, need, avail)
-        if need > avail + 0.5 or size < L["BookTileMin"]:
-            errors.append(msg + " → 넘침")
-        elif VERBOSE:
-            notes.append("ok " + msg)
-    # 영웅·주문 목록은 칸 크기 고정
-    cols = max(1, math.floor((L["BookListW"] - pad) / (L["BookTileSize"] + L["BookTileGap"])))
-    spell_count = len({r["Spell"] for r in read_csv("Spells.csv") if r.get("Spell")})
-    fixed_top = top + pad * 2 + L["BigText"]
-    for name, count in (("영웅", len(read_csv("Heroes.csv"))), ("주문", spell_count)):
-        need = math.ceil(count / cols) * (L["BookTileSize"] + L["BookTileGap"]) - L["BookTileGap"]
-        if fixed_top + need > bottom - pad:
-            errors.append("%s 목록 %d개가 패널 아래로 넘침 (%.0f > %.0f)" % (name, count, fixed_top + need, bottom - pad))
-    # 가운데 장착 칸 줄
-    center_w = VIRTUAL_W - pad - L["BookInfoW"] - (pad + L["BookListW"])
-    for name, slots in (("병영 출전", int(T.get("LoadoutSlots", 4))), ("주문 장착", spell_count), ("영웅 출전", 2)):
-        need = slots * L["BookSlotSize"] + (slots - 1) * L["BookTileGap"]
-        if need > center_w:
-            errors.append("%s 칸 %d개 폭 %.0f > 가운데 %.0f" % (name, slots, need, center_w))
-    # 영웅 오른쪽 설명 높이 (제목·설명·능력치·스킬) 가 출전 버튼 위에서 끝나는지
-    button_top = bottom - pad - L["ResultButtonH"]
-    skills_per_hero = 3
-    for lang in LANGS:
-        for h in read_csv("Heroes.csv"):
-            lines = wrap(loc(h["DescKey"], lang), L["SmallText"], L["BookInfoW"] - pad * 2, lang)
-            icon = L["TipLineH"] + pad * 0.5
-            y = top + pad + L["TitleText"] + L["BookTitleGap"] + len(lines) * L["TipLineH"] + pad * 0.5
-            y += 3 * L["TipLineH"] + pad * 0.5 + L["MidText"] + pad * 0.5 + skills_per_hero * (icon + pad * 0.25)
-            if y > button_top:
-                errors.append("[%s] 영웅 %s 설명이 출전 버튼을 덮음 (%.0f > %.0f)" % (lang, h["Name"], y, button_top))
+                if row["Name"].startswith(prefix) and row["Note"].startswith(note) and int(float(row["Value"])) >= cells[atlas]:
+                    errors.append("그림 번호 범위 밖: UILayout %s = %s (%s.png 칸 %d개)" % (row["Name"], row["Value"], atlas, cells[atlas]))
 
 
 def main():
+    check_mirror()
+    if ACCEPT:
+        return 0
     check_loc()
     check_icons()
-    check_text()
-    check_layout()
+    for (w, h), strict in [(r, True) for r in RESOLUTIONS] + [(r, False) for r in SMALL_WINDOWS]:
+        s = Screen(w, h, strict)
+        check_books(s)
+        check_map(s)
+        check_tree(s)
+        check_readable(s)
     for n in notes:
         print("  " + n)
-    for w in warnings:
-        print("경고  " + w)
-    for e in errors:
-        print("깨짐  " + e)
-    print("UI 검사: 깨짐 %d, 경고 %d" % (len(errors), len(warnings)))
+    # 같은 문구가 여러 해상도에서 나오면 해상도만 모아 한 줄로
+    for title, items in (("경고", warnings), ("깨짐", errors)):
+        merged = {}
+        for item in items:
+            m = re.match(r"\[(\d+x\d+)\] (.*)", item)
+            key, res = (m.group(2), m.group(1)) if m else (item, "")
+            if res not in merged.setdefault(key, []):
+                merged[key].append(res)
+        for msg, res in merged.items():
+            res = [r for r in res if r]
+            print("%s  %s%s" % (title, ("[" + ", ".join(res) + "] ") if res else "", msg))
+    print("UI 검사 (해상도 %d종 + 작은 창 %d종): 깨짐 %d, 경고 %d" % (len(RESOLUTIONS), len(SMALL_WINDOWS), len(errors), len(warnings)))
     return 1 if errors else 0
 
 
