@@ -303,21 +303,29 @@ SpellDesc.Rally,누르면 바로: 잠깐 동안 아군 전체가 빨리 때리�
 SpellDesc.Ladle,전장을 클릭한 자리를 큰 국자로 쾅. 횟수가 차오른다.,Smash the clicked spot with a giant ladle. Charges refill.,주문 칸 툴팁
 Unit.HeroCook,요리사 대장,Chef Captain,영웅
 Unit.HeroPot,냄비 투척꾼,Pot Thrower,영웅
+Unit.HeroSpice,양념 포수,Spice Gunner,영웅
 HeroDesc.Hero,"칼 든 졸병 출신. 둘레를 쓸고, 땅을 찍고, 졸병을 부른다.","A grunt with a sword. Sweeps, slams, and calls grunts.",
 HeroDesc.HeroCook,국자 하나로 전장을 휘젓는다. 방패병 배식 행렬을 부른다.,Stirs the battlefield with a ladle. Calls a line of shieldbearers.,
 HeroDesc.HeroPot,뚜껑을 던지고 냄비를 터뜨린다. 한 방이 제일 세다.,Throws lids and blows up pots. Hardest single hit.,
+HeroDesc.HeroSpice,후추 통 바주카로 매운 가루를 뿜는다. 궁수 열을 부른다.,Blasts spicy powder from a pepper bazooka. Calls a line of archers.,
 Skill.CookSpin,국자 회전,Ladle Spin,
 Skill.CookSplash,끓는 국 뿌리기,Boiling Splash,
 Skill.CookServe,배식 행렬,Serving Line,
 Skill.PotLid,뚜껑 원반,Lid Disc,
 Skill.PotBomb,냄비 폭탄,Pot Bomb,
 Skill.PotCall,망치 대장 호출,Hammer Call,
+Skill.SpiceShot,고춧가루 연발,Chili Volley,
+Skill.ChiliBurst,후추 대폭발,Pepper Blast,
+Skill.SpiceCall,궁수 호출,Archer Call,
 SkillDesc.CookSpin,국자를 휘휘 돌려 둘레의 적을 네 번 친다.,"Spins the ladle, hitting everything around four times.",
 SkillDesc.CookSplash,앞으로 끓는 국을 두 번 뿌려 넓게 날린다.,Splashes boiling soup ahead twice.,
 SkillDesc.CookServe,방패병 {0}명이 줄 서서 튀어나온다.,{0} shieldbearers line up and pop out.,
 SkillDesc.PotLid,앞으로 솥뚜껑을 던져 줄줄이 네 번 친다.,"Throws a pot lid ahead, hitting four times.",
 SkillDesc.PotBomb,한참 불을 붙였다가 냄비 폭탄을 터뜨린다. 가장 세다.,Lights a pot bomb and blows it up. The strongest hit.,
 SkillDesc.PotCall,망치 대장 {0}명을 부른다.,Calls {0} hammer bosses.,
+SkillDesc.SpiceShot,앞으로 고춧가루를 다섯 번 쏘아 줄줄이 맵게 한다.,Fires chili powder ahead five times.,
+SkillDesc.ChiliBurst,후추 통을 힘껏 돌려 앞을 세 번 크게 터뜨린다.,Cranks the grinder hard and blasts ahead three times.,
+SkillDesc.SpiceCall,궁수 {0}명이 줄 서서 튀어나온다.,{0} archers line up and pop out.,
 UI.HeroSelectTitle,영웅 편성,Hero Lineup,월드맵 영웅 선택
 UI.HeroSelectSub,아래 카드를 눌러 1번 자리 영웅을 고르자,Pick the hero for slot 1 from the cards below,
 UI.HeroSkillLine,{0} ({1}) · 대기 {2}초,{0} ({1}) · {2}s,영웅 카드 스킬 줄

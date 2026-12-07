@@ -27,8 +27,8 @@ OUT = _OUT_ARGS[0] if _OUT_ARGS else os.path.join(os.path.dirname(__file__), "..
 
 UNIT_CELL = 128
 UNIT_COLS = 32
-UNIT_ROWS = 24
-PROJECTILE_ROW = 23
+UNIT_ROWS = 25
+PROJECTILE_ROW = 24
 FOOT = 0.92
 
 
@@ -170,6 +170,8 @@ UNITS.append(dict(name="HeroPot", body="#FFFFFF", head="#FFFFFF", hat="none", we
 # 18~22: 숲·산지 동물 (Gemini 원화), 22 = 산지 보스 곰 족장
 for _name in ("Boar", "Squirrel", "BeastDen", "BeastTower", "BearChief"):
     UNITS.append(dict(name=_name, body="#FFFFFF", head="#FFFFFF", hat="none", weapon="none", scale=1.0))
+# 23: 영웅 양념 포수 (Gemini 동작 원화)
+UNITS.append(dict(name="HeroSpice", body="#FFFFFF", head="#FFFFFF", hat="none", weapon="none", scale=1.0, faces=HOTBLOOD_FACES))
 
 
 # 한 유닛의 그림 칸 (UILayout.csv Anim* 와 같아야 한다). kind는 표정 고르기에 쓴다 (UNITS faces)
@@ -657,6 +659,7 @@ ART_UNITS = {
     "GruntHero": dict(file="GruntHero.png", flip=False, shadow=True),
     "HeroCook": dict(file="HeroCook.png", flip=False, shadow=True),
     "HeroPot": dict(file="HeroPot.png", flip=False, shadow=True),
+    "HeroSpice": dict(file="HeroSpice.png", flip=True, shadow=True),   # 원화는 왼쪽을 본다 (동작 프레임은 오른쪽)
     "Boar": dict(file="Boar.png", flip=True, shadow=True),
     "Squirrel": dict(file="Squirrel.png", flip=True, shadow=True),
     "BearChief": dict(file="BearChief.png", flip=True, shadow=True),
@@ -983,7 +986,9 @@ def big_atlas(name):
                 img = draw_unit(u, old_pose(action, phase), out=cell)
             index = frame * sub_count + sub
             atlas.alpha_composite(img, ((index % BIG_SHEET_COLS) * cell, (index // BIG_SHEET_COLS) * cell))
-    return dot_pass(atlas, unit_dot(cell, unit_draw_sizes().get(name, cell)))
+    # 영웅은 메뉴(영웅 고르기)에서 크게 그려지므로 전장 도트보다 잘게
+    d = HERO_BIG_DOT if name in hero_units() else unit_dot(cell, unit_draw_sizes().get(name, cell))
+    return dot_pass(atlas, d)
 
 
 PROP_W, PROP_H = 1024, 256   # Props.png 한 칸 (길목 바위: 가로로 긴 무더기)
@@ -1041,11 +1046,20 @@ def units_atlas():
 UNIT_DOT_WORLD = 1.5           # 유닛 도트 한 칸 = 전장 이만큼 (아틀라스 px = 칸 x 이것 / DrawSize). 졸병(90) 128 칸이면 2px
 UNIT_DOT_FALLBACK_SIZE = 90    # DrawSize 를 모르는 줄 (화살 등)
 UNIT_DOT_MIN = 2
+HERO_BIG_DOT = 2               # 영웅 큰 그림 도트 (메뉴에서 크게 보여도 뭉개지지 않게)
 UNIT_DOT_MAX_SHARE = 8         # 도트는 칸의 1/8 보다 크지 않게
 UNIT_ALPHA_SHARE = 0.3         # 도트 칸 안 불투명 비율이 이 이상이면 칠한다 (가는 무기·먹선이 지워지지 않게)
 UNIT_INK_LUMA = 70
 UNIT_INK_SHARE = 0.4
 _palette_cache = []
+
+
+def hero_units():
+    """Units.csv: Hero 가 1 인 유닛 이름"""
+    import csv
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Content", "YJJWave", "Data", "Units.csv")
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        return {r["Name"] for r in csv.DictReader(f) if r["Hero"] == "1"}
 
 
 def unit_draw_sizes():
@@ -1941,22 +1955,6 @@ def ui_icon(i):
             p.rect(56 + dx, 14, 72 + dx, 70, rgba(c), radius=6)
             p.rect(56 + dx, 66, 72 + dx, 112, rgba("#F4F4E8"), radius=6)
         p.rect(36, 74, 92, 84, rgba("#C0392B"), radius=3)
-    elif i == 58:  # 참기름 병
-        p.rect(40, 48, 88, 114, rgba("#C98A2E"), radius=14)
-        p.rect(54, 20, 74, 50, rgba("#C98A2E"), radius=5)
-        p.rect(52, 10, 76, 22, rgba("#C0392B"), radius=4)
-        p.rect(46, 68, 82, 96, rgba("#F6E7B0"), radius=4)
-        for x, y in ((56, 80), (66, 86), (74, 78)):
-            p.ellipse(x, y, 3, 2, rgba("#3A2A22"), line=False)
-        p.stick(48, 56, 48, 100, 3, rgba("#F2C060"), line=False)
-    elif i == 59:  # 된장 항아리 (냄새 줄)
-        p.ellipse(64, 86, 44, 32, rgba("#7A4A2A"))
-        p.ellipse(64, 60, 34, 10, rgba("#5A3420"))
-        p.ellipse(64, 60, 28, 7, rgba("#9A6A30"), line=False)
-        p.stick(30, 92, 98, 92, 3, rgba("#C08A5A"), line=False)
-        for x in (44, 64, 84):
-            p.stick(x, 44, x - 6, 30, 3, rgba("#9AB040"), line=False)
-            p.stick(x - 6, 30, x, 16, 3, rgba("#9AB040"), line=False)
     elif i == 34:  # 냄비 (끓는 국)
         for x, y, r in ((48, 26, 12), (70, 16, 14), (88, 30, 10)):
             p.ellipse(x, y, r, r, rgba("#FFFFFF", 200), line=False)
@@ -1973,7 +1971,7 @@ def ui_icon(i):
     return p.done(C, C)
 
 
-UI_ICONS = 60   # 58·59 참기름·된장 (Cards.csv Icon), 56·57 노병·장군 막사, 48~50 월드맵 스테이지 깃발 (새·깬·잠김), 0~15 + 16 (안 씀) + 17 특성 바탕 원 + 18~32 중간 별 효과 + 33 뼈 + 34 냄비 + 35 국자 + 36~45 양념 (Cards.csv Icon) (UILayout.csv Ui*, Perks.csv Icon)
+UI_ICONS = 61   # 60 양념 포수 얼굴, 58·59 참기름·된장 (Cards.csv Icon), 56·57 노병·장군 막사, 48~50 월드맵 스테이지 깃발 (새·깬·잠김), 0~15 + 16 (안 씀) + 17 특성 바탕 원 + 18~32 중간 별 효과 + 33 뼈 + 34 냄비 + 35 국자 + 36~45 양념 (Cards.csv Icon) (UILayout.csv Ui*, Perks.csv Icon)
 
 
 def ladle_image(C):
@@ -2005,8 +2003,9 @@ UI_KIT_ICONS = {2: 0, 3: 1, 4: 2, 5: 3, 6: 34}   # 시안 아이콘 순서 (0·1
 UI_PANEL_FILL = {13: "#4A3424", 14: "#2E211A", 15: "#5A3A26"}   # 패널·어두운 패널·카드: 양피지 대신 나무판 (밝은 글자가 읽히게)
 UI_BARRACKS_ICONS = {9: "Grunt", 10: "Archer", 11: "Shield", 12: "Brute", 56: "Veteran", 57: "General"}   # 병영 아이콘 칸: 그 병사 원화 윗몸
 UI_BARRACKS_ICON_TOP = 0.72   # 원화 위에서 이만큼만 (윗몸)
-UI_HERO_PORTRAITS = {8: "Hero", 46: "HeroCook", 47: "HeroPot"}   # 영웅 얼굴 칸 (Heroes.csv Portrait)
-UI_HERO_PORTRAIT_TOP = 0.6
+UI_HERO_PORTRAITS = {8: "Hero", 46: "HeroCook", 47: "HeroPot", 60: "HeroSpice"}   # 영웅 얼굴 칸 (Heroes.csv Portrait)
+UI_HERO_PORTRAIT_SIDE = 0.62   # 얼굴 칸 정사각형 한 변 (원화 높이 비율, 위에서부터)
+UI_HERO_PORTRAIT_BODY = 0.7    # 이 아래(다리 쪽) 폭의 가운데 = 몸 가운데
 UI_ICON_FILL = 0.88        # 아이콘이 칸에서 차지하는 비율
 
 
@@ -2060,6 +2059,18 @@ def ui_panel(cell, size=128):
     return out
 
 
+def _portrait_crop(art):
+    """영웅 얼굴 칸: 몸통 가운데를 기준으로 머리 둘레 정사각형 (옆으로 뻗은 무기 때문에 얼굴이 작아지지 않게)"""
+    import numpy as np
+    art = art.crop(art.getbbox())
+    alpha = np.asarray(art.split()[3]) > 0
+    h = alpha.shape[0]
+    cols = np.nonzero(alpha[int(h * UI_HERO_PORTRAIT_BODY):].any(axis=0))[0]
+    cx = (cols.min() + cols.max()) / 2 if len(cols) else art.size[0] / 2
+    side = h * UI_HERO_PORTRAIT_SIDE
+    return art.crop((round(cx - side / 2), 0, round(cx + side / 2), round(side)))
+
+
 def _fit_icon(img, size=128):
     img = img.crop(img.getbbox())
     scale = size * UI_ICON_FILL / max(img.size)
@@ -2097,10 +2108,12 @@ GEMINI_ICON_SHEETS = {
     "FxIcons": (3, 2),    # 불꽃, 불덩이, 폭발 구름, 김, 빛기둥, 그을음
     "StoneWall": (2, 1),  # 돌 성벽 조각, 돌 성문 탑
     "StageFlags": (3, 1), # 월드맵 스테이지 깃발: 새(빨강), 깬 곳(파랑), 잠김(회색)
+    "NewSeasonings": (2, 1),  # 참기름, 된장
 }
 GEMINI_UI_CELLS = {("UIIconsA", 0): 35, ("UIIconsA", 3): 4, ("UIIconsA", 4): 5, ("UIIconsA", 5): 33}
 GEMINI_UI_CELLS.update({("UIIconsB", k): 36 + k for k in range(10)})
 GEMINI_UI_CELLS.update({("PerkIcons", k): (16 if k == 0 else 17 + k) for k in range(16)})
+GEMINI_UI_CELLS.update({("NewSeasonings", k): 58 + k for k in range(2)})
 GEMINI_UI_CELLS.update({("StageFlags", k): 48 + k for k in range(3)})   # UILayout UiFlagNew·UiFlagCleared·UiFlagLocked
 GEMINI_FX_CELLS = {0: 11, 1: 8, 2: 9, 3: 14, 4: 15}   # FxIcons 순서 → Fx.png 칸 (UILayout FxFlame·FxMeteor·FxBlast·FxSteam·FxPromote). 5 그을음은 바닥에 구워져 너무 진해서 예전 옅은 그림을 쓴다
 GEMINI_FX_FIT = 0.9
@@ -2112,7 +2125,7 @@ GEMINI_LID_OVER = 1.12             # 뚜껑 너비 = 아가리 너비 × 이 배
 GEMINI_LID_SEAT = 0.62             # 뚜껑 그림에서 아가리 가운데에 걸리는 높이 (뚜껑 높이 비율)
 GEMINI_POT_MOUTH = (0.231, 0.539, 0.122)   # 솥 아가리 가운데 y, 너비, 높이 (칸 비율, 솥 너비 GEMINI_POT_WIDTH 기준)
 STAR_WHITE_LIFT = 70               # 흰 별: 밝기를 이만큼 올린다
-UI_DOT = 4                         # UI.png 도트 한 칸 (128 칸 기준 32x32). 아이콘 48px·패널 모서리 18px 로 그리면 화면 약 1.5~2.3px = 확대한 바닥 도트와 같은 결
+UI_DOT = 2                         # UI.png 도트 한 칸 (128 칸 기준 64x64). 32x32 는 영웅 얼굴·주문 아이콘을 크게 그리면 뭉개져 보였다
 UI_PALETTE_SOURCES = ("Ground.png", "Buildings.png", "Units.png", "Props.png")   # UI 색을 맞출 도트 그림 (Content/YJJWave/Art)
 UI_PALETTE_COLORS = 64             # 공용 색 수
 UI_PALETTE_REDUCE = 4              # 색을 뽑을 때 줄이는 배율 (빠르게)
@@ -2184,7 +2197,7 @@ def ui_atlas():
         put(cell, _fit_icon(icons[index], C))
     for cell, name in UI_HERO_PORTRAITS.items():
         art = art_source(name)
-        put(cell, _fit_icon(art.crop((0, 0, art.size[0], int(art.size[1] * UI_HERO_PORTRAIT_TOP))), C))
+        put(cell, _fit_icon(_portrait_crop(art), C))
     for cell, name in UI_BARRACKS_ICONS.items():
         art = art_source(name)
         put(cell, _fit_icon(art.crop((0, 0, art.size[0], int(art.size[1] * UI_BARRACKS_ICON_TOP))), C))

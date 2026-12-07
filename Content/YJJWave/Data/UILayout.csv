@@ -253,7 +253,7 @@ UnitColumns,32,Units.png 한 줄 칸 수 (작은 유닛 동작 칸은 이 안에
 FxCell,256,Fx.png 칸 크기
 BuildingCell,256,Buildings.png 칸 크기
 UiCell,128,UI.png 칸 크기
-ProjectileRow,23,Units.png 투사체 줄
+ProjectileRow,24,Units.png 투사체 줄
 AnimWalkFirst,0,Units.png 걷기 첫 칸
 AnimWalkFrames,8,걷기 칸 수 (그림 크기만큼 걸을 때 한 바퀴)
 AnimAttackFirst,8,공격 첫 칸

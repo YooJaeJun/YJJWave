@@ -346,6 +346,7 @@ def voices():
     v["VO_Squirrel_0"] = babble(720, "iie", 0.04, gap=0.012, rise=1.3, seed=20)
     v["VO_BearChief_0"] = mix(babble(78, "ao", 0.28, rise=0.75, breath=0.6, seed=21), tone(58, 0.65, "saw", 0.3, release=0.3), noise(0.6, 0.2, 3, 0.05, 32))
     v["VO_HeroCook_0"] = babble(245, "ea", 0.09, gap=0.025, rise=1.3, seed=22)
+    v["VO_HeroSpice_0"] = mix(babble(205, "ai", 0.1, gap=0.02, rise=1.4, seed=24), noise(0.18, 0.12, decay=14, seed=25))
     v["VO_HeroPot_0"] = mix(babble(145, "ou", 0.13, gap=0.03, rise=1.15, breath=0.1, seed=23), tone(880, 0.3, "sine", 0.05, release=0.25))
     return v
 
