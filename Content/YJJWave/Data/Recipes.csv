@@ -6,3 +6,5 @@ GoldTteok,GoldRain,Flood,Recipe.GoldTteok,Recipe.GoldTteokDesc,Gold,,0.25
 FireSkewer,FireArrows,QuickFeet,Recipe.FireSkewer,Recipe.FireSkewerDesc,AttackSpeed,ArcherPost,0.15
 Samgyetang,SecondWind,ThickArmor,Recipe.Samgyetang,Recipe.SamgyetangDesc,HP,Barracks,0.2
 Galbijjim,CaptainRage,BigSwing,Recipe.Galbijjim,Recipe.GalbijjimDesc,Damage,Forge,0.2
+Bibimbap,SesameOil,Flood,Recipe.Bibimbap,Recipe.BibimbapDesc,AttackSpeed,,0.1
+DoenjangJjigae,Doenjang,ThickArmor,Recipe.DoenjangJjigae,Recipe.DoenjangJjigaeDesc,HP,ShieldHall,0.2

@@ -63,6 +63,7 @@ enum class EYJJLootKind : uint8
 	FreeBuild,   // 판마다 처음 짓는 Value 채 공짜
 	Synergy,     // 이웃 효과 +Value 비율
 	StartGold,   // 판 시작 금화 +Value
+	StartBones,  // 판 시작 냄비 뼈 +Value
 	Count
 };
 
@@ -101,6 +102,7 @@ enum class EYJJModifierKind : uint8
 	EnemyDamage,
 	Gold,
 	Bones,
+	Souls,
 	Count
 };
 

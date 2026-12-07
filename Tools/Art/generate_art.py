@@ -1941,6 +1941,22 @@ def ui_icon(i):
             p.rect(56 + dx, 14, 72 + dx, 70, rgba(c), radius=6)
             p.rect(56 + dx, 66, 72 + dx, 112, rgba("#F4F4E8"), radius=6)
         p.rect(36, 74, 92, 84, rgba("#C0392B"), radius=3)
+    elif i == 58:  # 참기름 병
+        p.rect(40, 48, 88, 114, rgba("#C98A2E"), radius=14)
+        p.rect(54, 20, 74, 50, rgba("#C98A2E"), radius=5)
+        p.rect(52, 10, 76, 22, rgba("#C0392B"), radius=4)
+        p.rect(46, 68, 82, 96, rgba("#F6E7B0"), radius=4)
+        for x, y in ((56, 80), (66, 86), (74, 78)):
+            p.ellipse(x, y, 3, 2, rgba("#3A2A22"), line=False)
+        p.stick(48, 56, 48, 100, 3, rgba("#F2C060"), line=False)
+    elif i == 59:  # 된장 항아리 (냄새 줄)
+        p.ellipse(64, 86, 44, 32, rgba("#7A4A2A"))
+        p.ellipse(64, 60, 34, 10, rgba("#5A3420"))
+        p.ellipse(64, 60, 28, 7, rgba("#9A6A30"), line=False)
+        p.stick(30, 92, 98, 92, 3, rgba("#C08A5A"), line=False)
+        for x in (44, 64, 84):
+            p.stick(x, 44, x - 6, 30, 3, rgba("#9AB040"), line=False)
+            p.stick(x - 6, 30, x, 16, 3, rgba("#9AB040"), line=False)
     elif i == 34:  # 냄비 (끓는 국)
         for x, y, r in ((48, 26, 12), (70, 16, 14), (88, 30, 10)):
             p.ellipse(x, y, r, r, rgba("#FFFFFF", 200), line=False)
@@ -1957,7 +1973,7 @@ def ui_icon(i):
     return p.done(C, C)
 
 
-UI_ICONS = 58   # 56·57 노병·장군 막사, 48~50 월드맵 스테이지 깃발 (새·깬·잠김), 0~15 + 16 (안 씀) + 17 특성 바탕 원 + 18~32 중간 별 효과 + 33 뼈 + 34 냄비 + 35 국자 + 36~45 양념 (Cards.csv Icon) (UILayout.csv Ui*, Perks.csv Icon)
+UI_ICONS = 60   # 58·59 참기름·된장 (Cards.csv Icon), 56·57 노병·장군 막사, 48~50 월드맵 스테이지 깃발 (새·깬·잠김), 0~15 + 16 (안 씀) + 17 특성 바탕 원 + 18~32 중간 별 효과 + 33 뼈 + 34 냄비 + 35 국자 + 36~45 양념 (Cards.csv Icon) (UILayout.csv Ui*, Perks.csv Icon)
 
 
 def ladle_image(C):

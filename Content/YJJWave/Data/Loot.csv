@@ -5,3 +5,4 @@ Barracks,Barracks,Loot.Barracks,Loot.BarracksDesc,9,1,2,0
 FreeBuild,FreeBuild,Loot.FreeBuild,Loot.FreeBuildDesc,12,1,1,3
 Synergy,Synergy,Loot.Synergy,Loot.SynergyDesc,5,0.25,1,4
 StartGold,StartGold,Loot.StartGold,Loot.StartGoldDesc,0,60,1,5
+StartBones,StartBones,Loot.StartBones,Loot.StartBonesDesc,33,15,1,4

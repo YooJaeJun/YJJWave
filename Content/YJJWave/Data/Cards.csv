@@ -9,3 +9,5 @@ SecondWind,Card.SecondWind,,,0,,,0,Revive,Barracks,0.4,0,42,Card.SecondWindFlavo
 GoldRain,Card.GoldRain,,,0,,,0,GoldBurst,,0.08,8,43,Card.GoldRainFlavor,A,0
 CaptainRage,Card.CaptainRage,,,0,,,0,Fury,Hero,0.6,1,44,Card.CaptainRageFlavor,B,1
 BigSwing,Card.BigSwing,Splash,Forge,0.4,,,0,Shockwave,Forge,1.6,0,45,Card.BigSwingFlavor,A,1
+SesameOil,Card.SesameOil,AttackSpeed,,0.15,SpawnRate,,0.1,,,0,0,58,Card.SesameOilFlavor,,1
+Doenjang,Card.Doenjang,,,0,,,0,Thorns,,0.3,0,59,Card.DoenjangFlavor,A,1

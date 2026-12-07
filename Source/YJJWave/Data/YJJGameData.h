@@ -27,9 +27,9 @@ class YJJWAVE_API FYJJGameDatabase
 public:
 	static FYJJGameDatabase& Get();
 	/** Loot.csv Kind 열 이름 (EYJJLootKind 순서) */
-	inline static const TCHAR* LootKindNames[] = { TEXT("Plot"), TEXT("Seasoning"), TEXT("Barracks"), TEXT("FreeBuild"), TEXT("Synergy"), TEXT("StartGold") };
+	inline static const TCHAR* LootKindNames[] = { TEXT("Plot"), TEXT("Seasoning"), TEXT("Barracks"), TEXT("FreeBuild"), TEXT("Synergy"), TEXT("StartGold"), TEXT("StartBones") };
 	/** Modifiers.csv Kind 열 이름 (EYJJModifierKind 순서) */
-	inline static const TCHAR* ModifierKindNames[] = { TEXT("EnemyHP"), TEXT("EnemyRate"), TEXT("EnemySpeed"), TEXT("EnemyDamage"), TEXT("Gold"), TEXT("Bones") };
+	inline static const TCHAR* ModifierKindNames[] = { TEXT("EnemyHP"), TEXT("EnemyRate"), TEXT("EnemySpeed"), TEXT("EnemyDamage"), TEXT("Gold"), TEXT("Bones"), TEXT("Souls") };
 	/** Buildings.csv Yield 열 이름 (EYJJYield 순서, 0 = 빈칸) */
 	inline static const TCHAR* YieldNames[] = { TEXT(""), TEXT("Gold"), TEXT("Bones") };
 	/** Skills.csv Kind 열 이름 (EYJJSkillKind 순서) */

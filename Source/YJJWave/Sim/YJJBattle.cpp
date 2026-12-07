@@ -69,6 +69,10 @@ void FYJJBattle::Reset(int32 InStage, const FYJJProgress& Progress)
 	BonesGathered = 0.f;
 	StockBonesIn = YJJData::Broth().Num() > 0 ? FMath::Min(Progress.StockBones, YJJData::Broth().Last().Bones) : 0.f;
 	BonesInPot = StockBonesIn;
+	if (YJJData::Broth().Num() > 0)
+	{
+		BonesInPot = FMath::Min(BonesInPot + YJJMeta::LootTotal(Progress, EYJJLootKind::StartBones), YJJData::Broth().Last().Bones);
+	}
 	OverflowTime = 0.f;
 	LidAge = -1.f;
 	OverflowAge = -1.f;
@@ -1274,7 +1278,7 @@ void FYJJBattle::CollectRewards()
 			Gold += Def.Bounty * GoldScale * GoldMult;
 			// 뼈는 냄비로 (마지막 단계에서는 더 들어가지 않는다). 화면 아래 솥 숫자가 오른다
 			AddBones(Def.Bones * Pay * ModifierScale(EYJJModifierKind::Bones) * BoilScale(&FYJJBoilStage::Bones));
-			Souls += Def.Souls * SoulScale * SoulMult;
+			Souls += Def.Souls * SoulScale * SoulMult * ModifierScale(EYJJModifierKind::Souls);
 			SoulsEarned += Def.Souls * SoulScale * SoulMult;
 			++Kills;
 			if (Def.bCamp && CampSpots.Num() > 0)
