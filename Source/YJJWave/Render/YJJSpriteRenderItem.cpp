@@ -15,7 +15,7 @@ TArray<FYJJSpriteInstance>& FYJJSpriteRenderItem::Add(FCanvas* Canvas, const FTe
 {
 	TSharedRef<FYJJSpriteBatchData> Batch = MakeShared<FYJJSpriteBatchData>();
 	Batch->Texture = Texture;
-	Batch->Instances.SetNumZeroed(Count);   // 안 채운 Shape 는 0 (기울임·회전 없음)
+	Batch->Instances.SetNumUninitialized(Count);
 	const FRenderTarget* Target = Canvas->GetRenderTarget();
 	Batch->ViewSize = Target ? Target->GetSizeXY() : FIntPoint(1, 1);
 	Batch->Gamma = Target ? 1.f / Target->GetDisplayGamma() : 1.f;

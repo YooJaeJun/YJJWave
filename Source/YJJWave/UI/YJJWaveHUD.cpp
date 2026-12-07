@@ -663,11 +663,6 @@ TAutoConsoleVariable<FString> AYJJWaveHUD::ShotCamVar(
 	TEXT(""),
 	TEXT("확인용 고정 카메라: \"X Y 확대\" (비우면 평소대로)"));
 
-TAutoConsoleVariable<int32> AYJJWaveHUD::CodeMotionVar(
-	TEXT("yjj.CodeMotion"),
-	0,
-	TEXT("애니 방식 시험: 0 프레임 그림, 1 그림 한 장 + 코드 몸짓, 2 그림 한 장 + 공격 열쇠 그림 2장 + 코드 몸짓"));
-
 // ---------------------------------------------------------------------------------------------
 // 시체와 바닥
 
