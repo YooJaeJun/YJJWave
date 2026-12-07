@@ -409,4 +409,7 @@ private:
 	inline static const FName SoundPromote = TEXT("Promote");
 	inline static const FName SoundPotOpen = TEXT("PotOpen");
 	inline static const FName SoundPotOverflow = TEXT("PotOverflow");
+	inline static const FName SoundBoilUp = TEXT("BoilUp");
+	inline static const FName SoundFever = TEXT("Fever");
+	inline static const FName SoundRecipe = TEXT("Recipe");
 };

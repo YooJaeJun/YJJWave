@@ -1,6 +1,7 @@
 ﻿Name,Sounds,Volume,Category,Cooldown,PitchMin,PitchMax,Note
 Music_Battle,BGM_Battle,0.45,Music,0,1,1,전투 배경음
 Music_Boss,BGM_Boss,0.5,Music,0,1,1,보스가 있을 때
+Music_Menu,BGM_Menu,0.4,Music,0,1,1,월드맵·도감
 Hit,SFX_Hit1 SFX_Hit2 SFX_Hit3,0.3,Sfx,0.05,0.85,1.15,근접 타격 (많아도 초당 20번)
 Arrow,SFX_Arrow,0.2,Sfx,0.08,0.9,1.15,화살 발사
 Death,SFX_Death,0.25,Sfx,0.06,0.8,1.25,쓰러짐
@@ -45,3 +46,11 @@ ScoopLock,SFX_Smack,0.45,Sfx,0.05,1.1,1.2,흔한 재료로 탁 멈춤
 ScoopRare,SFX_Upgrade,0.6,Sfx,0.05,1.05,1.1,귀한 재료로 멈춤
 ScoopJackpot,SFX_Victory,0.7,Sfx,0,1.1,1.1,전설 재료 (잭팟)
 ScoopMiss,SFX_PotOverflow,0.35,Sfx,0.1,1.4,1.5,금빛 김이 피식 꺼짐 (아깝다)
+BoilUp,SFX_BoilUp,0.45,Sfx,0.3,1,1,끓기 단계가 오름
+Fever,SFX_Fever,0.65,Sfx,0.5,1,1,FEVER 돌입
+Recipe,SFX_Recipe,0.6,Sfx,0.3,1,1,새 요리를 찾음
+Voice_Boar,VO_Boar_0,0.35,Voice,0.6,0.85,1.15,멧돼지
+Voice_Squirrel,VO_Squirrel_0,0.3,Voice,0.4,0.95,1.2,다람쥐
+Voice_BearChief,VO_BearChief_0,0.85,Voice,1,1,1,곰 족장
+Voice_HeroCook,VO_HeroCook_0,0.65,Voice,1,0.95,1.05,요리사 영웅
+Voice_HeroPot,VO_HeroPot_0,0.65,Voice,1,0.95,1.05,냄비 영웅

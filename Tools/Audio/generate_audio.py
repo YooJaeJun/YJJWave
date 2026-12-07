@@ -185,6 +185,18 @@ def bgm_boss():
     return song(150, 16, chords, melody, "saw", "saw", True, 23)
 
 
+def bgm_menu():
+    """월드맵·도감: 느긋한 부엌 행진 (전투곡보다 느리고 부드러운 세모파)"""
+    chords = [("F2", ""), ("C3", ""), ("D3", "m"), ("A#2", "")]
+    melody = [
+        ["A4", None, "C5", "A4", "F4", None, "G4", "A4"],
+        ["G4", None, "E4", "G4", "C5", None, "A4", "G4"],
+        ["F4", "A4", "D5", None, "C5", "A4", "F4", None],
+        ["A#4", None, "D5", "C5", "A4", "G4", "F4", None],
+    ]
+    return song(108, 16, chords, melody, "triangle", "triangle", False, 31)
+
+
 # ------------------------------------------------------------------------------------------------
 # 효과음
 
@@ -218,8 +230,24 @@ def crowd_shout():
     return out
 
 
+def bubbles(count, seconds, low, high, seed, volume=0.3):
+    """보글보글: 짧게 위로 튀는 사인 방울 여러 개 (점점 높아진다)"""
+    rng = random.Random(seed)
+    out = silence(seconds)
+    for k in range(count):
+        f = low + (high - low) * k / max(count - 1, 1) * rng.uniform(0.85, 1.1)
+        place(out, tone(f, 0.05, "sine", volume, end_freq=f * 2.2, release=0.02), seconds * k / count * rng.uniform(0.9, 1.0))
+    return out
+
+
 def sfx():
     return {
+        "SFX_BoilUp": mix(bubbles(6, 0.35, 260, 620, 40), seq(silence(0.2), tone(note("G5"), 0.08, "pulse", 0.22), tone(note("C6"), 0.14, "pulse", 0.24, release=0.1))),
+        "SFX_Fever": mix(bubbles(18, 0.9, 220, 900, 41, 0.28),
+                         seq(*[tone(note(n), 0.08, "pulse", 0.3) for n in ("C5", "E5", "G5", "C6", "E6")],
+                             mix(tone(note("G6"), 0.5, "pulse", 0.3, vibrato=0.015, release=0.35), tone(note("C6"), 0.5, "triangle", 0.25, release=0.35)))),
+        "SFX_Recipe": mix(seq(tone(note("E6"), 0.08, "triangle", 0.35), tone(note("G6"), 0.08, "triangle", 0.35), tone(note("C7"), 0.4, "sine", 0.4, release=0.3)),
+                          bubbles(4, 0.25, 400, 800, 42, 0.18)),
         "SFX_Hit1": mix(noise(0.09, 0.6, 30, 0.35, 1), tone(160, 0.07, "sine", 0.5, end_freq=80)),
         "SFX_Hit2": mix(noise(0.08, 0.6, 35, 0.4, 2), tone(200, 0.06, "sine", 0.45, end_freq=90)),
         "SFX_Hit3": mix(noise(0.1, 0.55, 28, 0.3, 4), tone(140, 0.08, "sine", 0.5, end_freq=70)),
@@ -313,6 +341,12 @@ def voices():
     v["VO_BoneKing_0"] = mix(babble(70, "oa", 0.3, rise=0.8, breath=0.5, seed=17), tone(55, 0.7, "saw", 0.25, release=0.3))
     # 컷씬 해설: 낮고 차분한 웅얼거림
     v["VO_Narrator_0"] = babble(140, "aeo", 0.1, gap=0.04, seed=18)
+    # 동물 적·곰 족장·새 영웅
+    v["VO_Boar_0"] = mix(babble(115, "uo", 0.1, rise=0.8, breath=0.6, seed=19), noise(0.16, 0.35, 14, 0.15, 31))
+    v["VO_Squirrel_0"] = babble(720, "iie", 0.04, gap=0.012, rise=1.3, seed=20)
+    v["VO_BearChief_0"] = mix(babble(78, "ao", 0.28, rise=0.75, breath=0.6, seed=21), tone(58, 0.65, "saw", 0.3, release=0.3), noise(0.6, 0.2, 3, 0.05, 32))
+    v["VO_HeroCook_0"] = babble(245, "ea", 0.09, gap=0.025, rise=1.3, seed=22)
+    v["VO_HeroPot_0"] = mix(babble(145, "ou", 0.13, gap=0.03, rise=1.15, breath=0.1, seed=23), tone(880, 0.3, "sine", 0.05, release=0.25))
     return v
 
 
@@ -320,6 +354,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     save("BGM_Battle", bgm_battle(), peak=0.7)
     save("BGM_Boss", bgm_boss(), peak=0.7)
+    save("BGM_Menu", bgm_menu(), peak=0.6)
     for name, samples in list(sfx().items()) + list(voices().items()):
         save(name, samples)
 

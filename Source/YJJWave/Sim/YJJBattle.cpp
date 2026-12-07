@@ -784,6 +784,7 @@ void FYJJBattle::TickBoil(float Dt)
 	}
 	if (BoilStage > PrevStage)
 	{
+		Sounds.Add(BoilStage == Fever ? SoundFever : SoundBoilUp);
 		UE_LOG(LogYJJWave, Display, TEXT("[Boil] %s (%.0f초, 끓기 %.0f, 처치 속도 %.1f/초)"), *Stages[BoilStage].Id.ToString(), Time, Boil, KillRateAvg);
 	}
 }
@@ -1057,6 +1058,7 @@ bool FYJJBattle::PickCard(int32 Choice)
 		{
 			KnownRecipes.Add(Def.Id);
 			NewRecipes.Add(Recipe);
+			Sounds.Add(SoundRecipe);
 			AddEvent(EYJJTalkTrigger::RecipeFound, Recipe);
 			UE_LOG(LogYJJWave, Display, TEXT("[Battle] 새 요리: %s"), *Def.Id.ToString());
 		}

@@ -143,5 +143,5 @@ private:
 	static constexpr int32 BenchSeedSalt = 7919;
 	inline static const FName MusicBattle = TEXT("Music_Battle");
 	inline static const FName MusicBoss = TEXT("Music_Boss");
-	inline static const FName MusicMenu = TEXT("Music_Battle");
+	inline static const FName MusicMenu = TEXT("Music_Menu");
 };
