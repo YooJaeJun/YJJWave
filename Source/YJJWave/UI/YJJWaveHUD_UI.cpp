@@ -102,8 +102,14 @@ FSlateFontInfo AYJJWaveHUD::MakeFont(const FString& Text, float Size, float Alph
 	OutWidth = Measure->Measure(Text, Font).X / ViewScale;
 	if (MaxWidth > 0.f && OutWidth > MaxWidth)
 	{
+		// 비율로 한 번 줄이고, 외곽선·도트 글꼴 반올림 때문에 아직 넘치면 한 포인트씩 더 (최소 크기까지)
 		Font.Size = FMath::Max(FMath::FloorToFloat(Font.Size * MaxWidth / OutWidth), UI().MinFontSize);
 		OutWidth = Measure->Measure(Text, Font).X / ViewScale;
+		while (OutWidth > MaxWidth && Font.Size > UI().MinFontSize)
+		{
+			Font.Size = FMath::Max(Font.Size - 1.f, UI().MinFontSize);
+			OutWidth = Measure->Measure(Text, Font).X / ViewScale;
+		}
 	}
 	return Font;
 }
@@ -609,7 +615,28 @@ FVector2f AYJJWaveHUD::PerkToVirtual(const FVector2f& PerkPos) const
 	// 월드맵(아웃게임)에선 화면 가운데, 전장에선 전장 가운데
 	const AYJJWaveGameMode* Mode = GetWorld()->GetAuthGameMode<AYJJWaveGameMode>();
 	const bool bMap = Mode && Mode->GetScreen() != EYJJScreen::Battle;
-	return FVector2f(bMap ? VirtualW * Half : WorldCenterVirtualX(), UI().TreeCenterY) + PerkPos * UI().TreeScale;
+	return FVector2f(bMap ? VirtualW * Half : WorldCenterVirtualX(), UI().TreeCenterY) + PerkPos * TreeFitScale();
+}
+
+float AYJJWaveHUD::TreeFitScale() const
+{
+	// 성좌 가운데에서 가장 먼 별까지 (좌우·위아래 따로) + 쐐기 별 크기가 쓸 수 있는 칸 안에 들어가게
+	const FYJJUILayout& L = UI();
+	const AYJJWaveGameMode* Mode = GetWorld()->GetAuthGameMode<AYJJWaveGameMode>();
+	const bool bMap = Mode && Mode->GetScreen() != EYJJScreen::Battle;
+	const float Left = bMap ? 0.f : L.SidePanelW;
+	float Reach = 0.f, Up = 0.f, Down = 0.f;
+	for (const FYJJPerkDef& Perk : YJJData::Perks())
+	{
+		Reach = FMath::Max(Reach, FMath::Abs(Perk.Pos.X));
+		Up = FMath::Max(Up, -Perk.Pos.Y);
+		Down = FMath::Max(Down, Perk.Pos.Y);
+	}
+	const float Edge = L.PerkKeystone * L.PerkHoverScale + L.PanelPad;
+	const float FitX = ((VirtualW - Left) * Half - Edge) / FMath::Max(Reach, 1.f);
+	const float FitUp = (L.TreeCenterY - L.TreeTop - Edge) / FMath::Max(Up, 1.f);
+	const float FitDown = (VirtualHeight - L.TreeCenterY - Edge) / FMath::Max(Down, 1.f);
+	return FMath::Max(FMath::Min(L.TreeScale, FMath::Min3(FitX, FitUp, FitDown)), KINDA_SMALL_NUMBER);
 }
 
 int32 AYJJWaveHUD::PerkAt(const FVector2f& Virtual) const
@@ -747,8 +774,8 @@ void AYJJWaveHUD::DrawTree()
 	// 머리글
 	const float Pad = UI().TextPad;
 	// 머리글은 성좌 위 가운데 (영혼·닫기 버튼은 좌측 패널)
-	DrawLabel(YJJLoc::Get(TEXT("UI.TreeTitle")), WorldCenterVirtualX(), UI().TreeTitleY, UI().TitleText, YJJUI::Highlight, Half);
-	DrawLabel(YJJLoc::Format(TEXT("UI.TreeNext"), { FormatCount(Current->PerkCost()), Current->NumAllocated() }), WorldCenterVirtualX(), UI().TreeTitleY + UI().TitleText + Pad, UI().SmallText, YJJUI::Paper, Half);
+	DrawLabel(YJJLoc::Get(TEXT("UI.TreeTitle")), PerkToVirtual(FVector2f::ZeroVector).X, UI().TreeTitleY, UI().TitleText, YJJUI::Highlight, Half);
+	DrawLabel(YJJLoc::Format(TEXT("UI.TreeNext"), { FormatCount(Current->PerkCost()), Current->NumAllocated() }), PerkToVirtual(FVector2f::ZeroVector).X, UI().TreeTitleY + UI().TitleText + Pad, UI().SmallText, YJJUI::Paper, Half);
 
 	// 설명창
 	if (HoverPerk != INDEX_NONE)

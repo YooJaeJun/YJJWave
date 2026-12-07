@@ -262,7 +262,7 @@ struct FYJJUILayout
 	UPROPERTY() float HeroBarPortrait = 0.f;   // 영웅 칸: 얼굴 크기
 	UPROPERTY() float HeroSkillIcon = 0.f;   // 영웅 칸: 스킬 아이콘 크기 (옆에 남은 쿨타임)
 	UPROPERTY() float HeroSkillDimAlpha = 0.f;   // 영웅 칸: 쿨타임 중인 스킬 아이콘 진하기
-	UPROPERTY() float BookCooldownW = 0.f;   // 영웅 창: 스킬 줄 오른쪽 쿨타임 글자 자리
+	UPROPERTY() float BookCooldownGap = 0.f;   // 영웅 창: 스킬 이름과 오른쪽 쿨타임 글자 사이
 	UPROPERTY() float HeroBarHPW = 0.f;   // 영웅 칸: 이름·체력 막대 너비
 	UPROPERTY() float HeroSelectCardW = 0.f;   // 영웅 고르기 카드 너비
 	UPROPERTY() float HeroSelectCardH = 0.f;   // 영웅 고르기 카드 높이
@@ -290,6 +290,11 @@ struct FYJJUILayout
 	UPROPERTY() float BookCloseSize = 0.f;   // 왼쪽 위 닫기 버튼 크기
 	UPROPERTY() float BookTitleGap = 0.f;   // 오른쪽 설명: 큰 제목과 설명 사이
 	UPROPERTY() float BookTileMin = 0.f;   // 왼쪽 목록 칸 최소 크기 (더 작아지면 한 줄에 하나 더)
+	UPROPERTY() float BookCenterMin = 0.f;   // 전체 화면 창: 가운데(큰 그림·장착 칸) 최소 폭
+	UPROPERTY() float BookSideMin = 0.f;   // 전체 화면 창: 화면이 좁을 때 목록·설명 폭을 이 비율까지 줄인다
+	UPROPERTY() float MapSafeX = 0.f;   // 월드맵: 지역·스테이지 자리 바깥으로 잘리면 안 되는 여백 (그림 너비 비율)
+	UPROPERTY() float MapSafeY = 0.f;   // 월드맵: 같은 여백 (그림 높이 비율, 이름 띠가 위에 붙어서 넉넉히)
+	UPROPERTY() float TreeTop = 0.f;   // 특성 성좌: 별이 올라와도 되는 가장 위 (제목 아래)
 	UPROPERTY() float ResultStarFlyHeight = 0.f;   // 결과 별이 날아오는 높이 (별 크기 배율)
 	UPROPERTY() float ResultStarFlySide = 0.f;   // 결과 별이 날아오는 옆 거리 (별 크기 배율)
 	UPROPERTY() float ResultStarSpin = 0.f;   // 결과 별이 날아오며 도는 바퀴 수

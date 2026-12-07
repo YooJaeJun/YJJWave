@@ -56,6 +56,21 @@ struct FYJJWallPiece
 	float Height = 0.f;                        // 성벽 칸 그림 높이 (월드)
 };
 
+/** 전체 화면 창(영웅·주문·병영·도감) 배치. 화면이 좁으면 목록·설명 폭과 가운데 그림·칸을 줄인다 (LayoutBook) */
+struct FYJJBookLayout
+{
+	float Top = 0.f;
+	float Bottom = 0.f;
+	float ListX = 0.f;
+	float ListW = 0.f;
+	float InfoX = 0.f;
+	float InfoW = 0.f;
+	float CenterX = 0.f;
+	float CenterW = 0.f;
+	float HeroSize = 0.f;
+	float SlotSize = 0.f;
+};
+
 /** 아틀라스 한 장 (정사각 칸) */
 struct FYJJAtlas
 {
@@ -359,7 +374,13 @@ private:
 	/** 짓기 카드·숫자 키 칸 → 병영 번호 (출전 병영 순서, 없으면 INDEX_NONE) */
 	int32 LoadoutBuilding(int32 Slot) const;
 	/** 전체 화면 창 공통: 어두운 바탕 + 왼쪽 위 닫기 */
-	void DrawBookFrame();
+	/** 창 배치를 화면 너비에 맞춰 계산하고 (CenterSlots = 가운데 아래 칸 수) 어두운 바탕·닫기 버튼을 그린다 */
+	void DrawBookFrame(int32 CenterSlots);
+	void LayoutBook(int32 CenterSlots);
+	/** 월드맵 그림 자리: 화면을 채우되 지역·스테이지가 잘리지 않게 (비율 유지, 남는 곳은 바다색) */
+	void MapFit(FVector2f& OutOrigin, FVector2f& OutSize) const;
+	/** 특성 성좌 배율: 성좌가 화면 안에 들어가게 (TreeScale 보다 커지지 않는다) */
+	float TreeFitScale() const;
 	/** 왼쪽 목록 칸 (얼굴·그림 + 고른 표시) */
 	void DrawBookTile(int32 Index, float X, float Y, int32 Icon, bool bPicked, bool bEquipped, float Size = 0.f);
 	/** 왼쪽 목록 칸: Count 개가 판 높이 Avail 안에 들어가는 열 수와 칸 크기 (BookTileSize 보다 크지 않게) */
@@ -569,10 +590,13 @@ private:
 	EYJJMapPanel MapPanel = EYJJMapPanel::None;
 	/** 전체 화면 창에서 보고 있는 칸 (영웅·주문 번호) */
 	int32 BookView = 0;
+	FYJJBookLayout Book;
 	/** 전장에서 고른 유닛: 종류와 마지막 자리 (슬롯은 재배치로 바뀌니 자리로 다시 찾는다), 없으면 영웅 */
 	int32 PickedType = INDEX_NONE;
 	FVector2f PickedPos = FVector2f::ZeroVector;
 	static constexpr int32 HeroSlotCount = 2;
+	/** 도감 가운데 아래 칸 수 (대표 요리 하나) */
+	static constexpr int32 DexCenterSlots = 1;
 	static constexpr int32 MapPanelCount = static_cast<int32>(EYJJMapPanel::None);   // 영웅·주문·특성·병영·도감
 	int32 HoverPerk = INDEX_NONE;
 	int32 ForcedHoverPerk = INDEX_NONE;
