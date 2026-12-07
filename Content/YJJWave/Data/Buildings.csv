@@ -3,8 +3,8 @@ Barracks,0,Building.Barracks,Building.BarracksDesc,Grunt,40,1.15,80,2.0,3.6,6,1,
 ArcherPost,1,Building.ArcherPost,Building.ArcherPostDesc,Archer,90,1.18,120,2.0,5.4,3,1,0.85,0.3,1,10,2,10,,0,0
 ShieldHall,2,Building.ShieldHall,Building.ShieldHallDesc,Shield,120,1.2,150,2.0,6,1,0.7,0.85,0.35,2,11,1,16,,0,0
 Forge,3,Building.Forge,Building.ForgeDesc,Brute,300,1.25,300,2.0,10.8,1,0.5,0.85,0.35,3,12,1,45,,0,0
-VetCamp,4,Building.VetCamp,Building.VetCampDesc,Veteran,220,1.22,220,2.0,7.2,2,0.5,0.85,0.3,0,9,1,25,,0,1
-GeneralHall,5,Building.GeneralHall,Building.GeneralHallDesc,General,600,1.3,500,2.0,16,1,0.34,0.85,0.35,3,12,0.5,120,,0,1
-Depot,6,Building.Depot,Building.DepotDesc,,150,1.4,150,2.0,6,0,0,1,0.5,1,0,0.5,0,Gold,30,1
-Kitchen,7,Building.Kitchen,Building.KitchenDesc,,160,1.4,160,2.0,5,0,0,1,0.5,2,33,0.5,0,Bones,3,1
-Drum,8,Building.Drum,Building.DrumDesc,,180,1.5,180,2.0,10,0,0,1,0.5,2,5,0.5,0,,0,1
+VetCamp,4,Building.VetCamp,Building.VetCampDesc,Veteran,220,1.22,220,2.0,7.2,2,0.5,0.85,0.3,8,56,1,25,,0,1
+GeneralHall,5,Building.GeneralHall,Building.GeneralHallDesc,General,600,1.3,500,2.0,16,1,0.34,0.85,0.35,9,57,0.5,120,,0,1
+Depot,6,Building.Depot,Building.DepotDesc,,150,1.4,150,2.0,6,0,0,1,0.5,10,0,0.5,0,Gold,30,1
+Kitchen,7,Building.Kitchen,Building.KitchenDesc,,160,1.4,160,2.0,5,0,0,1,0.5,11,33,0.5,0,Bones,3,1
+Drum,8,Building.Drum,Building.DrumDesc,,180,1.5,180,2.0,10,0,0,1,0.5,12,5,0.5,0,,0,1

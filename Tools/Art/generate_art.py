@@ -1622,6 +1622,8 @@ BUILDING_TIER_STAR = 0.17   # 강화 단계 별 크기 (칸 비율)
 FORT_FIT = 0.9              # 성벽·성문·빈 터 그림 상한 (칸 비율)
 FORT_BASE = 0.92            # 성벽·성문 바닥 (UILayout WallAnchor)
 PLOT_FIT = 0.78             # 빈 터 너비 (칸 비율)
+BUILDING_COLS = 16          # Buildings.png 칸 수 (가로). 게임은 그림 너비로 칸 수를 센다
+NEW_BARRACKS_COL = 8        # 새 병영 다섯 종 첫 칸 (노병 막사, 장군 막사, 금고, 뼈 부엌, 북 망루: Buildings.csv AtlasCol)
 
 
 def _place(img, C, fit_w, fit_h, base):
@@ -1675,22 +1677,24 @@ def _tier_stars(cell, tier, C):
 
 
 def buildings_atlas():
-    """줄 = 강화 단계 (병영 0~3 칸). 0줄: 4 빈 칸, 5 성벽 탑(옛), 6 냄비, 7 뚜껑 / 1줄: 4 성벽 조각, 5 성문 탑 (UILayout.csv Wall*·Gate*)"""
+    """줄 = 강화 단계 (병영 0~3 칸, 새 병영 8~12 칸). 0줄: 4 빈 칸, 5 성벽 탑(옛), 6 냄비, 7 뚜껑 / 1줄: 4 성벽 조각, 5 성문 탑 (UILayout.csv Wall*·Gate*)"""
     C = 256
-    atlas = Image.new("RGBA", (C * 8, C * 4), (0, 0, 0, 0))
+    atlas = Image.new("RGBA", (C * BUILDING_COLS, C * 4), (0, 0, 0, 0))
     pot, lid = gemini_pot()
     atlas.alpha_composite(pot, (6 * C, 0))
     atlas.alpha_composite(lid, (7 * C, 0))
     # Gemini 그림 (승인 화풍): 병영 4종 × 강화 단계(금별), 빈 건설 터, 성벽 조각, 성문 탑
     barracks = gemini_icons("Barracks")
     fort = gemini_icons("Fort")
-    for k in range(4):
-        base = _place_grounded(barracks[k], C, BUILDING_FIT, BUILDING_FIT, BUILDING_BASE)
+    columns = [(k, art) for k, art in enumerate(barracks)]
+    columns += [(NEW_BARRACKS_COL + k, art) for k, art in enumerate(gemini_icons("NewBarracks"))]
+    for col, art in columns:
+        base = _place_grounded(art, C, BUILDING_FIT, BUILDING_FIT, BUILDING_BASE)
         for tier in range(4):
             cell = base.copy()
             if tier:
                 cell = _tier_stars(cell, tier, C)
-            atlas.alpha_composite(cell, (k * C, tier * C))
+            atlas.alpha_composite(cell, (col * C, tier * C))
     atlas.alpha_composite(_place(fort[2], C, PLOT_FIT, FORT_FIT, BUILDING_BASE), (4 * C, 0))
     stone = gemini_icons("StoneWall")
     atlas.alpha_composite(_place_grounded(stone[0], C, FORT_FIT, FORT_FIT, FORT_BASE), (4 * C, C))
@@ -1953,7 +1957,7 @@ def ui_icon(i):
     return p.done(C, C)
 
 
-UI_ICONS = 56   # 48~50 월드맵 스테이지 깃발 (새·깬·잠김), 0~15 + 16 (안 씀) + 17 특성 바탕 원 + 18~32 중간 별 효과 + 33 뼈 + 34 냄비 + 35 국자 + 36~45 양념 (Cards.csv Icon) (UILayout.csv Ui*, Perks.csv Icon)
+UI_ICONS = 58   # 56·57 노병·장군 막사, 48~50 월드맵 스테이지 깃발 (새·깬·잠김), 0~15 + 16 (안 씀) + 17 특성 바탕 원 + 18~32 중간 별 효과 + 33 뼈 + 34 냄비 + 35 국자 + 36~45 양념 (Cards.csv Icon) (UILayout.csv Ui*, Perks.csv Icon)
 
 
 def ladle_image(C):
@@ -1983,7 +1987,7 @@ UI_KIT_FRAME = dict(tl=(0, 48), tr=(855, 48), bl=(0, 675), br=(855, 675), top=(1
 UI_KIT_ICON_TOP = 795      # 아이콘 줄이 시작하는 높이
 UI_KIT_ICONS = {2: 0, 3: 1, 4: 2, 5: 3, 6: 34}   # 시안 아이콘 순서 (0·1 나무 단추) → UI.png 칸 (금화·영혼·칼·해골·냄비)
 UI_PANEL_FILL = {13: "#4A3424", 14: "#2E211A", 15: "#5A3A26"}   # 패널·어두운 패널·카드: 양피지 대신 나무판 (밝은 글자가 읽히게)
-UI_BARRACKS_ICONS = {9: "Grunt", 10: "Archer", 11: "Shield", 12: "Brute"}   # 병영 아이콘 칸: 그 병사 원화 윗몸
+UI_BARRACKS_ICONS = {9: "Grunt", 10: "Archer", 11: "Shield", 12: "Brute", 56: "Veteran", 57: "General"}   # 병영 아이콘 칸: 그 병사 원화 윗몸
 UI_BARRACKS_ICON_TOP = 0.72   # 원화 위에서 이만큼만 (윗몸)
 UI_HERO_PORTRAITS = {8: "Hero", 46: "HeroCook", 47: "HeroPot"}   # 영웅 얼굴 칸 (Heroes.csv Portrait)
 UI_HERO_PORTRAIT_TOP = 0.6
@@ -2071,6 +2075,7 @@ GEMINI_ICON_SHEETS = {
     "UIIconsA": (4, 2),   # 국자, 솥+장작불, 솥뚜껑, 유성, 뿔나팔, 뼈, 별, 큰 별
     "UIIconsB": (5, 2),   # 쌀, 고춧가루, 사골, 마늘, 후추, 선지, 인삼, 금가루, 청양고추, 대파
     "Barracks": (4, 1),   # 졸병 막사, 궁수 초소, 방패 막사, 망치 막사
+    "NewBarracks": (5, 1),  # 노병 막사, 장군 막사, 금고, 뼈 부엌, 북 망루
     "Fort": (4, 1),       # 성벽 조각, 성문 탑, 빈 건설 터, 큰 국자
     "PerkIcons": (4, 4),  # 특성 별 효과 16종 (UI 16, 18~32)
     "FxIcons": (3, 2),    # 불꽃, 불덩이, 폭발 구름, 김, 빛기둥, 그을음
