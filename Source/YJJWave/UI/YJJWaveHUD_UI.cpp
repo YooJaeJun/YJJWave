@@ -1112,7 +1112,7 @@ void AYJJWaveHUD::HandleKey(const FKey& Key)
 	{
 		return;
 	}
-	// 타이틀: 엔터·스페이스 시작 / 월드맵: ESC 타이틀
+	// 타이틀: 엔터·스페이스 시작 / 월드맵: ESC 는 열린 창부터 닫고, 아무 창도 없을 때만 타이틀
 	if (Mode->GetScreen() == EYJJScreen::Title)
 	{
 		if (Key == EKeys::Enter || Key == EKeys::SpaceBar)
@@ -1132,6 +1132,10 @@ void AYJJWaveHUD::HandleKey(const FKey& Key)
 			if (bOptionsOpen)
 			{
 				bOptionsOpen = false;
+			}
+			else if (MapPanel != EYJJMapPanel::None || bTreeOpen)
+			{
+				OpenMapPanel(EYJJMapPanel::None);
 			}
 			else
 			{
@@ -1182,10 +1186,11 @@ void AYJJWaveHUD::HandleKey(const FKey& Key)
 	else if (Key == EKeys::Escape)
 	{
 		// ESC: 열린 것을 닫고, 아무것도 없으면 옵션을 연다
-		if (bOptionsOpen || bTreeOpen || AimingSpell != INDEX_NONE)
+		if (bOptionsOpen || bTreeOpen || AimingSpell != INDEX_NONE || BuyPopupFor != INDEX_NONE)
 		{
 			bOptionsOpen = bTreeOpen = false;
 			AimingSpell = INDEX_NONE;
+			BuyPopupFor = INDEX_NONE;
 		}
 		else
 		{
