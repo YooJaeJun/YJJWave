@@ -1885,7 +1885,13 @@ void AYJJWaveHUD::DrawBanners()
 		// 처음엔 크게 튀어나왔다가 끝에 사라진다
 		const float Pop = 1.f + FMath::Max(0.f, 1.f - T * L.BannerPopSpeed) * L.BannerPop;
 		const float Alpha = FMath::Clamp((1.f - T) * L.BannerFadeSharpness, 0.f, 1.f);
-		// 줄 간격은 튀어나온 최대 크기 기준 (겹치지 않게)
-		DrawLabelCentered(Banner.Text, WorldCenterVirtualX(), Top + Index * RowH, L.BannerText * Pop, YJJUI::WithAlpha(Banner.Color, Alpha));
+		// 줄 간격은 튀어나온 최대 크기 기준 (겹치지 않게). 글자 뒤에 어두운 판을 깔아 불길 위에서도 읽히게
+		const float Size = L.BannerText * Pop;
+		const float CenterY = Top + Index * RowH;
+		float TextW = 0.f;
+		MakeFont(Banner.Text, Size, Alpha, 0.f, TextW);
+		const FVector2f Plate(TextW + Size * L.BannerPlatePadX * 2.f, Size * (1.f + L.BannerPlatePadY * 2.f));
+		DrawBox(WorldCenterVirtualX() - Plate.X * Half, CenterY - Plate.Y * Half, Plate.X, Plate.Y, YJJUI::WithAlpha(YJJUI::Ink, L.BannerPlateAlpha * Alpha));
+		DrawLabelCentered(Banner.Text, WorldCenterVirtualX(), CenterY, Size, YJJUI::WithAlpha(Banner.Color, Alpha));
 	}
 }

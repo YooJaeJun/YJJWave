@@ -731,6 +731,9 @@ struct FYJJUILayout
 	UPROPERTY() float ScoopShakeTime = 0.f;   // 덜컹 시간
 	UPROPERTY() float BannerY = 0.f;   // 물량 배너 y
 	UPROPERTY() float BannerTalkGap = 0.f;   // 대사 상자와 겹칠 때 상자 아래로 비키는 간격
+	UPROPERTY() float BannerPlateAlpha = 0.f;   // 배너 글자 뒤 어두운 판 진하기 (불길·이펙트 위에서도 읽히게)
+	UPROPERTY() float BannerPlatePadX = 0.f;   // 배너 판 좌우 여백 (글자 크기 비율)
+	UPROPERTY() float BannerPlatePadY = 0.f;   // 배너 판 위아래 여백 (글자 크기 비율)
 	UPROPERTY() float BoilRight = 0.f;   // 끓기 판: 화면 오른쪽 여백
 	UPROPERTY() float BoilTop = 0.f;   // 끓기 판: 위 y (옵션 버튼 아래)
 	UPROPERTY() float BoilW = 0.f;   // 끓기 판 너비

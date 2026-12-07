@@ -490,6 +490,9 @@ ScoopShake,5,전설 카드가 멈출 때 덜컹 (화면 UI)
 ScoopShakeTime,0.25,덜컹 시간
 BannerY,150,물량 배너 y
 BannerTalkGap,18,대사 상자와 겹칠 때 상자 아래로 비키는 간격
+BannerPlateAlpha,0.72,배너 글자 뒤 어두운 판 진하기 (불길·이펙트 위에서도 읽히게)
+BannerPlatePadX,0.6,배너 판 좌우 여백 (글자 크기 비율)
+BannerPlatePadY,0.25,배너 판 위아래 여백 (글자 크기 비율)
 BoilRight,28,끓기 판: 화면 오른쪽 여백
 BoilTop,96,끓기 판: 위 y (옵션 버튼 아래)
 BoilW,360,끓기 판 너비
