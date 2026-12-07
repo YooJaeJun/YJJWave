@@ -150,6 +150,11 @@ void AYJJWaveHUD::DrawWorldMap()
 			}
 		}
 	}
+	// 창이 열려 있으면 지도 그림만 (이름·깃발·머리글이 창 뒤로 비치지 않게)
+	if (MapPanel != EYJJMapPanel::None)
+	{
+		return;
+	}
 	// 지역 이름 (어두운 띠 위), 잠긴 곳은 "준비 중"
 	for (const FYJJRegionDef& Region : YJJData::Regions())
 	{
@@ -262,7 +267,7 @@ void AYJJWaveHUD::DrawMapButtons()
 		DrawIcon(Icons[Index], X + (Size - Icon) * Half, Y + (Size - Icon) * Half, Icon);
 		// 글자는 버튼 아래 작은 판에
 		DrawPanel(X - L.PanelPad * Half, Y + Size - L.PanelPad, Size + L.PanelPad, LabelH, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanelDark));
-		DrawLabelCentered(YJJLoc::Get(Keys[Index]), X + Size * Half, Y + Size - L.PanelPad + LabelH * Half, L.MidText, YJJUI::Highlight);
+		DrawLabelCentered(YJJLoc::Get(Keys[Index]), X + Size * Half, Y + Size - L.PanelPad + LabelH * Half, L.MidText, YJJUI::Highlight, Size);
 		AddButton(EButton::MapPanel, Index, X, Y, Size, Size + LabelH);
 	}
 }
@@ -277,14 +282,19 @@ void AYJJWaveHUD::DrawBookFrame()
 void AYJJWaveHUD::FitBookTiles(int32 Count, float Avail, int32& OutCols, float& OutSize) const
 {
 	const FYJJUILayout& L = UI();
-	const float Width = L.BookListW - L.BookPad;
-	OutCols = FMath::Max(1, FMath::FloorToInt(Width / (L.BookTileSize + L.BookTileGap)));
-	OutSize = L.BookTileSize;
-	// 넘치면 한 줄에 하나씩 더 넣으며 칸을 줄인다
-	while (FMath::DivideAndRoundUp(Count, OutCols) * (OutSize + L.BookTileGap) - L.BookTileGap > Avail && OutCols < Count)
+	// 양옆 여백을 넉넉히 두고, 넘치면 먼저 칸을 줄이고 (최소 크기까지) 그래도 넘치면 한 줄에 하나 더
+	const float Width = L.BookListW - L.BookPad * 2.f;
+	OutCols = FMath::Max(1, FMath::FloorToInt((Width + L.BookTileGap) / (L.BookTileSize + L.BookTileGap)));
+	for (;; ++OutCols)
 	{
-		++OutCols;
-		OutSize = FMath::Min(L.BookTileSize, (Width - (OutCols - 1) * L.BookTileGap) / OutCols);
+		const int32 Rows = FMath::DivideAndRoundUp(Count, OutCols);
+		const float FitW = (Width - (OutCols - 1) * L.BookTileGap) / OutCols;
+		const float FitH = (Avail + L.BookTileGap) / Rows - L.BookTileGap;
+		OutSize = FMath::Min3(L.BookTileSize, FitW, FitH);
+		if (OutSize >= L.BookTileMin || OutCols >= Count)
+		{
+			return;
+		}
 	}
 }
 
@@ -349,16 +359,25 @@ void AYJJWaveHUD::DrawHeroLineup()
 		}
 		else
 		{
-			DrawLabelCentered(YJJLoc::Get(TEXT("Book.Locked")), X + L.BookSlotSize * Half, SlotY + L.BookSlotSize * Half - L.SmallText * Half, L.SmallText, YJJUI::Muted);
-			DrawLabelCentered(YJJLoc::Format(TEXT("UI.HeroSlotLocked"), { YJJData::Tune().HeroSlot2Stage }), X + L.BookSlotSize * Half, SlotY + L.BookSlotSize * Half + L.SmallText, L.TinyText, YJJUI::Muted, L.BookSlotSize - L.PanelPad);
+			// "잠김" + 여는 조건 (칸 안에서 줄바꿈)
+			const TArray<FString> Lines = WrapText(YJJLoc::Format(TEXT("UI.HeroSlotLocked"), { YJJData::Tune().HeroSlot2Stage }), L.TinyText, L.BookSlotSize - L.PanelPad * 2.f);
+			const float Step = L.TinyText + L.PanelPad * Quarter;
+			float LineY = SlotY + (L.BookSlotSize - L.SmallText - L.PanelPad * Half - Lines.Num() * Step) * Half + L.SmallText * Half;
+			DrawLabelCentered(YJJLoc::Get(TEXT("Book.Locked")), X + L.BookSlotSize * Half, LineY, L.SmallText, YJJUI::Muted);
+			LineY += L.SmallText * Half + L.PanelPad * Half + Step * Half;
+			for (const FString& Line : Lines)
+			{
+				DrawLabelCentered(Line, X + L.BookSlotSize * Half, LineY, L.TinyText, YJJUI::Muted);
+				LineY += Step;
+			}
 		}
 	}
 	// 오른쪽 설명
 	DrawPanel(InfoX, Top, L.BookInfoW, Bottom - Top, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanel));
 	const float Pad = L.BookPad;
 	float RowY = Top + Pad;
-	DrawLabel(YJJLoc::Get(Unit.NameKey), InfoX + Pad, RowY, L.TitleText, YJJUI::Highlight);
-	RowY += L.TitleText + Pad * Half;
+	DrawLabel(YJJLoc::Get(Unit.NameKey), InfoX + Pad, RowY, L.TitleText, YJJUI::Highlight, 0.f, L.BookInfoW - Pad * 2.f);
+	RowY += L.TitleText + L.BookTitleGap;
 	for (const FString& Line : WrapText(YJJLoc::Get(Hero.DescKey), L.SmallText, L.BookInfoW - Pad * 2.f))
 	{
 		DrawLabel(Line, InfoX + Pad, RowY, L.SmallText, YJJUI::Paper);
@@ -439,8 +458,8 @@ void AYJJWaveHUD::DrawHeroSkills()
 	DrawPanel(InfoX, Top, L.BookInfoW, Bottom - Top, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanel));
 	const float Pad = L.BookPad;
 	float RowY = Top + Pad;
-	DrawLabel(YJJLoc::Get(TEXT("Spell.") + Key), InfoX + Pad, RowY, L.TitleText, YJJUI::Highlight);
-	RowY += L.TitleText + Pad * Half;
+	DrawLabel(YJJLoc::Get(TEXT("Spell.") + Key), InfoX + Pad, RowY, L.TitleText, YJJUI::Highlight, 0.f, L.BookInfoW - Pad * 2.f);
+	RowY += L.TitleText + L.BookTitleGap;
 	for (const FString& Line : WrapText(YJJLoc::Get(TEXT("SpellDesc.") + Key), L.SmallText, L.BookInfoW - Pad * 2.f))
 	{
 		DrawLabel(Line, InfoX + Pad, RowY, L.SmallText, YJJUI::Paper);

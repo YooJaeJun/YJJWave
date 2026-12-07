@@ -77,8 +77,8 @@ void AYJJWaveHUD::DrawBarracksBook()
 	// 오른쪽 설명
 	DrawPanel(InfoX, Top, L.BookInfoW, Bottom - Top, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanel));
 	float RowY = Top + Pad;
-	DrawLabel(YJJLoc::Get(Def.NameKey), InfoX + Pad, RowY, L.TitleText, bOpen ? YJJUI::Highlight : YJJUI::Muted);
-	RowY += L.TitleText + Pad * Half;
+	DrawLabel(YJJLoc::Get(Def.NameKey), InfoX + Pad, RowY, L.TitleText, bOpen ? YJJUI::Highlight : YJJUI::Muted, 0.f, L.BookInfoW - Pad * 2.f);
+	RowY += L.TitleText + L.BookTitleGap;
 	const float TextW = L.BookInfoW - Pad * 2.f;
 	for (const FString& Line : WrapText(YJJLoc::Get(Def.DescKey), L.SmallText, TextW))
 	{
@@ -192,8 +192,8 @@ void AYJJWaveHUD::DrawDexBook()
 	DrawPanel(InfoX, Top, L.BookInfoW, Bottom - Top, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanel));
 	const float TextW = L.BookInfoW - Pad * 2.f;
 	float RowY = Top + Pad;
-	DrawLabel(bKnown ? YJJLoc::Get(Recipe.NameKey) : YJJLoc::Get(TEXT("Book.DexUnknown")), InfoX + Pad, RowY, L.TitleText, bKnown ? YJJUI::Highlight : YJJUI::Muted);
-	RowY += L.TitleText + Pad * Half;
+	DrawLabel(bKnown ? YJJLoc::Get(Recipe.NameKey) : YJJLoc::Get(TEXT("Book.DexUnknown")), InfoX + Pad, RowY, L.TitleText, bKnown ? YJJUI::Highlight : YJJUI::Muted, 0.f, TextW);
+	RowY += L.TitleText + L.BookTitleGap;
 	if (bKnown)
 	{
 		DrawLabel(YJJLoc::Get(Recipe.DescKey), InfoX + Pad, RowY, L.MidText, YJJUI::Good, 0.f, TextW);

@@ -288,6 +288,8 @@ struct FYJJUILayout
 	UPROPERTY() float BookSlotSize = 0.f;   // 가운데 아래 장착 칸 크기
 	UPROPERTY() float BookStatBarW = 0.f;   // 능력치 막대 너비
 	UPROPERTY() float BookCloseSize = 0.f;   // 왼쪽 위 닫기 버튼 크기
+	UPROPERTY() float BookTitleGap = 0.f;   // 오른쪽 설명: 큰 제목과 설명 사이
+	UPROPERTY() float BookTileMin = 0.f;   // 왼쪽 목록 칸 최소 크기 (더 작아지면 한 줄에 하나 더)
 	UPROPERTY() float ResultStarFlyHeight = 0.f;   // 결과 별이 날아오는 높이 (별 크기 배율)
 	UPROPERTY() float ResultStarFlySide = 0.f;   // 결과 별이 날아오는 옆 거리 (별 크기 배율)
 	UPROPERTY() float ResultStarSpin = 0.f;   // 결과 별이 날아오며 도는 바퀴 수

@@ -309,7 +309,7 @@ Map.Skills,스킬,Skills,월드맵 버튼
 Map.Perks,특성,Perks,월드맵 버튼
 UI.Close,닫기,Close,
 UI.HeroSlot,{0}번 자리,Slot {0},
-UI.HeroSlotLocked,스테이지 {0} 돌파 시 열림,Opens after stage {0},
+UI.HeroSlotLocked,스테이지 {0} 돌파,Clear stage {0},
 UI.SkillsTitle,{0}의 스킬,{0}'s Skills,
 UI.SkillsSub,영웅이 적 수와 강함을 보고 알아서 씁니다,"The hero uses these on their own, reading enemy numbers and strength",
 UI.SkillCooldownShort,대기 {0}초,{0}s cooldown,
