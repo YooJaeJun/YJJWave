@@ -1819,6 +1819,13 @@ void AYJJWaveHUD::UpdateBanners(float Dt)
 			NextMassacre = NextMassacreStep(NextMassacre);
 		}
 	}
+	// 끓어 넘치는 순간 (Fever)
+	const bool bFever = Current->FeverLeft > 0.f;
+	if (bFever && !bFeverSeen)
+	{
+		AddBanner(YJJLoc::Get(TEXT("UI.Fever")), YJJUI::Bad);
+	}
+	bFeverSeen = bFever;
 	// 보스가 사라지면 (쓰러뜨림)
 	if (Units.Boss != INDEX_NONE)
 	{

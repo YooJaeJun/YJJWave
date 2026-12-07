@@ -124,6 +124,7 @@ void FYJJGameDatabase::Load()
 	LoadPerks();
 	LoadCards();
 	LoadBroth();
+	LoadBoil();
 	LoadCardGrades();
 	LoadSynergies();
 	LoadDialogues();
@@ -288,6 +289,30 @@ void FYJJGameDatabase::LoadBroth()
 	if (Broth.Num() == 0)
 	{
 		Problem(TEXT("Broth.csv: 국물 단계가 없다"));
+	}
+}
+
+void FYJJGameDatabase::LoadBoil()
+{
+	Boil.Reset();
+	const UDataTable* Table = LoadTable(TEXT("Boil.csv"), FYJJBoilRow::StaticStruct());
+	Table->ForeachRow<FYJJBoilRow>(ContextName, [this](const FName& Name, const FYJJBoilRow& Row)
+	{
+		FYJJBoilStage& Stage = Boil.AddDefaulted_GetRef();
+		Stage.Id = Name;
+		Stage.NameKey = Row.NameKey;
+		Stage.Threshold = Row.Threshold;
+		Stage.Decay = Row.Decay;
+		Stage.AttackSpeed = Row.AttackSpeed;
+		Stage.MoveSpeed = Row.MoveSpeed;
+		Stage.Gold = Row.Gold;
+		Stage.Bones = Row.Bones;
+		Stage.Color = FLinearColor::FromSRGBColor(FColor::FromHex(Row.Color));
+	});
+	Boil.StableSort([](const FYJJBoilStage& A, const FYJJBoilStage& B) { return A.Threshold < B.Threshold; });
+	if (Boil.Num() == 0)
+	{
+		Problem(TEXT("Boil.csv: 끓기 단계가 없다"));
 	}
 }
 
@@ -1045,6 +1070,7 @@ int32 YJJData::HeroUnit()
 TConstArrayView<FYJJPerkDef> YJJData::Perks() { return FYJJGameDatabase::Get().Perks; }
 TConstArrayView<FYJJPerkDef> YJJData::Cards() { return FYJJGameDatabase::Get().Cards; }
 TConstArrayView<FYJJBrothStage> YJJData::Broth() { return FYJJGameDatabase::Get().Broth; }
+TConstArrayView<FYJJBoilStage> YJJData::Boil() { return FYJJGameDatabase::Get().Boil; }
 TConstArrayView<FYJJCardGrade> YJJData::CardGrades() { return FYJJGameDatabase::Get().CardGrades; }
 TConstArrayView<FYJJSynergy> YJJData::Synergies() { return FYJJGameDatabase::Get().Synergies; }
 TConstArrayView<FYJJSkillDef> YJJData::Skills() { return FYJJGameDatabase::Get().Skills; }

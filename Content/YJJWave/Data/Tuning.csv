@@ -72,6 +72,13 @@ RescueEffectTime,0.6,최후의 저항·부활 고리 연출 시간
 RescueEffectSize,70,최후의 저항·부활 고리 크기
 CardChoices,3,웨이브가 바뀔 때 고르는 카드 수
 HordeRatio,0.8,물결 압박: 전장의 적을 아군 수의 이 비율까지 채운다 (아군이 불어난 만큼 적도 쏟아진다)
+BoilMax,100,끓기 최대 (꽉 차면 Fever). Boil.csv 마지막 줄 Threshold 와 같게
+BoilPerKill,1.2,처치 하나에 오르는 끓기 (처치 속도가 BoilRefRate 이하일 때)
+BoilRefRate,3,"기준 처치 속도 (초당): 최근 처치 속도가 이보다 빠르면 처치 하나에 덜 오른다 (후반에도 늘 Fever 가 되지 않게)"
+BoilRateTau,20,최근 처치 속도를 고르는 시간 (초. 길수록 평소보다 몰아칠 때만 끓는다)
+FeverTime,7,Fever 지속 시간 (초)
+BoilDropMargin,6,단계가 내려가려면 그 단계 문턱보다 이만큼 더 식어야 한다 (문턱에서 이름이 깜빡이지 않게)
+BoilAfterFever,40,Fever 가 끝나면 끓기가 내려앉는 값 (보글보글)
 HordeCatchUp,0.25,물결 압박: 모자란 적 한 마리당 초당 생산 (클수록 빨리 채운다)
 HordeReward,0.05,물결 압박으로 더 나온 적의 처치 보상 배율 (금화·영혼·뼈): 물량이 늘어도 성장 속도는 그대로
 RefitTime,9,정비 시간 (초): 웨이브가 바뀌면 전투는 계속되는 채로 이 안에 양념을 고른다 (넘기면 사라진다)

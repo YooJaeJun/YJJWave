@@ -1,0 +1,5 @@
+﻿Name,NameKey,Threshold,Decay,AttackSpeed,MoveSpeed,Gold,Bones,Color,Note
+Pot,Boil.Pot,0,1,1,1,1,1,B8C4CC,냄비: 아직 미지근하다. 적을 잡으면 끓는다
+Simmer,Boil.Simmer,30,2.5,1.1,1.05,1.1,1.1,F2C14E,보글보글
+Boil,Boil.Boil,65,4,1.2,1.1,1.25,1.2,F28A2E,팔팔 끓음: 여기서 더 몰아치면 Fever
+Fever,Boil.Fever,100,0,1.4,1.2,1.5,1.5,FF4B3A,"FEVER: 끓기가 꽉 차면 FeverTime 초 동안, 끝나면 BoilAfterFever 로 내려앉는다 (Threshold 는 Tuning BoilMax 와 같게)"

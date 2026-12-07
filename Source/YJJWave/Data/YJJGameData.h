@@ -17,6 +17,7 @@ class UScriptStruct;
  *   Stages.csv     스테이지                       Waves.csv      스테이지·웨이브별 몬스터
  *   Perks.csv      특성 성좌 (Tools/Data/gen_perks.py)  Spells.csv     주문 Lv별 수치·특수 효과
  *   Broth.csv      냄비 국물 단계                 Dialogues.csv  게임 중 말풍선 대화
+ *   Boil.csv       끓기 단계 (냄비 → Fever)
  *   Regions.csv    월드맵 지역                    Skills.csv     영웅·보스 큰 범위 스킬
  *   Heroes.csv     고를 수 있는 영웅과 스킬 3개    CardGrades.csv 국자로 뜬 재료 등급
  * 글자는 Localization.csv (YJJLoc).
@@ -51,6 +52,8 @@ public:
 	TArray<FYJJSpellLevel> SpellLevels[static_cast<int32>(EYJJSpell::Count)];
 	/** Broth.csv: 냄비 국물 단계 (Bones 오름차순) */
 	TArray<FYJJBrothStage> Broth;
+	/** Boil.csv: 끓기 단계 (Threshold 오름차순, 마지막 = Fever) */
+	TArray<FYJJBoilStage> Boil;
 	/** CardGrades.csv: 재료 등급 (Order 순서, 0 = 흔함) */
 	TArray<FYJJCardGrade> CardGrades;
 	/** Synergies.csv: 진지 칸 이웃 효과 */
@@ -93,6 +96,7 @@ private:
 	void LoadCards();
 	void LoadSpells();
 	void LoadBroth();
+	void LoadBoil();
 	void LoadCardGrades();
 	void LoadSynergies();
 	void LoadDialogues();
@@ -146,6 +150,7 @@ namespace YJJData
 	YJJWAVE_API TConstArrayView<FYJJPerkDef> Perks();
 	YJJWAVE_API TConstArrayView<FYJJPerkDef> Cards();
 	YJJWAVE_API TConstArrayView<FYJJBrothStage> Broth();
+	YJJWAVE_API TConstArrayView<FYJJBoilStage> Boil();
 	YJJWAVE_API TConstArrayView<FYJJCardGrade> CardGrades();
 	YJJWAVE_API TConstArrayView<FYJJSynergy> Synergies();
 	YJJWAVE_API TConstArrayView<FYJJTalk> Talks();

@@ -302,21 +302,101 @@ void AYJJWaveHUD::DrawWavePreview()
 	}
 }
 
-void AYJJWaveHUD::DrawCombo()
+void AYJJWaveHUD::DrawBoil()
 {
-	// 몇 초 안에 이어서 쓰러뜨린 적 수. 클수록 크고 붉게, 늘 때마다 툭 커진다
-	const FYJJUILayout& L = UI();
-	if (ComboCount < FMath::RoundToInt(L.ComboShowAt) || Battle()->bGameOver)
+	// 적을 몰아 잡으면 냄비가 끓는다: 냄비 → 보글보글 → 팔팔 끓음 → Fever. 단계마다 아군이 빨라지고 보상이 는다
+	const FYJJBattle* Current = Battle();
+	const TConstArrayView<FYJJBoilStage> Stages = YJJData::Boil();
+	if (!Current || Current->bGameOver || !Stages.IsValidIndex(Current->BoilStage))
 	{
 		return;
 	}
-	const float Heat = FMath::Clamp(static_cast<float>(ComboCount) / FMath::Max(L.ComboHot, 1.f), 0.f, 1.f);
-	const float Size = L.ComboText * (1.f + Heat * L.ComboGrow) * (1.f + ComboPop * L.ComboPopScale);
-	const FLinearColor Color = FMath::Lerp(YJJUI::Highlight, YJJUI::Bad, Heat);
-	const float Fade = FMath::Clamp(ComboTimer / FMath::Max(L.ComboFade, KINDA_SMALL_NUMBER), 0.f, 1.f);
-	const float X = VirtualW - L.ComboRight;
-	DrawLabelCentered(FString::FromInt(ComboCount), X, L.ComboY, Size, YJJUI::WithAlpha(Color, Fade));
-	DrawLabelCentered(YJJLoc::Get(TEXT("UI.Combo")), X, L.ComboY + Size * Half + L.ComboLabelGap, L.MidText, YJJUI::WithAlpha(YJJUI::Paper, Fade));
+	const FYJJUILayout& L = UI();
+	const FYJJTuning& T = YJJData::Tune();
+	const FYJJBoilStage& Stage = Stages[Current->BoilStage];
+	const bool bFever = Current->FeverLeft > 0.f;
+	const float Heat = Stages.Num() > 1 ? static_cast<float>(Current->BoilStage) / (Stages.Num() - 1) : 0.f;
+	const float X = VirtualW - L.BoilRight - L.BoilW;
+	const float Y = L.BoilTop;
+	DrawPanel(X, Y, L.BoilW, L.BoilH, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanelDark));
+
+	const float PotX = X + L.BoilPad;
+	const float PotY = Y + (L.BoilH - L.BoilPotSize) * Half;
+	const float Scale = ViewScale;
+	DrawIcon(FMath::RoundToInt(L.UiPot), PotX, PotY, L.BoilPotSize);
+	// 냄비 밑 장작불 (냄비 앞에): 단계가 오를수록 크고 많이 일렁인다 (Fx 그림은 화면 픽셀로)
+	{
+		const int32 Flames = Current->BoilStage + 1;
+		const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, FxAtlas.Texture, Flames);
+		for (int32 Index = 0; Index < Flames; ++Index)
+		{
+			const float Flicker = 1.f + L.BoilFlameFlicker * FMath::Sin(UE_TWO_PI * L.BoilFlameHz * AnimClock + Index);
+			const float Size = L.BoilFlameSize * (1.f + L.BoilFlameGrow * Current->BoilStage) * Flicker;
+			const FVector2f Bottom(PotX + L.BoilPotSize * (Index + 1) / (Flames + 1), PotY + L.BoilPotSize * L.BoilFlameY);
+			AddQuad(Batch, ViewOffset + (Bottom - FVector2f(Size * Half, Size)) * Scale, FVector2f(Size * Scale), FxAtlas.UV(FMath::RoundToInt(L.FxFlame)), FxAtlas.CellUV, FLinearColor::White, false);
+		}
+	}
+	// 거품: 끓을수록 많이, 단계 색으로 떠올라 터진다
+	const int32 Bubbles = FMath::RoundToInt(L.BoilBubbleMax * Heat);
+	if (Bubbles > 0)
+	{
+		const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, FxAtlas.Texture, Bubbles);
+		const FLinearColor BubbleColor = FMath::Lerp(Stage.Color, FLinearColor::White, Half);
+		for (int32 Index = 0; Index < Bubbles; ++Index)
+		{
+			const float Phase = FMath::Frac(AnimClock * L.BoilBubbleHz + static_cast<float>(Index) / Bubbles);
+			const float BX = PotX + L.BoilPotSize * (Half + L.BoilRimW * (FMath::Frac(Index * BoilBubbleSpread) - Half));
+			const float BY = PotY + L.BoilPotSize * L.BoilRimY - L.BoilBubbleRise * Phase;
+			const float Size = L.BoilBubbleSize * FMath::Sin(Phase * UE_PI);
+			AddQuad(Batch, ViewOffset + FVector2f(BX - Size * Half, BY - Size * Half) * Scale, FVector2f(Size * Scale), FxAtlas.UV(FMath::RoundToInt(L.FxBroth)), FxAtlas.CellUV, BubbleColor, false);
+		}
+	}
+
+	// 단계 이름 (Fever 중엔 툭툭 뛴다) · 끓기 막대 (Fever 중엔 남은 시간) · 지금 받는 효과
+	const float TX = PotX + L.BoilPotSize + L.BoilPad;
+	const float TW = X + L.BoilW - L.BoilPad - TX;
+	float RowY = Y + L.BoilPad;
+	const float Pulse = bFever ? 1.f + L.BoilFeverPulse * FMath::Abs(FMath::Sin(UE_PI * L.BoilFeverHz * AnimClock)) : 1.f;
+	DrawLabel(YJJLoc::Get(Stage.NameKey), TX, RowY, L.MidText * Pulse, Stage.Color);
+	RowY += L.MidText + L.BoilBarGap;
+	const float Fill = bFever ? Current->FeverLeft / FMath::Max(T.FeverTime, KINDA_SMALL_NUMBER) : Current->Boil / FMath::Max(T.BoilMax, KINDA_SMALL_NUMBER);
+	DrawBar(TX, RowY, TW, L.BoilBarH, Fill, Stage.Color);
+	if (!bFever)
+	{
+		// 다음 단계 눈금
+		for (int32 Index = 1; Index + 1 < Stages.Num(); ++Index)
+		{
+			const float TickX = TX + TW * Stages[Index].Threshold / FMath::Max(T.BoilMax, KINDA_SMALL_NUMBER);
+			DrawBox(TickX - L.BoilTickW * Half, RowY, L.BoilTickW, L.BoilBarH, YJJUI::WithAlpha(YJJUI::Paper, L.BoilTickAlpha));
+		}
+	}
+	RowY += L.BoilBarH + L.BoilBarGap;
+	TArray<FString> Parts;
+	const TPair<const TCHAR*, float> Effects[] = {
+		{ TEXT("Boil.Atk"), Stage.AttackSpeed }, { TEXT("Boil.Move"), Stage.MoveSpeed }, { TEXT("Boil.Gold"), Stage.Gold }, { TEXT("Boil.Bones"), Stage.Bones } };
+	for (const TPair<const TCHAR*, float>& Effect : Effects)
+	{
+		if (Effect.Value > 1.f + KINDA_SMALL_NUMBER)
+		{
+			Parts.Add(YJJLoc::Format(Effect.Key, { FMath::RoundToInt((Effect.Value - 1.f) * Percent) }));
+		}
+	}
+	// 한 줄에 BoilEffectsPerLine 개씩 (줄 끝에 점이 남지 않게 효과 단위로 끊는다)
+	TArray<FString> Lines;
+	for (int32 Index = 0; Index < Parts.Num(); Index += BoilEffectsPerLine)
+	{
+		const int32 Count = FMath::Min(BoilEffectsPerLine, Parts.Num() - Index);
+		Lines.Add(FString::Join(TArrayView<const FString>(Parts.GetData() + Index, Count), TEXT(" · ")));
+	}
+	if (Lines.Num() == 0)
+	{
+		Lines = WrapText(YJJLoc::Get(TEXT("Boil.Hint")), L.TinyText, TW);
+	}
+	for (const FString& Line : Lines)
+	{
+		DrawLabel(Line, TX, RowY, L.TinyText, YJJUI::Paper, 0.f, TW);
+		RowY += L.TinyText + L.CardLineGap;
+	}
 }
 
 void AYJJWaveHUD::DrawSkillTexts()

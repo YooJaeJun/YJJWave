@@ -281,6 +281,23 @@ struct FYJJBrothRow : public FTableRowBase
 	UPROPERTY() FString Note;
 };
 
+/** Boil.csv: 끓기 단계 (처치로 오르고 식는다) */
+USTRUCT()
+struct FYJJBoilRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString NameKey;
+	UPROPERTY() float Threshold = 0.f;
+	UPROPERTY() float Decay = 0.f;
+	UPROPERTY() float AttackSpeed = 1.f;
+	UPROPERTY() float MoveSpeed = 1.f;
+	UPROPERTY() float Gold = 1.f;
+	UPROPERTY() float Bones = 1.f;
+	UPROPERTY() FString Color;
+	UPROPERTY() FString Note;
+};
+
 /** Dialogues.csv: 말풍선 한 줄. 같은 Talk 끼리 Order 순서로 주고받고, 조건은 Order가 가장 작은 줄의 것 */
 USTRUCT()
 struct FYJJDialogueRow : public FTableRowBase

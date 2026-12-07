@@ -119,6 +119,11 @@ public:
 	float CooldownLeft(EYJJSpell Spell) const;
 	float CooldownMax(EYJJSpell Spell) const;
 	float RallyLeft() const { return RallyTime; }
+	/** 끓기 (Boil.csv): 적을 몰아 잡으면 오르고 시간이 지나면 식는다. 꽉 차면 FeverTime 초 동안 Fever */
+	float Boil = 0.f;
+	float FeverLeft = 0.f;
+	/** 지금 끓기 단계 (Boil.csv 번호) */
+	int32 BoilStage = 0;
 	/** 1 + 그 주문 별에 찍은 수 */
 	int32 SpellLevel(EYJJSpell Spell) const;
 	FYJJSpellStats SpellNow(EYJJSpell Spell) const { return YJJData::SpellStats(Spell, SpellLevel(Spell)); }
@@ -277,6 +282,10 @@ private:
 	/** CardGrades.csv Weight 로 재료 등급 하나 */
 	int32 RollCardGrade();
 	void TickNecro(float Dt);
+	/** 끓기: 이번 틱 처치로 오르고 단계 Decay 만큼 식는다, 꽉 차면 Fever */
+	void TickBoil(float Dt);
+	/** 지금 끓기 단계의 배율 (단계 데이터가 없으면 1) */
+	float BoilScale(float FYJJBoilStage::* Field) const;
 	void TickPot(float Dt);
 	void AddEvent(EYJJTalkTrigger Trigger, int32 Unit = INDEX_NONE);
 	void ApplySpecialDef(const FYJJPerkDef& Def, TArray<FYJJUnitSpecial>& Specials);
@@ -311,6 +320,10 @@ private:
 	float HordeUnpaid = 0.f;    // 물결 압박으로 더 나온 적 수 (이만큼은 처치 보상을 HordeReward 배로)
 	float Cooldowns[static_cast<int32>(EYJJSpell::Count)] = {};
 	float RallyTime = 0.f;
+	/** 최근 처치 속도 (초당, BoilRateTau 로 길게 고른 값) */
+	float KillRateAvg = 0.f;
+	/** 끓기에 이미 넣은 처치 수 */
+	int32 BoilKillsSeen = 0;
 	/** 지금 함성의 공격 속도 배율 (함성 Lv) */
 	float RallyAttack = 1.f;
 	FRandomStream Random;

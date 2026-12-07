@@ -122,6 +122,16 @@ Unit.Necro,강령술사,Necromancer,시체를 해골로 일으킨다
 UI.FrontBonus,전선 +{0}%,Front +{0}%,아군 전선 띠 위 (금화·영혼 보너스)
 UI.CardTitle,양념 고르기,Pick a seasoning,웨이브가 바뀔 때 (전투는 계속)
 UI.Milestone,아군 {0} 돌파!,{0} troops!,물량 배너
+Boil.Pot,냄비,Pot,끓기 단계 (오른쪽 위)
+Boil.Simmer,보글보글,Simmering,
+Boil.Boil,팔팔 끓음,Boiling,
+Boil.Fever,FEVER!,FEVER!,
+Boil.Hint,적을 몰아 잡으면 끓어오른다,Kill fast to heat it up,끓기 판 첫 단계 설명
+Boil.Atk,공속 +{0}%,Attack +{0}%,
+Boil.Move,이동 +{0}%,Move +{0}%,
+Boil.Gold,금화 +{0}%,Gold +{0}%,
+Boil.Bones,뼈 +{0}%,Bones +{0}%,
+UI.Fever,끓어 넘친다! FEVER!,Boiling over! FEVER!,배너
 UI.Massacre,학살! {0}마리,Massacre! {0},연속 처치가 단계를 넘을 때
 UI.BossDown,보스 처치!,Boss down!,
 Card.Flood,쌀 한 가마니,Sack of Rice,
@@ -218,7 +228,6 @@ Talk.PotReady1,국이 끓는다! 냄비를 눌러 먹여라.,The broth is ready!
 Talk.PotReady2,"오래 끓이면, 오래 끓인 맛이 납니다.","Boil it longer, and it tastes boiled longer.",
 Talk.BossDown1,…왕도 뼈였다.,"...The king was bones, too.",말풍선 (Dialogues.csv BossDown)
 Talk.Start4,전장을 눌러라. 누른 곳에 국자가 떨어진다.,Click the field. The ladle falls where you click.,
-UI.Combo,연속 처치!,Combo!,화면 오른쪽 연속 처치 숫자 아래
 Card.FloodFlavor,밥심이 든든하니 한 번에 하나 더 나온다.,Well fed: one more per batch.,양념 맛 한 줄
 Card.QuickFeetFlavor,매운맛에 발이 저절로 빨라진다.,So spicy their feet move by themselves.,
 Card.ThickArmorFlavor,푹 고아 먹으면 뼈가 튼튼해진다.,"Simmered long, bones grow strong.",

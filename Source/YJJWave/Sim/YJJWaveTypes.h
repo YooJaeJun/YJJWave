@@ -523,6 +523,22 @@ struct FYJJBrothStage
 	FLinearColor Color = FLinearColor::White;
 };
 
+/** Boil.csv 한 줄: 끓기 단계. 끓기가 Threshold 를 넘으면 이 단계 (마지막 줄 = Fever, 꽉 찼을 때만) */
+struct FYJJBoilStage
+{
+	FName Id;
+	FString NameKey;
+	float Threshold = 0.f;
+	/** 이 단계에서 초당 식는 양 */
+	float Decay = 0.f;
+	/** 이 단계 동안 아군에 곱하는 배율 (1 = 그대로) */
+	float AttackSpeed = 1.f;
+	float MoveSpeed = 1.f;
+	float Gold = 1.f;
+	float Bones = 1.f;
+	FLinearColor Color = FLinearColor::White;
+};
+
 /** 말풍선 대화가 시작되는 때 (Dialogues.csv Trigger 열 이름과 같다) */
 enum class EYJJTalkTrigger : uint8
 {

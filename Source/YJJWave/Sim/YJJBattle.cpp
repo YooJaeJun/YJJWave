@@ -62,6 +62,9 @@ void FYJJBattle::Reset(int32 InStage, const FYJJProgress& Progress)
 	NecroTimer = 0.f;
 	RallyTime = 0.f;
 	RallyAttack = 1.f;
+	Boil = FeverLeft = KillRateAvg = 0.f;
+	BoilStage = 0;
+	BoilKillsSeen = 0;
 	// 진 판에서 넘어온 뼈 육수
 	BonesGathered = 0.f;
 	StockBonesIn = YJJData::Broth().Num() > 0 ? FMath::Min(Progress.StockBones, YJJData::Broth().Last().Bones) : 0.f;
@@ -196,8 +199,9 @@ void FYJJBattle::PreStep(float Dt)
 	}
 	RallyTime = FMath::Max(RallyTime - Dt, 0.f);
 	const int32 PlayerTeam = static_cast<int32>(EYJJTeam::Player);
-	Horde.MoveBuff[PlayerTeam] = RallyTime > 0.f ? T.RallyMoveSpeed : 1.f;
-	Horde.AttackBuff[PlayerTeam] = RallyTime > 0.f ? RallyAttack : 1.f;
+	// 함성과 끓기 단계는 곱한다
+	Horde.MoveBuff[PlayerTeam] = (RallyTime > 0.f ? T.RallyMoveSpeed : 1.f) * BoilScale(&FYJJBoilStage::MoveSpeed);
+	Horde.AttackBuff[PlayerTeam] = (RallyTime > 0.f ? RallyAttack : 1.f) * BoilScale(&FYJJBoilStage::AttackSpeed);
 
 	if (Horde.Hero() != INDEX_NONE)
 	{
@@ -376,6 +380,7 @@ void FYJJBattle::PostStep(float Dt)
 	}
 	Horde.HitCount = Horde.ShotCount = 0;
 	CollectRewards();
+	TickBoil(Dt);
 	TickNecro(Dt);
 	if (Horde.Rescued.Num() > 0)
 	{
@@ -717,6 +722,70 @@ void FYJJBattle::ApplyMeta(const FYJJProgress& Progress)
 	UE_LOG(LogYJJWave, Display, TEXT("[Meta] 진지 칸 %d/%d, 출전 병영 %d, 양념 %d, 공짜 %d, 곰탕 %d, 오늘의 적 %s, 뼈 육수 %.0f"),
 		Open, Order.Num(), Loadout.Num(), CardPool.Num(), FreeBuildsLeft, Heat,
 		YJJData::Modifiers().IsValidIndex(Modifier) ? *YJJData::Modifiers()[Modifier].Id.ToString() : TEXT("-"), Progress.StockBones);
+}
+
+float FYJJBattle::BoilScale(float FYJJBoilStage::* Field) const
+{
+	const TConstArrayView<FYJJBoilStage> Stages = YJJData::Boil();
+	return Stages.IsValidIndex(BoilStage) ? Stages[BoilStage].*Field : 1.f;
+}
+
+void FYJJBattle::TickBoil(float Dt)
+{
+	const TConstArrayView<FYJJBoilStage> Stages = YJJData::Boil();
+	if (Stages.Num() == 0 || Dt <= 0.f)
+	{
+		return;
+	}
+	const FYJJTuning& T = YJJData::Tune();
+	const int32 NewKills = FMath::Max(Kills - BoilKillsSeen, 0);
+	BoilKillsSeen = Kills;
+	// 처치 속도는 길게 고른다: 늘 많이 잡는 후반에도 평소보다 몰아칠 때만 끓어오르게
+	KillRateAvg += (NewKills / Dt - KillRateAvg) * FMath::Min(Dt / FMath::Max(T.BoilRateTau, KINDA_SMALL_NUMBER), 1.f);
+	const int32 PrevStage = BoilStage;
+	if (FeverLeft > 0.f)
+	{
+		FeverLeft -= Dt;
+		if (FeverLeft <= 0.f)
+		{
+			FeverLeft = 0.f;
+			Boil = T.BoilAfterFever;
+		}
+	}
+	else
+	{
+		const float PerKill = T.BoilPerKill * T.BoilRefRate / FMath::Max(T.BoilRefRate, KillRateAvg);
+		Boil = FMath::Clamp(Boil + NewKills * PerKill - Stages[BoilStage].Decay * Dt, 0.f, T.BoilMax);
+		if (Boil >= T.BoilMax)
+		{
+			FeverLeft = T.FeverTime;
+			Sounds.Add(SoundRally);
+		}
+	}
+	// 단계: Fever 중이면 마지막 줄, 아니면 Threshold 를 넘은 가장 높은 줄 (Fever 줄 빼고).
+	// 내려갈 때는 지금 단계 Threshold 보다 BoilDropMargin 더 식어야 (문턱에서 이름이 깜빡이지 않게)
+	const int32 Fever = Stages.Num() - 1;
+	if (FeverLeft > 0.f)
+	{
+		BoilStage = Fever;
+	}
+	else
+	{
+		int32 Reached = 0;
+		for (int32 Index = 1; Index < Fever; ++Index)
+		{
+			if (Boil >= Stages[Index].Threshold)
+			{
+				Reached = Index;
+			}
+		}
+		const bool bHold = PrevStage < Fever && Reached < PrevStage && Boil >= Stages[PrevStage].Threshold - T.BoilDropMargin;
+		BoilStage = bHold ? PrevStage : Reached;
+	}
+	if (BoilStage > PrevStage)
+	{
+		UE_LOG(LogYJJWave, Display, TEXT("[Boil] %s (%.0f초, 끓기 %.0f, 처치 속도 %.1f/초)"), *Stages[BoilStage].Id.ToString(), Time, Boil, KillRateAvg);
+	}
 }
 
 float FYJJBattle::StockBonesOut() const
@@ -1182,7 +1251,7 @@ void FYJJBattle::CollectRewards()
 {
 	// 곰탕이 진할수록 보상도 크다
 	const float HeatReward = HeatScale(YJJData::Tune().HeatReward);
-	const float GoldScale = (1.f + Bonus(EYJJStat::Gold, INDEX_NONE)) * FrontBonus * HeatReward * ModifierScale(EYJJModifierKind::Gold);
+	const float GoldScale = (1.f + Bonus(EYJJStat::Gold, INDEX_NONE)) * FrontBonus * HeatReward * ModifierScale(EYJJModifierKind::Gold) * BoilScale(&FYJJBoilStage::Gold);
 	const float SoulScale = (1.f + Bonus(EYJJStat::Souls, INDEX_NONE)) * FrontBonus * HeatReward;
 	const int32 MaxCorpses = YJJData::Tune().MaxCorpses;
 	for (const FYJJDeath& Death : Horde.Deaths)
@@ -1202,7 +1271,7 @@ void FYJJBattle::CollectRewards()
 			const float SoulMult = (Random.FRand() < SoulBurstChance ? SoulBurstMult : 1.f) * Pay;
 			Gold += Def.Bounty * GoldScale * GoldMult;
 			// 뼈는 냄비로 (마지막 단계에서는 더 들어가지 않는다). 화면 아래 솥 숫자가 오른다
-			AddBones(Def.Bones * Pay * ModifierScale(EYJJModifierKind::Bones));
+			AddBones(Def.Bones * Pay * ModifierScale(EYJJModifierKind::Bones) * BoilScale(&FYJJBoilStage::Bones));
 			Souls += Def.Souls * SoulScale * SoulMult;
 			SoulsEarned += Def.Souls * SoulScale * SoulMult;
 			++Kills;

@@ -331,7 +331,8 @@ private:
 	/** 영웅·보스 머리 위 작은 체력 게이지 */
 	void DrawUnitBars();
 	/** 연속 처치 숫자 (화면 오른쪽, 처치할수록 커지고 붉어진다) */
-	void DrawCombo();
+	/** 오른쪽 위 끓기 판: 냄비·불·거품, 단계 이름, 끓기 막대, 지금 받는 효과 */
+	void DrawBoil();
 	float BuyCountOf(int32 Index) const;
 	void DrawPlotTooltip();
 	void DrawTree();
@@ -604,11 +605,16 @@ private:
 	/** After 보다 큰 다음 학살 단계 */
 	static int32 NextMassacreStep(int32 After);
 	bool bBossSeen = false;
+	/** 지난 프레임에 Fever 였나 (막 끓어 넘칠 때 배너 한 번) */
+	bool bFeverSeen = false;
+	/** 끓기 판 거품이 퍼지는 자리 (번호마다 황금비로 흩는다) */
+	static constexpr float BoilBubbleSpread = 0.618f;
+	/** 끓기 판 효과 글 한 줄에 넣는 효과 수 */
+	static constexpr int32 BoilEffectsPerLine = 2;
 	TArray<FYJJCoinPop> CoinPops;
 	float CoinBudget = 0.f;
 	int32 ComboCount = 0;
 	float ComboTimer = 0.f;
-	float ComboPop = 0.f;
 	// 솥 숫자
 	TArray<FYJJPotPop> PotPops;
 	float LastPotBones = 0.f;

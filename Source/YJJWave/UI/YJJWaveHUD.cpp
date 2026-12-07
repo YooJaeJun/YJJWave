@@ -321,6 +321,7 @@ void AYJJWaveHUD::ResetBattleView()
 	NextMilestone = UI().MilestoneFirst;
 	NextMassacre = FMath::RoundToInt(UI().MassacreFirst);
 	bBossSeen = false;
+	bFeverSeen = false;
 	ShakeLeft = 0.f;
 	bGroundReady = false;
 	bTreeOpen = false;
@@ -446,7 +447,6 @@ void AYJJWaveHUD::Tick(float DeltaSeconds)
 	ComboTimer -= DeltaSeconds;
 	UpdateCoinPops(DeltaSeconds);
 	UpdatePotPops(DeltaSeconds);
-	ComboPop = FMath::Max(ComboPop - DeltaSeconds * UI().ComboPopSpeed, 0.f);
 	if (ComboTimer <= 0.f)
 	{
 		ComboCount = 0;
@@ -526,7 +526,7 @@ void AYJJWaveHUD::DrawHUD()
 	DrawWavePreview();
 	DrawTalks();
 	DrawBanners();
-	DrawCombo();
+	DrawBoil();
 	DrawSkillTexts();
 	DrawUnitInfo();
 	if (Battle()->bCardPending && !Battle()->bGameOver)
@@ -682,7 +682,6 @@ void AYJJWaveHUD::TakeDeaths()
 		{
 			++ComboCount;
 			ComboTimer = UI().ComboWindow;
-			ComboPop = 1.f;
 			// 금화가 튀어 오른다 (초당 몇 개까지만)
 			if (Def.Bounty > 0 && CoinBudget >= 1.f)
 			{
