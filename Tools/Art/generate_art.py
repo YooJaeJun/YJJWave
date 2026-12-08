@@ -987,8 +987,7 @@ def big_atlas(name):
             index = frame * sub_count + sub
             atlas.alpha_composite(img, ((index % BIG_SHEET_COLS) * cell, (index // BIG_SHEET_COLS) * cell))
     # 영웅은 메뉴(영웅 고르기)에서 크게 그려지므로 전장 도트보다 잘게
-    d = HERO_BIG_DOT if name in hero_units() else unit_dot(cell, unit_draw_sizes().get(name, cell))
-    return dot_pass(atlas, d)
+    return dot_pass(atlas, unit_dots()[name][1])
 
 
 PROP_W, PROP_H = 1024, 256   # Props.png 한 칸 (길목 바위: 가로로 긴 무더기)
@@ -1039,7 +1038,9 @@ def units_atlas():
         box = (0, row * UNIT_CELL, atlas.size[0], (row + 1) * UNIT_CELL)
         strip = atlas.crop(box)
         if strip.getbbox():
-            atlas.paste(dot_pass(strip, unit_dot(UNIT_CELL, sizes.get(names.get(row), UNIT_DOT_FALLBACK_SIZE))), box)
+            name = names.get(row)
+            d = unit_dots()[name][0] if name in unit_dots() else unit_dot(UNIT_CELL, sizes.get(name, UNIT_DOT_FALLBACK_SIZE))
+            atlas.paste(dot_pass(strip, d), box)
     return atlas
 
 
@@ -1060,6 +1061,15 @@ def hero_units():
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Content", "YJJWave", "Data", "Units.csv")
     with open(path, encoding="utf-8-sig", newline="") as f:
         return {r["Name"] for r in csv.DictReader(f) if r["Hero"] == "1"}
+
+
+def unit_dots():
+    """Units.csv: 이름 → (작은 그림 도트, 큰 그림 도트). 게임도 같은 값으로 메뉴에서 도트를 화면 정수 픽셀에 맞춘다.
+    새 유닛은 unit_dot() 이 고른 값을 적는다 (영웅 큰 그림은 HERO_BIG_DOT)"""
+    import csv
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Content", "YJJWave", "Data", "Units.csv")
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        return {r["Name"]: (int(r["Dot"]), int(r["BigDot"])) for r in csv.DictReader(f)}
 
 
 def unit_draw_sizes():
@@ -1436,13 +1446,20 @@ def fx_atlas():
     for name, make in (("dust", fx_dust_frame), ("impact", fx_burst_frame), ("slash", fx_slash_frame)):
         for f in range(FX_ANIM_FRAMES):
             atlas.alpha_composite(make(f), (f * FX_CELL, FX_ANIM_ROWS[name] * FX_CELL))
-    # 도트 격자 (서서히 사라지는 단계는 투명도를 몇 단으로). 그림자·그을음·고리·흰 타원은 크게 늘려 쓰니 매끈하게 둔다
-    return dot_pass(atlas, FX_DOT, alpha_levels=FX_ALPHA_LEVELS, keep_cells=FX_SMOOTH_CELLS, cell=FX_CELL)
+    # 도트 격자 (서서히 사라지는 단계는 투명도를 몇 단으로). 크게 늘려 쓰는 칸은 도트를 잘게 (화면에서 도트 크기가 유닛과 비슷하게)
+    coarse = dot_pass(atlas, FX_DOT, alpha_levels=FX_ALPHA_LEVELS)
+    fine = dot_pass(atlas, FX_FINE_DOT, alpha_levels=FX_ALPHA_LEVELS)
+    cells = list(FX_FINE_CELLS) + [FX_ANIM_ROWS["slash"] * 8 + f for f in range(FX_ANIM_FRAMES)]
+    for index in cells:
+        box = ((index % 8) * FX_CELL, (index // 8) * FX_CELL, (index % 8 + 1) * FX_CELL, (index // 8 + 1) * FX_CELL)
+        coarse.paste(fine.crop(box), box[:2])
+    return coarse
 
 
 FX_DOT = 4                         # Fx.png 256 칸 = 64 도트
 FX_ALPHA_LEVELS = 4                # 반투명 도트 단계 수
-FX_SMOOTH_CELLS = (0, 5, 7, 12)    # UILayout FxShadow·FxScorch·FxRing·FxBroth
+FX_FINE_DOT = 2                    # 크게 늘려 쓰는 효과 칸의 도트 (256 칸 = 128 도트)
+FX_FINE_CELLS = (5, 7, 9, 12, 14, 15, 17)   # UILayout FxScorch·FxRing·FxBlast·FxBroth·FxSteam·FxPromote·FxSlash (+ 휘두르기 프레임 줄)
 BUILDING_DOT = 4                   # Buildings.png 256 칸 = 64 도트 (냄비·뚜껑·강화 별·성벽 조각)
 
 def building(kind, tier=0):
@@ -2125,7 +2142,7 @@ GEMINI_LID_OVER = 1.12             # 뚜껑 너비 = 아가리 너비 × 이 배
 GEMINI_LID_SEAT = 0.62             # 뚜껑 그림에서 아가리 가운데에 걸리는 높이 (뚜껑 높이 비율)
 GEMINI_POT_MOUTH = (0.231, 0.539, 0.122)   # 솥 아가리 가운데 y, 너비, 높이 (칸 비율, 솥 너비 GEMINI_POT_WIDTH 기준)
 STAR_WHITE_LIFT = 70               # 흰 별: 밝기를 이만큼 올린다
-UI_DOT = 2                         # UI.png 도트 한 칸 (128 칸 기준 64x64). 32x32 는 영웅 얼굴·주문 아이콘을 크게 그리면 뭉개져 보였다
+UI_DOT = 2                         # UI.png 도트 한 칸 (UILayout UiDot 과 같게) (128 칸 기준 64x64). 32x32 는 영웅 얼굴·주문 아이콘을 크게 그리면 뭉개져 보였다
 UI_PALETTE_SOURCES = ("Ground.png", "Buildings.png", "Units.png", "Props.png")   # UI 색을 맞출 도트 그림 (Content/YJJWave/Art)
 UI_PALETTE_COLORS = 64             # 공용 색 수
 UI_PALETTE_REDUCE = 4              # 색을 뽑을 때 줄이는 배율 (빠르게)
