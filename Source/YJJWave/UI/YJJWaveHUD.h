@@ -152,6 +152,7 @@ enum class EYJJMapPanel : uint8
 	Perks,
 	Barracks,
 	Dex,
+	Ranking,
 	None,
 };
 
@@ -210,7 +211,7 @@ public:
 	bool IsScoopDone() const;
 	/** 국자 뜨기가 시작된 지 (실제 시간) */
 	float GetScoopAge() const { return ScoopAge; }
-	void OpenMapPanel(EYJJMapPanel Panel) { MapPanel = Panel; bTreeOpen = Panel == EYJJMapPanel::Perks; BookView = 0; }
+	void OpenMapPanel(EYJJMapPanel Panel) { MapPanel = Panel; bTreeOpen = Panel == EYJJMapPanel::Perks; BookView = Panel == EYJJMapPanel::Ranking ? INDEX_NONE : 0; }
 	/** 오토파일럿 스크린샷용: 마우스 대신 이 별의 설명창을 띄운다 (INDEX_NONE이면 마우스) */
 	void SetForcedHoverPerk(int32 Perk) { ForcedHoverPerk = Perk; }
 	/** 지금 말풍선이 뜬 지 (없으면 음수, 오토파일럿 스크린샷용) */
@@ -367,6 +368,8 @@ private:
 	void DrawBarracksBook();
 	/** 양념 도감: 찾은 요리와 대표 요리 */
 	void DrawDexBook();
+	/** 랭킹 창: 왼쪽 스테이지 목록 · 오른쪽 그 스테이지 상위 기록 */
+	void DrawRankingBook();
 	/** 결과 창 아래쪽: 곰탕·뼈 육수 한 줄 + 전리품 카드 (RowY 부터, 다 그린 아래 y 를 돌려준다) */
 	float DrawResultLoot(float X, float W, float RowY, float Alpha);
 	/** 좌측 패널 머리 아래: 곰탕·오늘의 적·대표 요리 (있을 때만, 다음 y 를 돌려준다) */
@@ -597,7 +600,11 @@ private:
 	static constexpr int32 HeroSlotCount = 2;
 	/** 도감 가운데 아래 칸 수 (대표 요리 하나) */
 	static constexpr int32 DexCenterSlots = 1;
-	static constexpr int32 MapPanelCount = static_cast<int32>(EYJJMapPanel::None);   // 영웅·주문·특성·병영·도감
+	static constexpr int32 MapPanelCount = static_cast<int32>(EYJJMapPanel::None);   // 영웅·주문·특성·병영·도감·랭킹
+	/** 랭킹 창 기록 칸 너비 비율: 순위·점수·처치·별·곰탕·영웅·시간·날짜 */
+	static constexpr int32 RankColumnCount = 8;
+	static constexpr float RankColumns[RankColumnCount] = { 0.08f, 0.2f, 0.14f, 0.16f, 0.1f, 0.1f, 0.1f, 0.12f };
+	static constexpr int32 SecondsPerMinute = 60;
 	int32 HoverPerk = INDEX_NONE;
 	int32 ForcedHoverPerk = INDEX_NONE;
 	float FrameMs = 0.f;

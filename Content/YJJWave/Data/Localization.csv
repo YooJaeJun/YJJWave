@@ -477,3 +477,19 @@ Mod.Marrow,골수 가득,Full of Marrow,
 Mod.MarrowDesc,뼈 +50%,Bones +50%,
 Mod.Haunted,원한 가득,Full of Grudges,
 Mod.HauntedDesc,영혼 +50%,Souls +50%,
+Map.Ranking,랭킹,Ranks,월드맵 버튼
+Rank.BoardTitle,{0} 기록,{0} Records,랭킹 창 제목
+Rank.Hint,점수 = 처치 + 승리 + 별 · 곰탕 한 단계마다 +{0}%,"Score = kills + win + stars, +{0}% per broth level",랭킹 창 점수 설명
+Rank.ColPlace,순위,#,랭킹 칸 머리
+Rank.ColScore,점수,Score,랭킹 칸 머리
+Rank.ColKills,처치,Kills,랭킹 칸 머리
+Rank.ColStars,별,Stars,랭킹 칸 머리
+Rank.ColHeat,곰탕,Broth,랭킹 칸 머리
+Rank.ColHero,영웅,Hero,랭킹 칸 머리
+Rank.ColTime,시간,Time,랭킹 칸 머리
+Rank.ColDate,날짜,Date,랭킹 칸 머리
+Rank.Empty,아직 기록이 없다,No records yet,랭킹 창 빈 판
+Rank.Lost,패배,Lost,랭킹 진 판
+UI.RankBest,점수 {0}  새 최고 기록!,Score {0}  New best!,결과 창 랭킹 1위
+UI.RankPlace,점수 {0}  이 스테이지 {1}위,Score {0}  Rank #{1} on this stage,결과 창 랭킹
+UI.RankOut,점수 {0}  순위 밖,Score {0}  Not ranked,결과 창 랭킹 밖

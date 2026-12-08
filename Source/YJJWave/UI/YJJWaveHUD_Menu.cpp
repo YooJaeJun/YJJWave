@@ -271,7 +271,7 @@ void AYJJWaveHUD::MapFit(FVector2f& OutOrigin, FVector2f& OutSize) const
 
 void AYJJWaveHUD::DrawMapButtons()
 {
-	// 월드맵 우측 하단: 그림 + 아래 글자 버튼 셋 (영웅 · 주문 · 특성). 창이 열려 있으면 왼쪽 위 닫기만
+	// 월드맵 우측 하단: 그림 + 아래 글자 버튼 (영웅 · 주문 · 특성 · 병영 · 도감 · 랭킹). 창이 열려 있으면 왼쪽 위 닫기만
 	const FYJJUILayout& L = UI();
 	if (MapPanel != EYJJMapPanel::None)
 	{
@@ -284,8 +284,8 @@ void AYJJWaveHUD::DrawMapButtons()
 	const AYJJWaveGameMode* Mode = GetWorld()->GetAuthGameMode<AYJJWaveGameMode>();
 	const int32 HeroFace = Mode && YJJData::Heroes().Num() > 0 ? YJJData::Heroes()[YJJData::HeroIndex(Mode->GetProgress().Hero)].Portrait : FMath::RoundToInt(L.UiHero);
 	const int32 BarracksIcon = YJJData::Buildings().Num() > 0 ? YJJData::Building(0).IconCol : FMath::RoundToInt(L.UiSword);
-	const int32 Icons[MapPanelCount] = { HeroFace, FMath::RoundToInt(L.UiMeteor), FMath::RoundToInt(L.UiBigStar), BarracksIcon, FMath::RoundToInt(L.UiPot) };
-	const TCHAR* Keys[MapPanelCount] = { TEXT("Map.Heroes"), TEXT("Map.Spells"), TEXT("Map.Perks"), TEXT("Map.Barracks"), TEXT("Map.Dex") };
+	const int32 Icons[MapPanelCount] = { HeroFace, FMath::RoundToInt(L.UiMeteor), FMath::RoundToInt(L.UiBigStar), BarracksIcon, FMath::RoundToInt(L.UiPot), FMath::RoundToInt(L.UiRank) };
+	const TCHAR* Keys[MapPanelCount] = { TEXT("Map.Heroes"), TEXT("Map.Spells"), TEXT("Map.Perks"), TEXT("Map.Barracks"), TEXT("Map.Dex"), TEXT("Map.Ranking") };
 	const float Size = L.MapButtonSize;
 	const float LabelH = L.MidText + L.PanelPad;
 	const float Y = VirtualHeight - L.MapButtonMargin - Size - LabelH;

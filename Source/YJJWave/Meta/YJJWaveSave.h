@@ -36,9 +36,10 @@ public:
 
 	static FYJJProgress Load();
 	static void Store(const FYJJProgress& Progress);
+	/** 진행 저장 슬롯 이름 (랭킹 저장도 이 이름 뒤에 붙인다) */
+	static FString SlotName();
 
 private:
-	static FString SlotName();
 	/** 서명할 내용 (순서·형식이 바뀌면 옛 저장이 무효가 된다) */
 	FString SignedContent() const;
 

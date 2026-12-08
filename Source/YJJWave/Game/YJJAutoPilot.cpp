@@ -40,11 +40,11 @@ bool FYJJAutoPilot::TickMenus(float RealDeltaSeconds)
 	case 0: Mode->TakeShot(FString::Printf(TEXT("%sTitle"), ShotPrefix)); return false;
 	case 1: Mode->GoToWorldMap(); return false;
 	case 2: Mode->TakeShot(FString::Printf(TEXT("%sWorldMap"), ShotPrefix)); return false;
-	case 3: case 5: case 7: case 9: case 11:
-		// 월드맵 창 다섯 (영웅·주문·특성·병영·도감) 을 하나씩 열어 찍는다
+	case 3: case 5: case 7: case 9: case 11: case 13:
+		// 월드맵 창 여섯 (영웅·주문·특성·병영·도감·랭킹) 을 하나씩 열어 찍는다
 		if (AYJJWaveHUD* HUD = Cast<AYJJWaveHUD>(Mode->GetWorld()->GetFirstPlayerController() ? Mode->GetWorld()->GetFirstPlayerController()->GetHUD() : nullptr))
 		{
-			HUD->OpenMapPanel(MenuStep == 4 ? EYJJMapPanel::Heroes : MenuStep == 6 ? EYJJMapPanel::Skills : MenuStep == 8 ? EYJJMapPanel::Perks : MenuStep == 10 ? EYJJMapPanel::Barracks : EYJJMapPanel::Dex);
+			HUD->OpenMapPanel(MenuStep == 4 ? EYJJMapPanel::Heroes : MenuStep == 6 ? EYJJMapPanel::Skills : MenuStep == 8 ? EYJJMapPanel::Perks : MenuStep == 10 ? EYJJMapPanel::Barracks : MenuStep == 12 ? EYJJMapPanel::Dex : EYJJMapPanel::Ranking);
 		}
 		return false;
 	case 4: Mode->TakeShot(FString::Printf(TEXT("%sMapHeroes"), ShotPrefix)); return false;
@@ -52,6 +52,7 @@ bool FYJJAutoPilot::TickMenus(float RealDeltaSeconds)
 	case 8: Mode->TakeShot(FString::Printf(TEXT("%sMapPerks"), ShotPrefix)); return false;
 	case 10: Mode->TakeShot(FString::Printf(TEXT("%sMapBarracks"), ShotPrefix)); return false;
 	case 12: Mode->TakeShot(FString::Printf(TEXT("%sMapDex"), ShotPrefix)); return false;
+	case 14: Mode->TakeShot(FString::Printf(TEXT("%sMapRanking"), ShotPrefix)); return false;
 	default:
 		if (AYJJWaveHUD* HUD = Cast<AYJJWaveHUD>(Mode->GetWorld()->GetFirstPlayerController() ? Mode->GetWorld()->GetFirstPlayerController()->GetHUD() : nullptr))
 		{

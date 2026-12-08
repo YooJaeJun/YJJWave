@@ -2,6 +2,7 @@
 #include "Data/YJJGameData.h"
 #include "Game/YJJAutoPilot.h"
 #include "Meta/YJJWaveSave.h"
+#include "Meta/YJJRanking.h"
 #include "Audio/YJJAudio.h"
 #include "Meta/YJJOptions.h"
 #include "Misc/Paths.h"
@@ -108,6 +109,10 @@ void AYJJWaveGameMode::SettleResult()
 {
 	const FYJJTuning& T = YJJData::Tune();
 	HeatRaised = 0;
+	// 랭킹: 곰탕이 진해지기 전, 이 판을 한 단계로 점수를 낸다
+	const FYJJRankEntry Entry = YJJRanking::MakeEntry(Battle, YJJMeta::StageHeat(Progress, Battle.Stage), Progress.Hero);
+	LastRankScore = Entry.Score;
+	LastRankPlace = YJJRanking::Service().Submit(Battle.Stage, Entry);
 	if (Battle.bVictory)
 	{
 		Progress.Cleared = FMath::Max(Progress.Cleared, Battle.Stage + 1);

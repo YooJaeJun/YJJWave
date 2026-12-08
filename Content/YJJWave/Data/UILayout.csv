@@ -570,3 +570,6 @@ DexCardW,250,도감 창 요리 카드 너비
 DexCardH,150,도감 창 요리 카드 높이
 DexCols,4,도감 창 한 줄 요리 수
 HeatLineGap,6,전투 화면 곰탕·오늘의 적 글자 줄 간격
+RankStageRowH,72,랭킹 창: 왼쪽 스테이지 줄 높이
+RankRowH,64,랭킹 창: 기록 한 줄 높이
+UiRank,49,UI 칸: 랭킹 버튼 그림

@@ -81,6 +81,9 @@ public:
 	bool PickLoot(int32 Choice);
 	/** 방금 이 판에서 곰탕이 진해졌다 (결과 창 글자, 아니면 0) */
 	int32 HeatRaisedTo() const { return HeatRaised; }
+	/** 방금 끝난 판의 랭킹 점수와 순위 (0부터, 순위 밖이면 INDEX_NONE) */
+	int64 RankScore() const { return LastRankScore; }
+	int32 RankPlace() const { return LastRankPlace; }
 
 	// ---- 화면 흐름 ----
 	EYJJScreen GetScreen() const { return Screen; }
@@ -113,6 +116,8 @@ private:
 	TArray<FYJJLootOffer> Loot;
 	int32 LootPicks = 0;
 	int32 HeatRaised = 0;
+	int64 LastRankScore = 0;
+	int32 LastRankPlace = INDEX_NONE;
 	FRandomStream LootRandom;
 	/** 판이 끝났을 때 한 번: 별·깬 스테이지·곰탕·뼈 육수·전리품 후보 */
 	void SettleResult();

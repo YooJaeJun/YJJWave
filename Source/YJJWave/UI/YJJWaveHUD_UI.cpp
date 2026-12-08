@@ -401,9 +401,9 @@ void AYJJWaveHUD::DrawGameOver()
 	const float Scale = FMath::Lerp(L.ResultPopStart, 1.f, 1.f - FMath::Square(1.f - Pop)) + FMath::Sin(Pop * UE_PI) * L.ResultPopOvershoot;
 	DrawBox(0.f, 0.f, VirtualW, VirtualHeight, YJJUI::WithAlpha(YJJUI::Shade, Pop));
 	const bool bWon = Current->bVictory;
-	// 곰탕·뼈 육수 줄과 전리품 카드 줄만큼 창이 길어진다
+	// 랭킹 점수 줄, 곰탕·뼈 육수 줄과 전리품 카드 줄만큼 창이 길어진다
 	const AYJJWaveGameMode* MetaMode = GetWorld()->GetAuthGameMode<AYJJWaveGameMode>();
-	const int32 MetaLines = MetaMode ? (MetaMode->HeatRaisedTo() > 0 ? 1 : 0) + (MetaMode->GetProgress().StockBones > 0.f ? 1 : 0) : 0;
+	const int32 MetaLines = MetaMode ? 1 + (MetaMode->HeatRaisedTo() > 0 ? 1 : 0) + (MetaMode->GetProgress().StockBones > 0.f ? 1 : 0) : 0;
 	const float LootArea = MetaMode && MetaMode->LootPicksLeft() > 0 ? L.MidText + L.PanelPad * 2.f + L.PanelPad * Half + L.LootCardH : 0.f;
 	const float W = L.GameOverW * Scale;
 	const float H = (L.ResultWinH + MetaLines * L.TipLineH + LootArea) * Scale;
@@ -483,6 +483,12 @@ float AYJJWaveHUD::DrawResultLoot(float X, float W, float RowY, float Alpha)
 	const float Pad = L.PanelPad;
 	const FYJJTuning& T = YJJData::Tune();
 	// 이겼으면 곰탕이 진해진 것, 졌으면 다음 판으로 넘어가는 뼈 육수
+	// 랭킹: 점수와 이 스테이지 순위 (1위면 새 최고 기록)
+	const int32 Place = Mode->RankPlace();
+	const FString Score = FormatCount(static_cast<double>(Mode->RankScore()));
+	const FString RankLine = Place == 0 ? YJJLoc::Format(TEXT("UI.RankBest"), { Score }) : Place == INDEX_NONE ? YJJLoc::Format(TEXT("UI.RankOut"), { Score }) : YJJLoc::Format(TEXT("UI.RankPlace"), { Score, Place + 1 });
+	DrawValueLabel(RankLine, X + Pad * 2.f, RowY, L.SmallText, YJJUI::WithAlpha(Place == 0 ? YJJUI::Highlight : YJJUI::Paper, Alpha), W - Pad * 4.f);
+	RowY += L.TipLineH;
 	if (Mode->HeatRaisedTo() > 0)
 	{
 		DrawValueLabel(YJJLoc::Format(TEXT("UI.HeatUp"), { Mode->HeatRaisedTo(), FMath::RoundToInt(T.HeatEnemyRate * Mode->HeatRaisedTo() * YJJMeta::Percent), FMath::RoundToInt(T.HeatReward * Mode->HeatRaisedTo() * YJJMeta::Percent) }),

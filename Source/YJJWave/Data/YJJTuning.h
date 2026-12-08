@@ -215,6 +215,12 @@ struct FYJJTuning
 	UPROPERTY() float HeatEnemyHP = 0.f;   // 곰탕 한 단계마다 적 체력 +비율
 	UPROPERTY() float HeatReward = 0.f;   // 곰탕 한 단계마다 금화·영혼 +비율
 	UPROPERTY() float ModifierMinHeat = 0.f;   // 오늘의 적 변화가 붙는 곰탕 단계 (깬 스테이지부터)
+	// ---- 랭킹 (Meta/YJJRanking.h) ----
+	UPROPERTY() float RankKillPoint = 0.f;   // 랭킹 점수: 처치 하나
+	UPROPERTY() float RankVictoryPoint = 0.f;   // 랭킹 점수: 이긴 판
+	UPROPERTY() float RankStarPoint = 0.f;   // 랭킹 점수: 별 하나 (이긴 판만)
+	UPROPERTY() float RankHeatScale = 0.f;   // 랭킹 점수: 곰탕 한 단계마다 +비율
+	UPROPERTY() float RankSize = 0.f;   // 스테이지마다 남기는 기록 수
 };
 
 /**
@@ -814,4 +820,7 @@ struct FYJJUILayout
 	UPROPERTY() float DexCardH = 0.f;   // 도감 창 요리 카드 높이
 	UPROPERTY() float DexCols = 0.f;   // 도감 창 한 줄 요리 수
 	UPROPERTY() float HeatLineGap = 0.f;   // 전투 화면 곰탕·오늘의 적 글자 줄 간격
+	UPROPERTY() float RankStageRowH = 0.f;   // 랭킹 창: 왼쪽 스테이지 줄 높이
+	UPROPERTY() float RankRowH = 0.f;   // 랭킹 창: 기록 한 줄 높이
+	UPROPERTY() float UiRank = 0.f;   // UI 칸: 랭킹 버튼 그림
 };

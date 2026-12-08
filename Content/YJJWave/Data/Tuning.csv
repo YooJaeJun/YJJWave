@@ -181,3 +181,8 @@ HeatEnemyRate,0.2,곰탕 한 단계마다 적 생산 +비율
 HeatEnemyHP,0.15,곰탕 한 단계마다 적 체력 +비율
 HeatReward,0.25,곰탕 한 단계마다 금화·영혼 +비율
 ModifierMinHeat,1,오늘의 적 변화가 붙는 곰탕 단계 (깬 스테이지부터)
+RankKillPoint,1,랭킹 점수: 처치 하나
+RankVictoryPoint,5000,랭킹 점수: 이긴 판
+RankStarPoint,2000,랭킹 점수: 별 하나 (이긴 판만)
+RankHeatScale,0.25,랭킹 점수: 곰탕 한 단계마다 +비율
+RankSize,10,스테이지마다 남기는 기록 수

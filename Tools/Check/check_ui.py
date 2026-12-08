@@ -51,6 +51,10 @@ VERBOSE = "-v" in sys.argv
 ACCEPT = "--accept" in sys.argv
 # 이 검사기가 따라 하는 게임 함수와 그 본문 지문. 게임 쪽이 바뀌면 검사기 계산도 맞춰 고친 뒤 --accept 로 새 지문을 적는다
 # (2026-12-07: 게임 LayoutBook 이 자기 자신을 참조하는 버그가 있었는데 검사기는 의도한 식으로 계산해 통과시켰다)
+# YJJWaveHUD.h RankColumns 와 같다 (순위·점수·처치·별·곰탕·영웅·시간·날짜)
+RANK_COLUMNS = (0.08, 0.2, 0.14, 0.16, 0.1, 0.1, 0.1, 0.12)
+RANK_HEADS = ("Rank.ColPlace", "Rank.ColScore", "Rank.ColKills", "Rank.ColStars", "Rank.ColHeat", "Rank.ColHero", "Rank.ColTime", "Rank.ColDate")
+
 MIRRORED = {
     "LayoutBook": "7b8edc91d5a3",
     "FitBookTiles": "bee1a6ffd811",
@@ -368,6 +372,24 @@ def check_info_columns(s):
         for r in RECIPES:
             s.fit_line("요리 이름", r["NameKey"], loc(r["NameKey"], lang), L["TitleText"], text_w, lang, True, TITLE_SHRINK_WARN)
             s.fit_line("요리 효과", r["DescKey"], loc(r["DescKey"], lang), L["MidText"], text_w, lang, True)
+        # 랭킹 (YJJWaveHUD_Meta.cpp DrawRankingBook): 왼쪽 스테이지 줄, 오른쪽 기록판 칸
+        b = layout_book(s, 1)
+        row_w = b["ListW"] - pad * 2 - L["PanelPad"] * 2
+        list_top = b["Top"] + pad * 2 + L["BigText"]
+        row_h = min(L["RankStageRowH"], (b["Bottom"] - pad - list_top + L["BookTileGap"]) / max(len(STAGES), 1) - L["BookTileGap"])
+        if row_h < L["MidText"] + L["PanelPad"]:
+            s.problem("[%s] 랭킹 스테이지 줄이 글자보다 낮음 (%.0f)" % (lang, row_h))
+        for r in STAGES:
+            s.fit_line("랭킹 스테이지", r["NameKey"], loc(r["NameKey"], lang), L["MidText"], row_w, lang, True)
+        board_w = s.vw - pad - (b["ListX"] + b["ListW"] + pad) - pad * 2
+        s.fit_line("랭킹 제목", "Rank.BoardTitle", fmt(loc("Rank.BoardTitle", lang), loc(STAGES[0]["NameKey"], lang)), L["TitleText"], board_w, lang, True, TITLE_SHRINK_WARN)
+        s.fit_line("랭킹 설명", "Rank.Hint", loc("Rank.Hint", lang), L["SmallText"], board_w, lang, True)
+        for key, share in zip(RANK_HEADS, RANK_COLUMNS):
+            s.fit_line("랭킹 칸 머리", key, loc(key, lang), L["SmallText"], board_w * share, lang, True)
+        s.fit_line("랭킹 진 판", "Rank.Lost", loc("Rank.Lost", lang), L["SmallText"], board_w * RANK_COLUMNS[3], lang, True)
+        s.fit_line("랭킹 빈 판", "Rank.Empty", loc("Rank.Empty", lang), L["MidText"], board_w, lang, True)
+        for key in ("UI.RankBest", "UI.RankPlace", "UI.RankOut"):
+            s.fit_line("결과 창 랭킹", key, fmt(loc(key, lang), "1,234,567", 10), L["SmallText"], L["GameOverW"] - L["PanelPad"] * 4, lang, True)
 
 
 def check_map(s):
@@ -375,8 +397,8 @@ def check_map(s):
     pad = L["PanelPad"]
     if VERBOSE:
         notes.append("[%s] 월드맵: 그림 %.0fx%.0f, 시작 (%.0f, %.0f), 가상 너비 %.0f" % (s.tag, size[0], size[1], origin[0], origin[1], s.vw))
-    # 오른쪽 아래 버튼 다섯 + 왼쪽 위 머리글 + 오른쪽 위 타이틀로 버튼
-    count = 5
+    # 오른쪽 아래 버튼 여섯 + 왼쪽 위 머리글 + 오른쪽 위 타이틀로 버튼
+    count = 6
     btn = L["MapButtonSize"]
     buttons_x = s.vw - L["MapButtonMargin"] - count * btn - (count - 1) * L["MapButtonGap"]
     buttons_y = VIRTUAL_H - L["MapButtonMargin"] - btn - (L["MidText"] + pad)
@@ -387,7 +409,7 @@ def check_map(s):
     if buttons_x < 0:
         s.problem("월드맵 버튼 줄이 화면보다 넓음")
     for lang in LANGS:
-        for key in ("Map.Heroes", "Map.Spells", "Map.Perks", "Map.Barracks", "Map.Dex"):
+        for key in ("Map.Heroes", "Map.Spells", "Map.Perks", "Map.Barracks", "Map.Dex", "Map.Ranking"):
             s.fit_line("월드맵 버튼", key, loc(key, lang), L["MidText"], btn, lang, True)
         s.fit_line("월드맵 타이틀로", "Map.Back", loc("Map.Back", lang), L["MidText"], L["TitleButtonW"] - pad, lang, True)
         s.fit_line("월드맵 머리글", "Map.Hint", loc("Map.Hint", lang), L["SmallText"], L["MapHeaderW"] - L["TextPad"] * 2, lang, True)

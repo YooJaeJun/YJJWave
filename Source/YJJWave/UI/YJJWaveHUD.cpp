@@ -513,6 +513,10 @@ void AYJJWaveHUD::DrawHUD()
 			{
 				DrawDexBook();
 			}
+			else if (MapPanel == EYJJMapPanel::Ranking)
+			{
+				DrawRankingBook();
+			}
 			DrawMapButtons();
 		}
 		if (bOptionsOpen)
