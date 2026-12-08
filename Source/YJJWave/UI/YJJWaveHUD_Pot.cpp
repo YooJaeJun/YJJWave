@@ -103,7 +103,7 @@ float AYJJWaveHUD::DrawPotPanel(float X, float Y, float W)
 		// 뚜껑을 열거나 끓어 넘칠 때 크게 한 번 (넘칠 땐 더 크게)
 		const float Ages[] = { Current->PotLidAge(), Current->PotOverflowAge() };
 		const float BurstScales[] = { 1.f, T.PotOverflowSteamScale };
-		const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, FxAtlas.Texture, 1 + Bubbles + Puffs + static_cast<int32>(UE_ARRAY_COUNT(Ages)));
+		const FYJJQuadBatch Batch = BeginPointBatch(Canvas->Canvas, FxAtlas.Texture, 1 + Bubbles + Puffs + static_cast<int32>(UE_ARRAY_COUNT(Ages)));
 		if (Current->PotBones() > 0.f)
 		{
 			const FLinearColor Color = Stage == INDEX_NONE ? YJJUI::WithAlpha(Broth[0].Color, Fill) : Broth[Stage].Color;

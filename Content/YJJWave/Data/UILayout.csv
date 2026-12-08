@@ -573,3 +573,7 @@ HeatLineGap,6,전투 화면 곰탕·오늘의 적 글자 줄 간격
 RankStageRowH,72,랭킹 창: 왼쪽 스테이지 줄 높이
 RankRowH,64,랭킹 창: 기록 한 줄 높이
 UiRank,49,UI 칸: 랭킹 버튼 그림
+UiDot,2,UI.png 도트 한 칸 (generate_art.py UI_DOT 와 같게)
+DotSnapMinPx,2,도트 하나가 화면 이 픽셀 이상으로 커지면 점 샘플링 + 정수 배로 맞춘다
+DotSnapSlack,0.15,정수 배로 맞출 때 원래 크기보다 이 비율까지는 커져도 된다 (넘으면 한 단계 작게)
+DotSnapMaxPx,4,메뉴에서 도트 하나가 커질 수 있는 최대 크기 (가상 px)

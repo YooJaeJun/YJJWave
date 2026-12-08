@@ -137,7 +137,7 @@ void AYJJWaveHUD::DrawWall()
 	// 성벽 그림자: 성벽 밑동을 따라 끊김 없는 띠 (오른쪽 아래로 조금 비껴 땅에 드리운다). 성문 자리도 탑 그림자가 이어진다
 	if (FxAtlas.Texture)
 	{
-		const FYJJQuadBatch Shadows = BeginBatch(Canvas->Canvas, FxAtlas.Texture, Count + 2);
+		const FYJJQuadBatch Shadows = BeginPointBatch(Canvas->Canvas, FxAtlas.Texture, Count + 2);
 		const FVector2f Size = FVector2f(L.WallDrawSize * L.WallShadowW, Seg * L.WallShadowH) * Zoom;
 		for (int32 Index = 0; Index < Count; ++Index)
 		{
@@ -327,7 +327,7 @@ void AYJJWaveHUD::DrawBoil()
 	// 냄비 밑 장작불 (냄비 앞에): 단계가 오를수록 크고 많이 일렁인다 (Fx 그림은 화면 픽셀로)
 	{
 		const int32 Flames = Current->BoilStage + 1;
-		const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, FxAtlas.Texture, Flames);
+		const FYJJQuadBatch Batch = BeginPointBatch(Canvas->Canvas, FxAtlas.Texture, Flames);
 		for (int32 Index = 0; Index < Flames; ++Index)
 		{
 			const float Flicker = 1.f + L.BoilFlameFlicker * FMath::Sin(UE_TWO_PI * L.BoilFlameHz * AnimClock + Index);
@@ -340,7 +340,7 @@ void AYJJWaveHUD::DrawBoil()
 	const int32 Bubbles = FMath::RoundToInt(L.BoilBubbleMax * Heat);
 	if (Bubbles > 0)
 	{
-		const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, FxAtlas.Texture, Bubbles);
+		const FYJJQuadBatch Batch = BeginPointBatch(Canvas->Canvas, FxAtlas.Texture, Bubbles);
 		const FLinearColor BubbleColor = FMath::Lerp(Stage.Color, FLinearColor::White, Half);
 		for (int32 Index = 0; Index < Bubbles; ++Index)
 		{
@@ -488,7 +488,7 @@ void AYJJWaveHUD::DrawCamp()
 	// 병영 그림자 (땅에 붙어 보이게). 빈 건설 터는 땅에 깔린 흙이라 그림자가 없다
 	if (FxAtlas.Texture)
 	{
-		const FYJJQuadBatch Shadows = BeginBatch(Canvas->Canvas, FxAtlas.Texture, Current->Plots.Num() * 2);
+		const FYJJQuadBatch Shadows = BeginPointBatch(Canvas->Canvas, FxAtlas.Texture, Current->Plots.Num() * 2);
 		for (const FYJJPlot& Plot : Current->Plots)
 		{
 			if (Plot.Building == INDEX_NONE)
@@ -630,7 +630,7 @@ void AYJJWaveHUD::DrawUnits()
 	if (Zoom >= L.ShadowMinZoom)
 	{
 		// 유닛마다 두 장: 넓고 옅은 그림자 + 발밑의 작고 진한 접지 그림자 (땅에 붙어 보이게)
-		TArray<FYJJSpriteInstance>& Shadows = FYJJSpriteRenderItem::Add(Canvas->Canvas, FxAtlas.Texture->GetResource(), Count * 2);
+		TArray<FYJJSpriteInstance>& Shadows = FYJJSpriteRenderItem::Add(Canvas->Canvas, FxPointResource(), Count * 2);
 		const FVector2f ShadowUV = FxAtlas.UV(FMath::RoundToInt(L.FxShadow));
 		const FLinearColor ShadowColor(1.f, 1.f, 1.f, L.ShadowAlpha);
 		const FLinearColor ContactColor(1.f, 1.f, 1.f, L.ContactShadowAlpha);
@@ -915,7 +915,7 @@ void AYJJWaveHUD::DrawEffects()
 	{
 		return;
 	}
-	const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, FxAtlas.Texture, Current->Effects.Num() * EffectQuadsGuess);
+	const FYJJQuadBatch Batch = BeginPointBatch(Canvas->Canvas, FxAtlas.Texture, Current->Effects.Num() * EffectQuadsGuess);
 	for (const FYJJEffect& Effect : Current->Effects)
 	{
 		const float T = FMath::Clamp(Effect.Age / FMath::Max(Effect.Life, KINDA_SMALL_NUMBER), 0.f, 1.f);
@@ -1045,7 +1045,7 @@ void AYJJWaveHUD::DrawSpellAim()
 	}
 	const EYJJSpell Spell = static_cast<EYJJSpell>(AimingSpell);
 	const FYJJSpellStats Stats = Battle()->SpellNow(Spell);
-	const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, FxAtlas.Texture, EffectQuadsGuess);
+	const FYJJQuadBatch Batch = BeginPointBatch(Canvas->Canvas, FxAtlas.Texture, EffectQuadsGuess);
 	const FLinearColor Color = YJJUI::WithAlpha(YJJUI::Highlight, UI().AimAlpha);
 	const float Size = Stats.Radius * 2.f * Zoom;
 	AddQuad(Batch, MouseScreen() - FVector2f(Size * Half), FVector2f(Size), FxAtlas.UV(FMath::RoundToInt(UI().FxRing)), FxAtlas.CellUV, Color, false);

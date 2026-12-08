@@ -495,6 +495,10 @@ struct FYJJUILayout
 	UPROPERTY() float FxCell = 0.f;   // Fx.png 칸 크기
 	UPROPERTY() float BuildingCell = 0.f;   // Buildings.png 칸 크기
 	UPROPERTY() float UiCell = 0.f;   // UI.png 칸 크기
+	UPROPERTY() float UiDot = 0.f;   // UI.png 도트 한 칸 (generate_art.py UI_DOT 와 같게)
+	UPROPERTY() float DotSnapMinPx = 0.f;   // 도트 하나가 화면 이 픽셀 이상으로 커지면 점 샘플링 + 정수 배로 맞춘다
+	UPROPERTY() float DotSnapMaxPx = 0.f;   // 메뉴에서 도트 하나가 커질 수 있는 최대 크기 (가상 px)
+	UPROPERTY() float DotSnapSlack = 0.f;   // 정수 배로 맞출 때 원래 크기보다 이 비율까지는 커져도 된다 (넘으면 한 단계 작게)
 	UPROPERTY() float ProjectileRow = 0.f;   // Units.png 투사체 줄
 	UPROPERTY() float AnimWalkFirst = 0.f;   // Units.png 걷기 첫 칸
 	UPROPERTY() float AnimWalkFrames = 0.f;   // 걷기 칸 수 (그림 크기만큼 걸을 때 한 바퀴)

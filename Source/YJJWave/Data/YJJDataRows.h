@@ -71,6 +71,9 @@ struct FYJJUnitRow : public FTableRowBase
 	UPROPERTY() float FootX = 0.f;
 	/** 그림 칸에서 발(밑동)이 닿는 세로 위치 (위=0 아래=1. 0 = UILayout FootAnchor). 건물처럼 밑동이 칸 바닥보다 위면 그림을 내려 그림자에 붙인다 */
 	UPROPERTY() float FootY = 0.f;
+	/** 그림 도트 한 칸 (Units.png 작은 그림, Big_이름.png 큰 그림). Tools/Art/generate_art.py 가 이 값으로 도트를 찍는다 */
+	UPROPERTY() int32 Dot = 0;
+	UPROPERTY() int32 BigDot = 0;
 	UPROPERTY() FString PromoteTo;
 	UPROPERTY() int32 PromoteKills = 0;
 	UPROPERTY() float Bones = 0.f;

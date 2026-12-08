@@ -5,6 +5,7 @@
 #include "Data/YJJTuning.h"
 #include "GameFramework/HUD.h"
 #include "HAL/IConsoleManager.h"
+#include "Render/YJJPointTexture.h"
 #include "Render/YJJTextureLoader.h"
 #include "Sim/YJJHorde.h"
 #include "Sim/YJJWaveTypes.h"
@@ -165,6 +166,7 @@ public:
 	AYJJWaveHUD();
 
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void DrawHUD() override;
 
@@ -323,6 +325,18 @@ private:
 
 	// 사각형 배치 (캔버스 배치에 직접)
 	FYJJQuadBatch BeginBatch(FCanvas* Target, UTexture2D* Texture, int32 ExpectedQuads) const;
+	/** 같은 텍스처를 점 샘플링으로 (도트 그림을 크게 그릴 때) */
+	FYJJQuadBatch BeginPointBatch(FCanvas* Target, UTexture2D* Texture, int32 ExpectedQuads);
+	/** 이펙트 그림의 점 샘플링 리소스 (인스턴싱 그림자용) */
+	const FTexture* FxPointResource();
+	/**
+	 * 도트 그림(칸 CellPixels px, 도트 Dot px)을 Size(가상) 로 그릴 때: 도트 하나가 화면 DotSnapMinPx 이상이면
+	 * 도트 하나 = 화면 정수 픽셀이 되게 Size 를 고치고 true (점 샘플링으로 그린다). 작게 그리면 그대로 false.
+ * 도트 하나는 DotSnapMaxPx 보다 커지지 않는다 (작은 그림을 억지로 키우지 않게)
+	 */
+	bool SnapDotSize(float& InOutSize, float CellPixels, float Dot) const;
+	/** 가상 좌표 → 화면 픽셀 경계에 맞춘 화면 좌표 */
+	FVector2f SnapToScreen(const FVector2f& Virtual) const;
 	void AddQuad(const FYJJQuadBatch& Batch, const FVector2f& TopLeft, const FVector2f& Size, const FVector2f& UV0, const FVector2f& UVSize, const FLinearColor& Color, bool bFlipX) const;
 	void AddQuadRotated(const FYJJQuadBatch& Batch, const FVector2f& Center, const FVector2f& Size, float Angle, const FVector2f& UV0, const FVector2f& UVSize, const FLinearColor& Color, bool bFlipX) const;
 
@@ -503,6 +517,8 @@ private:
 	static int32 SpellIndexForKey(const FKey& Key);
 
 	UPROPERTY() TObjectPtr<UTexture2D> UnitTexture;
+	/** 메뉴에서 도트 그림을 크게 그릴 때 쓰는 점 샘플링 창 */
+	FYJJPointTextures PointTextures;
 	UPROPERTY() TArray<TObjectPtr<UTexture2D>> BigUnitTextures;
 	UPROPERTY() TObjectPtr<UTexture2D> FxTexture;
 	UPROPERTY() TObjectPtr<UTexture2D> BuildingTexture;

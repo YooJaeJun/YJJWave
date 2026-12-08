@@ -37,8 +37,13 @@ void AYJJWaveHUD::DrawUnitSprite(int32 Unit, float CenterX, float FootY, float S
 	// 숨쉬기 그림 (유닛마다 박자를 조금 다르게)
 	const FYJJAnimRange& Idle = AnimFor(Def, EYJJAnim::Idle);
 	const int32 Frame = Idle.First + FMath::FloorToInt(AnimClock * L.AnimIdleFps + CenterX) % FMath::Max(Idle.Frames, 1);
-	const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, Atlas.Texture, 1);
-	AddQuad(Batch, ViewOffset + FVector2f(CenterX - Size * Half, FootY - Size * L.FootAnchor) * ViewScale, FVector2f(Size * ViewScale), Atlas.UV(Frame, RowFor(Def)), Atlas.CellUV, FLinearColor::White, bFaceLeft);
+	// 크게 그리면 도트 하나가 화면 정수 픽셀이 되게 크기를 맞추고 점 샘플링 (보간으로 도트가 번지지 않게)
+	float Drawn = Size;
+	const float CellPixels = Atlas.CellUV.X * Atlas.Texture->GetSizeX();
+	const bool bSnap = SnapDotSize(Drawn, CellPixels, BigAtlasFor(Def) ? Def.BigDot : Def.Dot);
+	const FYJJQuadBatch Batch = bSnap ? BeginPointBatch(Canvas->Canvas, Atlas.Texture, 1) : BeginBatch(Canvas->Canvas, Atlas.Texture, 1);
+	const FVector2f TopLeft(CenterX - Drawn * Half, FootY - Drawn * L.FootAnchor);
+	AddQuad(Batch, bSnap ? SnapToScreen(TopLeft) : ViewOffset + TopLeft * ViewScale, FVector2f(Drawn * ViewScale), Atlas.UV(Frame, RowFor(Def)), Atlas.CellUV, FLinearColor::White, bFaceLeft);
 }
 
 void AYJJWaveHUD::DrawMenuButton(EButton Kind, int32 Index, float X, float Y, float W, float H, const FString& Text, bool bHighlight)
@@ -71,7 +76,7 @@ void AYJJWaveHUD::DrawTitle()
 			AddQuad(Batch, ViewOffset + PotTopLeft * ViewScale, FVector2f(PotSize * ViewScale), BuildingAtlas.UV(FMath::RoundToInt(L.PotCell), 0), BuildingAtlas.CellUV, FLinearColor::White, false);
 		}
 		const int32 Puffs = FMath::RoundToInt(L.PotSteamPuffs);
-		const FYJJQuadBatch Steam = BeginBatch(Canvas->Canvas, FxAtlas.Texture, Puffs);
+		const FYJJQuadBatch Steam = BeginPointBatch(Canvas->Canvas, FxAtlas.Texture, Puffs);
 		const FVector2f Rim = PotTopLeft + FVector2f(PotSize * Half, PotSize * L.PotRimY);
 		for (int32 Index = 0; Index < Puffs; ++Index)
 		{
@@ -131,7 +136,7 @@ void AYJJWaveHUD::DrawWorldMap()
 	if (FxAtlas.Texture)
 	{
 		const int32 Puffs = FMath::RoundToInt(L.RegionCloudPuffs);
-		const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, FxAtlas.Texture, Puffs * YJJData::Regions().Num());
+		const FYJJQuadBatch Batch = BeginPointBatch(Canvas->Canvas, FxAtlas.Texture, Puffs * YJJData::Regions().Num());
 		for (const FYJJRegionDef& Region : YJJData::Regions())
 		{
 			if (Region.bOpen)
@@ -192,7 +197,7 @@ void AYJJWaveHUD::DrawWorldMap()
 		const int32 Flag = FMath::RoundToInt(!bOpen ? L.UiFlagLocked : bCleared ? L.UiFlagCleared : L.UiFlagNew);
 		if (FxAtlas.Texture)
 		{
-			const FYJJQuadBatch Shadow = BeginBatch(Canvas->Canvas, FxAtlas.Texture, 1);
+			const FYJJQuadBatch Shadow = BeginPointBatch(Canvas->Canvas, FxAtlas.Texture, 1);
 			const float SW = Size * L.StageFlagShadowW;
 			AddQuad(Shadow, ViewOffset + (P - FVector2f(SW * Half, SW * L.BuildingShadowHeight * Half)) * ViewScale, FVector2f(SW, SW * L.BuildingShadowHeight) * ViewScale, FxAtlas.UV(FMath::RoundToInt(L.FxShadow)), FxAtlas.CellUV, FLinearColor(1.f, 1.f, 1.f, L.BuildingShadowAlpha), false);
 		}

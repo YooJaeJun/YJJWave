@@ -86,8 +86,12 @@ void AYJJWaveHUD::DrawIcon(int32 Cell, float X, float Y, float Size, const FLine
 	{
 		return;
 	}
-	const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, UiAtlas.Texture, 1);
-	AddQuad(Batch, ViewOffset + FVector2f(X, Y) * ViewScale, FVector2f(Size * ViewScale), UiAtlas.UV(Cell), UiAtlas.CellUV, Color, false);
+	// 크게 그리면 도트 하나가 화면 정수 픽셀이 되게 (가운데는 그대로) 맞추고 점 샘플링
+	float Drawn = Size;
+	const bool bSnap = SnapDotSize(Drawn, UiAtlas.CellUV.X * UiAtlas.Texture->GetSizeX(), UI().UiDot);
+	const FYJJQuadBatch Batch = bSnap ? BeginPointBatch(Canvas->Canvas, UiAtlas.Texture, 1) : BeginBatch(Canvas->Canvas, UiAtlas.Texture, 1);
+	const FVector2f TopLeft(X + (Size - Drawn) * Half, Y + (Size - Drawn) * Half);
+	AddQuad(Batch, bSnap ? SnapToScreen(TopLeft) : ViewOffset + TopLeft * ViewScale, FVector2f(Drawn * ViewScale), UiAtlas.UV(Cell), UiAtlas.CellUV, Color, false);
 }
 
 FSlateFontInfo AYJJWaveHUD::MakeFont(const FString& Text, float Size, float Alpha, float MaxWidth, float& OutWidth)
@@ -571,7 +575,7 @@ void AYJJWaveHUD::DrawResultStars(float CenterX, float Y, float Start, int32 Sta
 		if (Since > 0.f && Since < L.ResultStarBurstTime && FxAtlas.Texture)
 		{
 			const float B = Since / L.ResultStarBurstTime;
-			const FYJJQuadBatch Burst = BeginBatch(Canvas->Canvas, FxAtlas.Texture, 2);
+			const FYJJQuadBatch Burst = BeginPointBatch(Canvas->Canvas, FxAtlas.Texture, 2);
 			const float Ring = Size * L.ResultStarBurstScale * FMath::Sqrt(B) * ViewScale;
 			AddQuad(Burst, ViewOffset + Home * ViewScale - FVector2f(Ring * Half), FVector2f(Ring), FxAtlas.UV(FMath::RoundToInt(L.FxRing)), FxAtlas.CellUV, YJJUI::WithAlpha(YJJUI::Highlight, 1.f - B), false);
 			// 작은 금별 조각이 둘레로 튀며 사라진다 (불 구름 대신)
@@ -1385,7 +1389,7 @@ void AYJJWaveHUD::DrawScoopCard(int32 Index, float X, float Y, float Since)
 		if (FxAtlas.Texture)
 		{
 			const float Ray = L.CardW * L.ScoopRaySize;
-			const FYJJQuadBatch Rays = BeginBatch(Canvas->Canvas, FxAtlas.Texture, 2);
+			const FYJJQuadBatch Rays = BeginPointBatch(Canvas->Canvas, FxAtlas.Texture, 2);
 			const FVector2f Mid = ViewOffset + FVector2f(X + L.CardW * Half, Y + L.CardPickH * Half) * ViewScale;
 			for (int32 Turn = 0; Turn < 2; ++Turn)
 			{
@@ -1558,7 +1562,7 @@ void AYJJWaveHUD::DrawScoop(float PotCenterX, const TArray<FVector2f>& CardIcons
 		const int32 Puffs = L.ScoopSteamPuffs;
 		const FLinearColor SteamColor = FMath::Lerp(FLinearColor::White, ScoopSteamColor(HintGrade), Hint);
 		const float Grow = 1.f + HintGrade * L.ScoopHintGrow * Hint;
-		const FYJJQuadBatch Steam = BeginBatch(Canvas->Canvas, FxAtlas.Texture, Puffs);
+		const FYJJQuadBatch Steam = BeginPointBatch(Canvas->Canvas, FxAtlas.Texture, Puffs);
 		for (int32 Puff = 0; Puff < Puffs; ++Puff)
 		{
 			const float Phase = FMath::Frac(ScoopAge * L.ScoopSteamSpeed + static_cast<float>(Puff) / FMath::Max(Puffs, 1));

@@ -91,6 +91,12 @@ void AYJJWaveHUD::BeginPlay()
 	ResetBattleView();
 }
 
+void AYJJWaveHUD::EndPlay(const EEndPlayReason::Type Reason)
+{
+	PointTextures.Release();
+	Super::EndPlay(Reason);
+}
+
 void AYJJWaveHUD::LoadArt()
 {
 	const double Start = FPlatformTime::Seconds();
@@ -800,7 +806,8 @@ void AYJJWaveHUD::BakeStamps()
 			{
 				continue;
 			}
-			const FYJJQuadBatch Batch = BeginBatch(TargetCanvas->Canvas, Atlas.Texture, Stamps.Num());
+			// 피·그을음(Fx)은 도트가 번지지 않게 점 샘플링
+			const FYJJQuadBatch Batch = !bUnits ? BeginPointBatch(TargetCanvas->Canvas, Atlas.Texture, Stamps.Num()) : BeginBatch(TargetCanvas->Canvas, Atlas.Texture, Stamps.Num());
 			for (const FYJJStamp& Stamp : Stamps)
 			{
 				if (Stamp.bUnits != bUnits || (bUnits && Stamp.BigRow != BigRow))
@@ -828,6 +835,54 @@ FYJJQuadBatch AYJJWaveHUD::BeginBatch(FCanvas* Target, UTexture2D* Texture, int3
 	Batch.Elements->AddReserveVertices(ExpectedQuads * QuadVertices);
 	Batch.Elements->AddReserveTriangles(ExpectedQuads * QuadTriangles, Batch.Texture, SE_BLEND_Translucent);
 	return Batch;
+}
+
+FYJJQuadBatch AYJJWaveHUD::BeginPointBatch(FCanvas* Target, UTexture2D* Texture, int32 ExpectedQuads)
+{
+	const FTexture* Point = PointTextures.Get(Texture);
+	if (!Point)
+	{
+		return BeginBatch(Target, Texture, ExpectedQuads);
+	}
+	FYJJQuadBatch Batch;
+	Batch.Texture = Point;
+	Batch.Elements = Target->GetBatchedElements(FCanvas::ET_Triangle, nullptr, Batch.Texture, SE_BLEND_Translucent);
+	Batch.Elements->AddReserveVertices(ExpectedQuads * QuadVertices);
+	Batch.Elements->AddReserveTriangles(ExpectedQuads * QuadTriangles, Batch.Texture, SE_BLEND_Translucent);
+	return Batch;
+}
+
+const FTexture* AYJJWaveHUD::FxPointResource()
+{
+	const FTexture* Point = PointTextures.Get(FxAtlas.Texture);
+	return Point ? Point : FxAtlas.Texture->GetResource();
+}
+
+bool AYJJWaveHUD::SnapDotSize(float& InOutSize, float CellPixels, float Dot) const
+{
+	const FYJJUILayout& L = UI();
+	const float Dots = CellPixels / FMath::Max(Dot, 1.f);
+	const float Screen = InOutSize * ViewScale;
+	if (Dots <= 0.f || Screen < Dots * L.DotSnapMinPx)
+	{
+		return false;
+	}
+	// 가장 가까운 정수 배. 너무 커지면 한 단계 작게
+	int32 PerDot = FMath::RoundToInt(Screen / Dots);
+	if (PerDot * Dots > Screen * (1.f + L.DotSnapSlack))
+	{
+		--PerDot;
+	}
+	// 작은 그림을 억지로 키우지 않는다: 도트 하나는 가상 DotSnapMaxPx 까지만 (그보다 크게 그리라면 그림을 작게 둔다)
+	PerDot = FMath::Min(PerDot, FMath::Max(FMath::FloorToInt(L.DotSnapMaxPx * ViewScale), 1));
+	InOutSize = FMath::Max(PerDot, 1) * Dots / ViewScale;
+	return true;
+}
+
+FVector2f AYJJWaveHUD::SnapToScreen(const FVector2f& Virtual) const
+{
+	const FVector2f Screen = ViewOffset + Virtual * ViewScale;
+	return FVector2f(FMath::RoundToFloat(Screen.X), FMath::RoundToFloat(Screen.Y));
 }
 
 void AYJJWaveHUD::AddQuad(const FYJJQuadBatch& Batch, const FVector2f& TopLeft, const FVector2f& Size, const FVector2f& UV0, const FVector2f& UVSize, const FLinearColor& Color, bool bFlipX) const
