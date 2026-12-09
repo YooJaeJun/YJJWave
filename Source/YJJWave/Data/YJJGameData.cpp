@@ -893,6 +893,18 @@ void FYJJGameDatabase::LoadLoot()
 		Def.Value = Row.Value;
 		Def.Weight = Row.Weight;
 		Def.Max = Row.Max;
+		if (!Row.Stage.IsEmpty())
+		{
+			Def.Stage = Stages.IndexOfByPredicate([&Row](const FYJJStageDef& Stage) { return Stage.Id == FName(*Row.Stage); });
+			if (Def.Stage == INDEX_NONE)
+			{
+				Problem(FString::Printf(TEXT("Loot.csv %s: 모르는 스테이지 %s"), *Name.ToString(), *Row.Stage));
+			}
+		}
+		if (!Row.Target.IsEmpty())
+		{
+			Def.Target = Def.Kind == EYJJLootKind::Seasoning ? FindCard(Row.Target, TEXT("Loot.csv")) : Def.Kind == EYJJLootKind::Barracks ? FindBuilding(Row.Target, TEXT("Loot.csv")) : INDEX_NONE;
+		}
 	});
 }
 

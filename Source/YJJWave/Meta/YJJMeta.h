@@ -15,11 +15,22 @@ struct FYJJLootOffer
 /** 판과 판 사이 규칙: 전리품 · 진지 칸 여는 순서 · 출전 병영 · 오늘의 적 */
 namespace YJJMeta
 {
-	/** 후보 Count 개 (받을 수 없는 것은 빼고 Weight 비율로, 같은 것 두 번 없이) */
-	YJJWAVE_API TArray<FYJJLootOffer> RollLoot(const FYJJProgress& Progress, FRandomStream& Random, int32 Count);
+	/**
+	 * 후보 Count 개: 그 스테이지 고유 전리품 중 아직 못 받은 것을 먼저 다 넣고, 남는 자리는 공용 전리품에서
+	 * (받을 수 없는 것은 빼고 Weight 비율로, 같은 것 두 번 없이)
+	 */
+	YJJWAVE_API TArray<FYJJLootOffer> RollLoot(const FYJJProgress& Progress, int32 Stage, FRandomStream& Random, int32 Count);
+	/** 고유 전리품을 이미 받았나 (받은 기록이 있거나, 여는 양념·병영이 이미 열렸으면) */
+	YJJWAVE_API bool IsTrophyTaken(const FYJJProgress& Progress, int32 Loot);
+	/** 그 스테이지 고유 전리품: 받은 수와 전체 수 */
+	YJJWAVE_API void StageTrophies(const FYJJProgress& Progress, int32 Stage, int32& OutTaken, int32& OutTotal);
+	/** 어느 스테이지 고유 전리품이 여는 양념·병영인가 (공용 무작위 후보에서 뺀다) */
+	YJJWAVE_API bool IsStageTarget(EYJJLootKind Kind, int32 Target);
 	YJJWAVE_API void ApplyLoot(FYJJProgress& Progress, const FYJJLootOffer& Offer);
 	/** 전리품 이름 (Localization) */
 	YJJWAVE_API FString LootName(const FYJJLootOffer& Offer);
+	/** 전리품 그림 (여는 양념·병영이 정해졌으면 그 그림) */
+	YJJWAVE_API int32 LootIcon(const FYJJLootOffer& Offer);
 	/** 전리품 설명 (무엇을 여는지까지) */
 	YJJWAVE_API FString LootDesc(const FYJJLootOffer& Offer);
 	/** 진지 칸을 여는 순서 (가운데 줄 · 성문 쪽 열부터) */

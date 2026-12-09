@@ -78,6 +78,10 @@ struct FYJJLootDef
 	float Weight = 0.f;
 	/** 받을 수 있는 최대 횟수 (0 = 열 것이 남아 있는 한) */
 	int32 Max = 0;
+	/** 고유 전리품이 나오는 스테이지 (INDEX_NONE = 공용) */
+	int32 Stage = INDEX_NONE;
+	/** 정해진 양념·병영 (Cards / Buildings 번호, INDEX_NONE = 무작위) */
+	int32 Target = INDEX_NONE;
 };
 
 /** Recipes.csv: 한 판에 두 양념(CardA·CardB)을 같이 넣으면 찾는 요리. 찾은 요리 하나를 판 시작에 낸다 (Stat += Value) */

@@ -368,6 +368,10 @@ struct FYJJLootRow : public FTableRowBase
 	UPROPERTY() float Value = 0.f;
 	UPROPERTY() float Weight = 0.f;
 	UPROPERTY() int32 Max = 0;
+	/** 이 스테이지를 깰 때만 나오는 고유 전리품 (Stages.csv 이름, 빈칸 = 어디서나 나오는 공용) */
+	UPROPERTY() FString Stage;
+	/** 양념·병영 전리품이 여는 것 (Cards.csv / Buildings.csv 이름, 빈칸 = 잠긴 것 중 무작위) */
+	UPROPERTY() FString Target;
 };
 
 /** Recipes.csv: 양념 두 개로 찾는 요리 */

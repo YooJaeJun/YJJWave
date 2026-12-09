@@ -173,8 +173,8 @@ LoadoutSlots,4,출전 병영 칸 수 (월드맵 병영 창)
 StartPlots,6,처음 열린 진지 칸 수 (전리품으로 늘린다)
 PlotUnlockRowWeight,1,진지 칸 여는 순서: 가운데 줄에서 먼 정도의 무게 (성문 쪽 열과 더해 작은 것부터)
 LootChoices,3,판이 끝나면 고르는 전리품 후보 수
-LootPicksWin,2,이긴 판 전리품 고르는 수
-LootPicksLose,1,진 판 전리품 고르는 수
+LootPicksWin,1,이긴 판 전리품 고르는 수
+LootPicksLose,0,진 판 전리품 고르는 수 (0 = 진 판은 뼈 육수만)
 BoneStockRatio,0.5,진 판에서 모은 뼈 중 다음 판 냄비로 넘기는 비율 (뼈 육수)
 HeatMax,5,스테이지 곰탕 난이도 최대 단계
 HeatEnemyRate,0.2,곰탕 한 단계마다 적 생산 +비율

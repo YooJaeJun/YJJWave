@@ -37,15 +37,63 @@ int32 YJJMeta::StageHeat(const FYJJProgress& Progress, int32 Stage)
 	return Progress.Heat.IsValidIndex(Stage) ? Progress.Heat[Stage] : 0;
 }
 
-TArray<FYJJLootOffer> YJJMeta::RollLoot(const FYJJProgress& Progress, FRandomStream& Random, int32 Count)
+bool YJJMeta::IsTrophyTaken(const FYJJProgress& Progress, int32 Loot)
 {
-	// 받을 수 있는 후보: 최대 횟수 전, 열 것이 남은 것 (여는 것은 지금 정해 둔다)
+	if (!YJJData::Loot().IsValidIndex(Loot))
+	{
+		return true;
+	}
+	const FYJJLootDef& Def = YJJData::Loot()[Loot];
+	if (LootTimes(Progress, Loot) > 0)
+	{
+		return true;
+	}
+	// 예전 저장에서 무작위로 이미 연 양념·병영도 받은 것으로 친다
+	return (Def.Kind == EYJJLootKind::Seasoning && Def.Target != INDEX_NONE && IsCardOpen(Progress, Def.Target))
+		|| (Def.Kind == EYJJLootKind::Barracks && Def.Target != INDEX_NONE && IsBuildingOpen(Progress, Def.Target));
+}
+
+void YJJMeta::StageTrophies(const FYJJProgress& Progress, int32 Stage, int32& OutTaken, int32& OutTotal)
+{
+	OutTaken = 0;
+	OutTotal = 0;
+	for (int32 Loot = 0; Loot < YJJData::Loot().Num(); ++Loot)
+	{
+		if (YJJData::Loot()[Loot].Stage == Stage)
+		{
+			++OutTotal;
+			OutTaken += IsTrophyTaken(Progress, Loot) ? 1 : 0;
+		}
+	}
+}
+
+bool YJJMeta::IsStageTarget(EYJJLootKind Kind, int32 Target)
+{
+	return YJJData::Loot().ContainsByPredicate([Kind, Target](const FYJJLootDef& Def) { return Def.Stage != INDEX_NONE && Def.Kind == Kind && Def.Target == Target; });
+}
+
+TArray<FYJJLootOffer> YJJMeta::RollLoot(const FYJJProgress& Progress, int32 Stage, FRandomStream& Random, int32 Count)
+{
+	TArray<FYJJLootOffer> Out;
+	// 이 스테이지 고유 전리품 중 못 받은 것은 늘 후보에 (다 모으려면 이 스테이지를 그만큼 깨야 한다)
+	for (int32 Loot = 0; Loot < YJJData::Loot().Num() && Out.Num() < Count; ++Loot)
+	{
+		const FYJJLootDef& Def = YJJData::Loot()[Loot];
+		if (Def.Stage == Stage && Stage != INDEX_NONE && !IsTrophyTaken(Progress, Loot))
+		{
+			FYJJLootOffer Offer;
+			Offer.Loot = Loot;
+			Offer.Target = Def.Target;
+			Out.Add(Offer);
+		}
+	}
+	// 남는 자리: 공용 전리품 (최대 횟수 전, 열 것이 남은 것. 여는 것은 지금 정해 둔다)
 	TArray<FYJJLootOffer> Pool;
 	TArray<float> Weights;
 	for (int32 Loot = 0; Loot < YJJData::Loot().Num(); ++Loot)
 	{
 		const FYJJLootDef& Def = YJJData::Loot()[Loot];
-		if (Def.Weight <= 0.f || (Def.Max > 0 && LootTimes(Progress, Loot) >= Def.Max))
+		if (Def.Stage != INDEX_NONE || Def.Weight <= 0.f || (Def.Max > 0 && LootTimes(Progress, Loot) >= Def.Max))
 		{
 			continue;
 		}
@@ -61,7 +109,8 @@ TArray<FYJJLootOffer> YJJMeta::RollLoot(const FYJJProgress& Progress, FRandomStr
 			const int32 Num = Def.Kind == EYJJLootKind::Seasoning ? YJJData::Cards().Num() : YJJData::Buildings().Num();
 			for (int32 Index = 0; Index < Num; ++Index)
 			{
-				if (Def.Kind == EYJJLootKind::Seasoning ? !IsCardOpen(Progress, Index) : !IsBuildingOpen(Progress, Index))
+				// 스테이지 고유 전리품이 여는 것은 그 스테이지에서만
+				if ((Def.Kind == EYJJLootKind::Seasoning ? !IsCardOpen(Progress, Index) : !IsBuildingOpen(Progress, Index)) && !IsStageTarget(Def.Kind, Index))
 				{
 					Closed.Add(Index);
 				}
@@ -75,7 +124,6 @@ TArray<FYJJLootOffer> YJJMeta::RollLoot(const FYJJProgress& Progress, FRandomStr
 		Pool.Add(Offer);
 		Weights.Add(Def.Weight);
 	}
-	TArray<FYJJLootOffer> Out;
 	while (Out.Num() < Count && Pool.Num() > 0)
 	{
 		float Total = 0.f;
@@ -128,6 +176,24 @@ void YJJMeta::ApplyLoot(FYJJProgress& Progress, const FYJJLootOffer& Offer)
 FString YJJMeta::LootName(const FYJJLootOffer& Offer)
 {
 	return YJJData::Loot().IsValidIndex(Offer.Loot) ? YJJLoc::Get(*YJJData::Loot()[Offer.Loot].NameKey) : FString();
+}
+
+int32 YJJMeta::LootIcon(const FYJJLootOffer& Offer)
+{
+	if (!YJJData::Loot().IsValidIndex(Offer.Loot))
+	{
+		return INDEX_NONE;
+	}
+	const FYJJLootDef& Def = YJJData::Loot()[Offer.Loot];
+	if (Def.Kind == EYJJLootKind::Seasoning && YJJData::Cards().IsValidIndex(Offer.Target))
+	{
+		return YJJData::Cards()[Offer.Target].Icon;
+	}
+	if (Def.Kind == EYJJLootKind::Barracks && YJJData::Buildings().IsValidIndex(Offer.Target))
+	{
+		return YJJData::Building(Offer.Target).IconCol;
+	}
+	return Def.Icon;
 }
 
 FString YJJMeta::LootDesc(const FYJJLootOffer& Offer)

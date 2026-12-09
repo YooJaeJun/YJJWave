@@ -226,9 +226,13 @@ void AYJJWaveHUD::DrawWorldMap()
 			DrawIcon(FMath::RoundToInt(L.UiStar), StarsLeft + Index * Star, BandY + L.PanelPad * Half + L.SmallText, Star, bEarned ? YJJUI::PerkTaken : YJJUI::WithAlpha(YJJUI::Ink, L.ResultStarEmptyAlpha));
 		}
 		const int32 StageHeat = YJJMeta::StageHeat(Mode->GetProgress(), Stage);
+		// 깬 곳: 곰탕 단계와 이 스테이지 고유 전리품 모은 수
+		int32 Taken = 0;
+		int32 Total = 0;
+		YJJMeta::StageTrophies(Mode->GetProgress(), Stage, Taken, Total);
 		if (StageHeat > 0)
 		{
-			DrawLabelCentered(YJJLoc::Format(TEXT("Map.StageHeat"), { StageHeat }), P.X, BandY + L.SmallText + Star + L.PanelPad + L.SmallText * Half, L.SmallText, YJJUI::Highlight);
+			DrawLabelCentered(Total > 0 ? YJJLoc::Format(TEXT("Map.StageHeatTrophy"), { StageHeat, Taken, Total }) : YJJLoc::Format(TEXT("Map.StageHeat"), { StageHeat }), P.X, BandY + L.SmallText + Star + L.PanelPad + L.SmallText * Half, L.SmallText, YJJUI::Highlight);
 		}
 		if (bOpen && MapPanel == EYJJMapPanel::None)
 		{

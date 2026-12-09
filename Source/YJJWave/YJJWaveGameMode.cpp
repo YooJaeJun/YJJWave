@@ -132,8 +132,10 @@ void AYJJWaveGameMode::SettleResult()
 	}
 	// 지면 모은 뼈 일부가 다음 판 냄비로 (뼈 육수)
 	Progress.StockBones = Battle.StockBonesOut();
-	Loot = YJJMeta::RollLoot(Progress, LootRandom, FMath::RoundToInt(T.LootChoices));
-	LootPicks = FMath::Min(FMath::RoundToInt(Battle.bVictory ? T.LootPicksWin : T.LootPicksLose), Loot.Num());
+	// 전리품: 깬 판만 (그 스테이지 고유 전리품 우선, 진 판은 뼈 육수만)
+	LootPicks = FMath::RoundToInt(Battle.bVictory ? T.LootPicksWin : T.LootPicksLose);
+	Loot = LootPicks > 0 ? YJJMeta::RollLoot(Progress, Battle.Stage, LootRandom, FMath::RoundToInt(T.LootChoices)) : TArray<FYJJLootOffer>();
+	LootPicks = FMath::Min(LootPicks, Loot.Num());
 	UE_LOG(LogYJJWave, Display, TEXT("[Meta] 판 끝: 곰탕 %d, 뼈 육수 %.0f, 전리품 후보 %d (고르기 %d)"), HeatRaised, Progress.StockBones, Loot.Num(), LootPicks);
 	SaveProgress();
 }

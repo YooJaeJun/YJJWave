@@ -479,7 +479,7 @@ float AYJJWaveHUD::DrawResultLoot(float X, float W, float RowY, float Alpha)
 {
 	const FYJJBattle* Current = Battle();
 	const AYJJWaveGameMode* Mode = GetWorld()->GetAuthGameMode<AYJJWaveGameMode>();
-	if (!Mode)
+	if (!Mode || !Current)
 	{
 		return RowY;
 	}
@@ -510,7 +510,12 @@ float AYJJWaveHUD::DrawResultLoot(float X, float W, float RowY, float Alpha)
 		return RowY;
 	}
 	RowY += Pad * Half;
-	DrawLabel(YJJLoc::Format(TEXT("Loot.Title"), { Mode->LootPicksLeft() }), X + W * Half, RowY, L.MidText, YJJUI::WithAlpha(YJJUI::Highlight, Alpha), Half);
+	// 이 스테이지 고유 전리품을 몇 개 모았나 (다 모으려면 이 스테이지를 그만큼 깨야 한다)
+	int32 Taken = 0;
+	int32 Total = 0;
+	YJJMeta::StageTrophies(Mode->GetProgress(), Current->Stage, Taken, Total);
+	const FString Title = Total > 0 ? YJJLoc::Format(TEXT("Loot.StageTitle"), { YJJLoc::Get(Current->StageDef().NameKey), Taken, Total }) : YJJLoc::Format(TEXT("Loot.Title"), { Mode->LootPicksLeft() });
+	DrawLabel(Title, X + W * Half, RowY, L.MidText, YJJUI::WithAlpha(YJJUI::Highlight, Alpha), Half, W - Pad * 4.f);
 	RowY += L.MidText + Pad;
 	const float CardW = L.LootCardW;
 	const float RowW = Offer.Num() * CardW + (Offer.Num() - 1) * L.CardGap;
@@ -521,7 +526,7 @@ float AYJJWaveHUD::DrawResultLoot(float X, float W, float RowY, float Alpha)
 		const float CX = X + (W - RowW) * Half + Index * (CardW + L.CardGap);
 		const bool bHover = Hover && Hover->Kind == static_cast<int32>(EButton::Loot) && Hover->Index == Index;
 		DrawPanel(CX, RowY, CardW, L.LootCardH, bHover ? FMath::Lerp(YJJUI::PanelTint, YJJUI::Highlight, Half) : YJJUI::PanelTint, FMath::RoundToInt(L.UiCard));
-		DrawIcon(Def.Icon, CX + (CardW - L.LootIconSize) * Half, RowY + Pad, L.LootIconSize, YJJUI::WithAlpha(FLinearColor::White, Alpha));
+		DrawIcon(YJJMeta::LootIcon(Offer[Index]), CX + (CardW - L.LootIconSize) * Half, RowY + Pad, L.LootIconSize, YJJUI::WithAlpha(FLinearColor::White, Alpha));
 		float TextY = RowY + Pad + L.LootIconSize + Pad * Half;
 		DrawLabel(YJJMeta::LootName(Offer[Index]), CX + CardW * Half, TextY, L.MidText, YJJUI::WithAlpha(YJJUI::Highlight, Alpha), Half, CardW - Pad * 2.f);
 		TextY += L.MidText + Pad * Half;
