@@ -987,7 +987,7 @@ def big_atlas(name):
             index = frame * sub_count + sub
             atlas.alpha_composite(img, ((index % BIG_SHEET_COLS) * cell, (index // BIG_SHEET_COLS) * cell))
     # 영웅은 메뉴(영웅 고르기)에서 크게 그려지므로 전장 도트보다 잘게
-    return dot_pass(atlas, unit_dots()[name][1])
+    return dot_pass(atlas, unit_dots()[name][1], cell=cell)
 
 
 PROP_W, PROP_H = 1024, 256   # Props.png 한 칸 (길목 바위: 가로로 긴 무더기)
@@ -1040,7 +1040,7 @@ def units_atlas():
         if strip.getbbox():
             name = names.get(row)
             d = unit_dots()[name][0] if name in unit_dots() else unit_dot(UNIT_CELL, sizes.get(name, UNIT_DOT_FALLBACK_SIZE))
-            atlas.paste(dot_pass(strip, d), box)
+            atlas.paste(dot_pass(strip, d, cell=UNIT_CELL), box)
     return atlas
 
 
@@ -1093,6 +1093,65 @@ def cached_palette():
     return _palette_cache[0]
 
 
+OUTLINE_COLOR = (38, 24, 20)   # 윤곽선 먹색 (공용 색 중 가장 가까운 것)
+OUTLINE_STRIP = 4              # 바깥에서 이만큼(도트) 안쪽까지의 두꺼운 먹선 띠를 안쪽 색으로 메운다
+OUTLINE_INK_LUMA = 70          # 이보다 어두우면 먹선으로 본다
+
+
+def _erode(m):
+    import numpy as np
+    p = np.pad(m, 1)
+    return m & p[:-2, 1:-1] & p[2:, 1:-1] & p[1:-1, :-2] & p[1:-1, 2:]
+
+
+def _outline_cell(a, ink_rgb):
+    """도트 격자 그림 하나: 바깥 먹선 띠를 걷고 바깥 한 줄만 같은 먹색으로 (눈·입 같은 안쪽 선은 그대로)"""
+    import numpy as np
+    solid = a[..., 3] > 128
+    depth = np.zeros(solid.shape, np.int32)
+    cur, d = solid, 0
+    while cur.any() and d <= OUTLINE_STRIP:
+        d += 1
+        nxt = _erode(cur)
+        depth[cur & ~nxt] = d
+        cur = nxt
+    depth[cur] = OUTLINE_STRIP + 1
+    ink = ((a[..., :3].astype(np.float32) @ np.array([0.3, 0.59, 0.11], np.float32)) < OUTLINE_INK_LUMA) & solid
+    for _ in range(OUTLINE_STRIP):
+        changed = False
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            nb = np.roll(np.roll(a, dy, 0), dx, 1)
+            take = (ink & (depth >= 2) & (depth <= OUTLINE_STRIP) & ~np.roll(np.roll(ink, dy, 0), dx, 1)
+                    & (np.roll(np.roll(depth, dy, 0), dx, 1) > depth) & (nb[..., 3] > 128))
+            if take.any():
+                a[take] = nb[take]
+                ink[take] = False
+                changed = True
+        if not changed:
+            break
+    a[depth == 1, :3] = ink_rgb
+    return a
+
+
+def outline_1dot(small, cell_dots, pal, skip=()):
+    """도트 격자 아틀라스(칸 cell_dots 도트)의 칸마다 윤곽선을 1도트로 (skip 칸은 그대로).
+    칸 가장자리는 바깥으로 이어진다고 보고 선을 두르지 않는다 (가슴에서 잘린 얼굴, 이어 붙이는 성벽 조각)"""
+    import numpy as np
+    ink_rgb = pal[np.argmin(((pal - np.array(OUTLINE_COLOR, np.float32)) ** 2).sum(-1))]
+    H, W = small.shape[:2]
+    cols = W // cell_dots
+    for y in range(0, H, cell_dots):
+        for x in range(0, W, cell_dots):
+            if (y // cell_dots) * cols + x // cell_dots in skip:
+                continue
+            c = small[y:y + cell_dots, x:x + cell_dots]
+            if not (c[..., 3] > 128).any():
+                continue
+            padded = np.pad(c, ((1, 1), (1, 1), (0, 0)), mode="edge")
+            small[y:y + cell_dots, x:x + cell_dots] = _outline_cell(padded, ink_rgb)[1:-1, 1:-1]
+    return small
+
+
 def dot_pass(img, d, alpha_levels=0, keep_cells=(), cell=0):
     """그림 전체를 d px 도트 격자로: 칸마다 먹선이 지나가면 먹선색, 아니면 평균. 색은 배경·건물·UI 공용 색.
     투명도는 도트마다 딱 (alpha_levels 를 주면 그 단수로 반투명을 남긴다). keep_cells 칸(cell 크기)은 손대지 않는다"""
@@ -1125,6 +1184,8 @@ def dot_pass(img, d, alpha_levels=0, keep_cells=(), cell=0):
         out[..., :3] = np.where(faint[..., None], np.clip(mapped_all, 0, 255), out[..., :3]).astype(np.uint8)
     else:
         out[..., 3] = np.where(on, 255, 0)
+        if cell:
+            out = outline_1dot(out, cell // d, pal)
     result = Image.fromarray(out, "RGBA").resize((W, H), Image.NEAREST)
     cols = W // cell if cell else 0
     for index in keep_cells:
@@ -1732,7 +1793,7 @@ def buildings_atlas():
     atlas.alpha_composite(_place_grounded(stone[1], C, FORT_FIT, FORT_FIT, FORT_BASE), (5 * C, C))
     for k, cell in enumerate(wall_strip_cells(C)):
         atlas.alpha_composite(cell, ((WALL_STRIP_COL + k) * C, WALL_STRIP_ROW * C))
-    return dot_pass(atlas, BUILDING_DOT)
+    return dot_pass(atlas, BUILDING_DOT, cell=C)
 
 
 # 세로로 이어지는 성벽 (Gemini 시안 AI/Approved/WallStrip.png: 몸통 · 아래 끝(정면) · 위 끝). 칸 = 2줄 4·5·6 (UILayout WallStrip*)
@@ -2142,6 +2203,7 @@ GEMINI_LID_OVER = 1.12             # 뚜껑 너비 = 아가리 너비 × 이 배
 GEMINI_LID_SEAT = 0.62             # 뚜껑 그림에서 아가리 가운데에 걸리는 높이 (뚜껑 높이 비율)
 GEMINI_POT_MOUTH = (0.231, 0.539, 0.122)   # 솥 아가리 가운데 y, 너비, 높이 (칸 비율, 솥 너비 GEMINI_POT_WIDTH 기준)
 STAR_WHITE_LIFT = 70               # 흰 별: 밝기를 이만큼 올린다
+UI_NO_OUTLINE = {13, 14, 15, 17}   # 윤곽선을 두르지 않는 UI 칸: 판·어두운 판·카드·배지 바탕 (UILayout UiPanel·UiPanelDark·UiCard·UiBadge)
 UI_DOT = 2                         # UI.png 도트 한 칸 (UILayout UiDot 과 같게) (128 칸 기준 64x64). 32x32 는 영웅 얼굴·주문 아이콘을 크게 그리면 뭉개져 보였다
 UI_PALETTE_SOURCES = ("Ground.png", "Buildings.png", "Units.png", "Props.png")   # UI 색을 맞출 도트 그림 (Content/YJJWave/Art)
 UI_PALETTE_COLORS = 64             # 공용 색 수
@@ -2280,6 +2342,7 @@ def ui_pixel_pass(atlas, C, keep_color=()):
     out = np.zeros((gh, gw, 4), np.uint8)
     out[..., :3] = np.clip(final, 0, 255).astype(np.uint8)
     out[..., 3] = np.where(on, 255, 0)
+    out = outline_1dot(out, C // d, pal, skip=UI_NO_OUTLINE | set(keep_color))
     return Image.fromarray(out, "RGBA").resize((W, H), Image.NEAREST)
 
 
