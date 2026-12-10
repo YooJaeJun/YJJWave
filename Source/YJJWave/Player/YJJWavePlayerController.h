@@ -28,4 +28,8 @@ private:
 	FVector2f LastMouse = FVector2f::ZeroVector;
 	/** 두 손가락 사이 거리와 가운데 */
 	float TouchSpread(FVector2f& OutMid) const;
+
+	/** 확대에 쓰는 손가락 수 */
+	static constexpr int32 PinchFingers = 2;
+	static constexpr float Half = 0.5f;
 };

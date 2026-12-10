@@ -35,32 +35,40 @@ bool FYJJAutoPilot::TickMenus(float RealDeltaSeconds)
 		return false;
 	}
 	MenuTimer = 0.f;
-	switch (MenuStep++)
+	const int32 Step = MenuStep++;
+	switch (Step)
 	{
-	case 0: Mode->TakeShot(FString::Printf(TEXT("%sTitle"), ShotPrefix)); return false;
-	case 1: Mode->GoToWorldMap(); return false;
-	case 2: Mode->TakeShot(FString::Printf(TEXT("%sWorldMap"), ShotPrefix)); return false;
-	case 3: case 5: case 7: case 9: case 11: case 13:
-		// 월드맵 창 여섯 (영웅·주문·특성·병영·도감·랭킹) 을 하나씩 열어 찍는다
-		if (AYJJWaveHUD* HUD = Cast<AYJJWaveHUD>(Mode->GetWorld()->GetFirstPlayerController() ? Mode->GetWorld()->GetFirstPlayerController()->GetHUD() : nullptr))
+	case MenuTitleShot: Mode->TakeShot(FString::Printf(TEXT("%sTitle"), ShotPrefix)); return false;
+	case MenuGoToMap: Mode->GoToWorldMap(); return false;
+	case MenuMapShot: Mode->TakeShot(FString::Printf(TEXT("%sWorldMap"), ShotPrefix)); return false;
+	default:
+		break;
+	}
+	// 월드맵 창 여섯 (영웅·주문·특성·병영·도감·랭킹) 을 하나씩 열어 찍는다 (EYJJMapPanel 순서)
+	AYJJWaveHUD* HUD = Cast<AYJJWaveHUD>(Mode->GetWorld()->GetFirstPlayerController() ? Mode->GetWorld()->GetFirstPlayerController()->GetHUD() : nullptr);
+	const int32 PanelStep = Step - MenuFirstPanel;
+	const int32 Panel = PanelStep / MenuStepsPerPanel;
+	if (Panel < NumMenuPanels)
+	{
+		if (PanelStep % MenuStepsPerPanel == 0)
 		{
-			HUD->OpenMapPanel(MenuStep == 4 ? EYJJMapPanel::Heroes : MenuStep == 6 ? EYJJMapPanel::Skills : MenuStep == 8 ? EYJJMapPanel::Perks : MenuStep == 10 ? EYJJMapPanel::Barracks : MenuStep == 12 ? EYJJMapPanel::Dex : EYJJMapPanel::Ranking);
+			if (HUD)
+			{
+				HUD->OpenMapPanel(static_cast<EYJJMapPanel>(Panel));
+			}
+		}
+		else
+		{
+			Mode->TakeShot(FString::Printf(TEXT("%s%s"), ShotPrefix, MenuPanelShots[Panel]));
 		}
 		return false;
-	case 4: Mode->TakeShot(FString::Printf(TEXT("%sMapHeroes"), ShotPrefix)); return false;
-	case 6: Mode->TakeShot(FString::Printf(TEXT("%sMapSkills"), ShotPrefix)); return false;
-	case 8: Mode->TakeShot(FString::Printf(TEXT("%sMapPerks"), ShotPrefix)); return false;
-	case 10: Mode->TakeShot(FString::Printf(TEXT("%sMapBarracks"), ShotPrefix)); return false;
-	case 12: Mode->TakeShot(FString::Printf(TEXT("%sMapDex"), ShotPrefix)); return false;
-	case 14: Mode->TakeShot(FString::Printf(TEXT("%sMapRanking"), ShotPrefix)); return false;
-	default:
-		if (AYJJWaveHUD* HUD = Cast<AYJJWaveHUD>(Mode->GetWorld()->GetFirstPlayerController() ? Mode->GetWorld()->GetFirstPlayerController()->GetHUD() : nullptr))
-		{
-			HUD->OpenMapPanel(EYJJMapPanel::None);
-		}
-		PickHeroFor(0);
-		return true;
 	}
+	if (HUD)
+	{
+		HUD->OpenMapPanel(EYJJMapPanel::None);
+	}
+	PickHeroFor(0);
+	return true;
 }
 
 void FYJJAutoPilot::Tick(float RealDeltaSeconds)
@@ -146,9 +154,9 @@ void FYJJAutoPilot::Tick(float RealDeltaSeconds)
 		{
 			// 줌 확인: 가장 멀리(전장 가운데) → 가장 가까이(영웅) 한 장씩, 저장될 때까지 그 줌을 잡고 있는다
 			// 0: 전장 전체, 1: 영웅 가까이, 2: 성문 가까이 (성벽·건설 터 확인)
-			const bool bOut = ZoomShotStep == 0;
-			const bool bWall = ZoomShotStep == 2;
-			HUD->FocusWorld(bOut ? FVector2f(Battle.FieldWidth * 0.5f, Battle.FieldHeight * 0.5f) : bWall ? FVector2f(Battle.CampEdgeX, Battle.FieldHeight * 0.5f) : Battle.HeroPos(), bOut ? ZoomOutShot : ZoomInShot);
+			const bool bOut = ZoomShotStep == ZoomShotField;
+			const bool bWall = ZoomShotStep == ZoomShotWall;
+			HUD->FocusWorld(bOut ? FVector2f(Battle.FieldWidth * Half, Battle.FieldHeight * Half) : bWall ? FVector2f(Battle.CampEdgeX, Battle.FieldHeight * Half) : Battle.HeroPos(), bOut ? ZoomOutShot : ZoomInShot);
 			if (ZoomShotHold <= 0.f)
 			{
 				Mode->TakeShot(FString::Printf(TEXT("%s%s%d"), ShotPrefix, bOut ? TEXT("ZoomOut") : bWall ? TEXT("Wall") : TEXT("ZoomIn"), Battle.Stage + 1));
@@ -272,24 +280,24 @@ void FYJJAutoPilot::Tick(float RealDeltaSeconds)
 	// 봇이 쓴 금화는 번 금화로 세지 않는다
 	LastGold = Battle.Gold.Get();
 
-	if (!bBench && SpeedCheck == 0 && Battle.Level >= SpeedCheckWave)
+	if (!bBench && SpeedCheck == SpeedCheckIdle && Battle.Level >= SpeedCheckWave)
 	{
 		const float Before = Mode->GetSpeed();
 		Mode->CycleSpeed();
-		SpeedCheck = 1;
+		SpeedCheck = SpeedCheckRunning;
 		SpeedCheckReal = 0.f;
 		SpeedCheckStart = Battle.Time;
 		UE_LOG(LogYJJWave, Display, TEXT("[AutoPilot] 배속 토글: x%.1f → x%.1f"), Before, Mode->GetSpeed());
 		Mode->TakeShot(FString::Printf(TEXT("%sSpeed"), ShotPrefix));
 	}
-	else if (SpeedCheck == 1 && Mode->IsRunning())
+	else if (SpeedCheck == SpeedCheckRunning && Mode->IsRunning())
 	{
 		SpeedCheckReal += RealDeltaSeconds;
 		if (SpeedCheckReal >= SpeedCheckSeconds)
 		{
 			UE_LOG(LogYJJWave, Display, TEXT("[AutoPilot] 배속 확인: 실제 %.1f초에 게임 %.1f초 흐름 (x%.2f), 토글 되돌림"), SpeedCheckReal, Battle.Time - SpeedCheckStart, (Battle.Time - SpeedCheckStart) / SpeedCheckReal);
 			Mode->CycleSpeed();
-			SpeedCheck = 2;
+			SpeedCheck = SpeedCheckDone;
 		}
 	}
 
@@ -338,7 +346,7 @@ void FYJJAutoPilot::Tick(float RealDeltaSeconds)
 	if (Battle.bGameOver && Mode->HasNextStage() && ResultWait >= ResultShotDelay + MenuShotWait)
 	{
 		bEndingShot = bResultShot = false;
-		ZoomShotStep = 0;
+		ZoomShotStep = ZoomShotField;
 		ResultWait = 0.f;
 		PickHeroFor(Battle.Stage + 1);
 		Mode->NextStage();
@@ -364,7 +372,7 @@ void FYJJAutoPilot::FollowFront(const FYJJBattle& Battle, AYJJWaveHUD* HUD, floa
 	float X = Battle.CampEdgeX;
 	if (PlayerFront > 0.f && EnemyFront > 0.f)
 	{
-		X = (PlayerFront + EnemyFront) * 0.5f;
+		X = (PlayerFront + EnemyFront) * Half;
 	}
 	else if (EnemyFront > 0.f)
 	{
@@ -372,9 +380,9 @@ void FYJJAutoPilot::FollowFront(const FYJJBattle& Battle, AYJJWaveHUD* HUD, floa
 	}
 	if (bBench)
 	{
-		X = Battle.FieldWidth * 0.5f;
+		X = Battle.FieldWidth * Half;
 	}
-	const FVector2f Target(X, Battle.FieldHeight * 0.5f);
+	const FVector2f Target(X, Battle.FieldHeight * Half);
 	const FVector2f Current = HUD->CameraCenter();
 	const float Blend = FMath::Min(T.BotCameraFollow * RealDeltaSeconds, 1.f);
 	HUD->FocusWorld(Current + (Target - Current) * Blend, bBench ? T.BenchCameraZoom : T.BotCameraZoom);
@@ -583,9 +591,9 @@ void FYJJAutoPilot::Finish(const FYJJBattle& Battle)
 	const double DenseStep = DenseSamples > 0 ? DenseStepMsSum / DenseSamples : 0.0;
 	const double DenseFrame = DenseSamples > 0 ? DenseFrameMsSum / DenseSamples : 0.0;
 	UE_LOG(LogYJJWave, Display, TEXT("[AutoPilot] DENSE 최대 유닛 %d의 %.0f%% 이상 구간 (%d프레임): 시뮬 틱 %.2fms, 프레임 평균 %.1fms (%.0f fps), 최악 프레임 %.1fms"),
-		PeakUnits, DenseShare * 100.f, DenseSamples, DenseStep, DenseFrame, DenseFrame > 0.0 ? MsPerSecond / DenseFrame : 0.0, DenseWorstFrameMs);
+		PeakUnits, DenseShare * Percent, DenseSamples, DenseStep, DenseFrame, DenseFrame > 0.0 ? MsPerSecond / DenseFrame : 0.0, DenseWorstFrameMs);
 	const double DenseCount = FMath::Max(DenseSamples, 1);
 	UE_LOG(LogYJJWave, Display, TEXT("[AutoPilot] PHASE 격자 %.2fms · 생각·이동(병렬) %.2fms · 전투 %.2fms · 정리 %.2fms · 재배치(마지막) %.2fms | 유닛 그리기 CPU %.2fms (화면 안 %.0f마리) | 시뮬 대기 %.2fms"),
-		DensePhaseMsSum[0] / DenseCount, DensePhaseMsSum[1] / DenseCount, DensePhaseMsSum[2] / DenseCount, DensePhaseMsSum[3] / DenseCount, DenseReorderMsSum / DenseCount,
+		DensePhaseMsSum[static_cast<int32>(EYJJHordePhase::Grid)] / DenseCount, DensePhaseMsSum[static_cast<int32>(EYJJHordePhase::Think)] / DenseCount, DensePhaseMsSum[static_cast<int32>(EYJJHordePhase::Combat)] / DenseCount, DensePhaseMsSum[static_cast<int32>(EYJJHordePhase::Cleanup)] / DenseCount, DenseReorderMsSum / DenseCount,
 		DenseUnitDrawMsSum / DenseCount, static_cast<double>(DenseVisibleSum) / DenseCount, DenseWaitMsSum / DenseCount);
 }

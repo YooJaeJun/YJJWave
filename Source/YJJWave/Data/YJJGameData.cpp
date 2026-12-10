@@ -701,7 +701,7 @@ void FYJJGameDatabase::LoadStages()
 				Problem(FString::Printf(TEXT("Stages.csv Blockers: '%s' 는 x/y/반너비/반높이 꼴이어야 한다"), *Token));
 				continue;
 			}
-			Def.Blockers.Emplace(FCString::Atof(*Parts[0]), FCString::Atof(*Parts[1]), FCString::Atof(*Parts[2]), FCString::Atof(*Parts[3]));
+			Def.Blockers.Emplace(FCString::Atof(*Parts[BlockerX]), FCString::Atof(*Parts[BlockerY]), FCString::Atof(*Parts[BlockerHalfW]), FCString::Atof(*Parts[BlockerHalfH]));
 		}
 		Def.Region = Regions.IndexOfByPredicate([&Row](const FYJJRegionDef& Region) { return Region.Id == FName(*Row.Region); });
 		if (Def.Region == INDEX_NONE)

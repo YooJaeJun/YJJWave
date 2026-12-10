@@ -66,6 +66,8 @@ private:
 	static constexpr int32 AlphaChannel = 3;
 	static constexpr int32 ColorChannels = 3;
 	static constexpr int32 SamplesPerTexel = 4;
+	/** 밉 한 단계마다 가로·세로가 이만큼 줄어든다 */
+	static constexpr int32 MipScale = 2;
 	static constexpr float MaxByte = 255.f;
 	static constexpr const TCHAR* ArtFolder = TEXT("YJJWave/Art");
 	static constexpr const TCHAR* ImageWrapperModuleName = TEXT("ImageWrapper");

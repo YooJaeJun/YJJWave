@@ -85,7 +85,7 @@ private:
 	/** 그 줌을 유지하는 남은 시간 (실제 초, 스크린샷이 저장될 때까지) */
 	float ZoomShotHold = 0.f;
 	// 배속 토글 확인: 두 번째 웨이브에서 토글을 눌러 게임 시간이 몇 배로 흐르는지 재고 되돌린다 (0 아직, 1 재는 중, 2 끝)
-	int32 SpeedCheck = 0;
+	int32 SpeedCheck = SpeedCheckIdle;
 	float SpeedCheckReal = 0.f;
 	float SpeedCheckStart = 0.f;
 	static constexpr int32 SpeedCheckWave = 2;
@@ -143,7 +143,7 @@ private:
 	static constexpr int32 ZoomShotWave = 2;
 	static constexpr float ZoomOutShot = 0.01f;
 	static constexpr float ZoomInShot = 100.f;
-	static constexpr int32 ZoomShotSteps = 3;   // 전장 전체 · 영웅 · 성문
+	static constexpr int32 ZoomShotSteps = 3;   // 전장 전체 · 영웅 · 성문 (EZoomShot)
 	static constexpr float ZoomShotHoldTime = 0.6f;
 	/** 큰 스킬: 쾅 고리가 이만큼 퍼졌을 때, 보스 예고 원이 이만큼 찼을 때, 싹쓸이 글자가 이만큼 떴을 때 */
 	static constexpr float SkillBlastShotAt = 0.25f;
@@ -158,4 +158,15 @@ private:
 	/** 컷씬 첫 줄이 이만큼 지나면 찍는다 */
 	static constexpr float CutShotAt = 0.9f;
 	static constexpr const TCHAR* ShotPrefix = TEXT("Play_");
+	/** 메뉴 확인 순서: 타이틀 찍기 → 월드맵으로 → 월드맵 찍기 → 월드맵 창마다 (열기, 찍기) → 닫고 판 시작 */
+	enum EMenuStep : int32 { MenuTitleShot, MenuGoToMap, MenuMapShot, MenuFirstPanel };
+	static constexpr int32 MenuStepsPerPanel = 2;
+	/** 월드맵 창 스크린샷 이름 (EYJJMapPanel 순서) */
+	static constexpr const TCHAR* MenuPanelShots[] = { TEXT("MapHeroes"), TEXT("MapSkills"), TEXT("MapPerks"), TEXT("MapBarracks"), TEXT("MapDex"), TEXT("MapRanking") };
+	static constexpr int32 NumMenuPanels = UE_ARRAY_COUNT(MenuPanelShots);
+	/** 배속 확인 단계 */
+	enum ESpeedCheck : int32 { SpeedCheckIdle, SpeedCheckRunning, SpeedCheckDone };
+	/** 줌 확인 장면 순서 */
+	enum EZoomShot : int32 { ZoomShotField, ZoomShotHero, ZoomShotWall };
+	static constexpr float Percent = 100.f;
 };

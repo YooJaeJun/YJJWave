@@ -56,12 +56,12 @@ float AYJJWavePlayerController::TouchSpread(FVector2f& OutMid) const
 {
 	TArray<FVector2f> Points;
 	Touches.GenerateValueArray(Points);
-	if (Points.Num() < 2)
+	if (Points.Num() < PinchFingers)
 	{
 		OutMid = Points.Num() > 0 ? Points[0] : FVector2f::ZeroVector;
 		return 0.f;
 	}
-	OutMid = (Points[0] + Points[1]) * 0.5f;
+	OutMid = (Points[0] + Points[1]) * Half;
 	return FVector2f::Distance(Points[0], Points[1]);
 }
 
@@ -82,7 +82,7 @@ bool AYJJWavePlayerController::InputTouch(const FTouchId TouchId, const ETouchTy
 			HUD->SetTouchPointer(Where);
 			HUD->HandleMouseDown(false);
 		}
-		else if (Touches.Num() == 2)
+		else if (Touches.Num() == PinchFingers)
 		{
 			// 두 번째 손가락: 클릭은 취소하고 확대 시작
 			HUD->CancelPointer();
@@ -100,7 +100,7 @@ bool AYJJWavePlayerController::InputTouch(const FTouchId TouchId, const ETouchTy
 		{
 			HUD->SetTouchPointer(Where);
 		}
-		else if (Touches.Num() >= 2)
+		else if (Touches.Num() >= PinchFingers)
 		{
 			const float Spread = TouchSpread(Mid);
 			HUD->PinchUpdate(Spread / FMath::Max(PinchStartDist, KINDA_SMALL_NUMBER), Mid);
@@ -115,7 +115,7 @@ bool AYJJWavePlayerController::InputTouch(const FTouchId TouchId, const ETouchTy
 			HUD->SetTouchPointer(Where);
 			HUD->HandleMouseUp(false);
 		}
-		else if (Touches.Num() >= 2)
+		else if (Touches.Num() >= PinchFingers)
 		{
 			// 셋 이상에서 하나를 뗐다: 남은 둘로 다시 시작
 			PinchStartDist = FMath::Max(TouchSpread(Mid), YJJData::Layout().PinchMinPixels);

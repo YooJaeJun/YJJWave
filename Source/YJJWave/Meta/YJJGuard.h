@@ -13,11 +13,15 @@
  */
 namespace YJJGuard
 {
+	/** 열쇠 섞기: 황금비 시작값, PCG 곱수 */
+	inline constexpr uint64 KeySeed = 0x9E3779B97F4A7C15ull;
+	inline constexpr uint64 KeyMultiplier = 6364136223846793005ull;
+
 	/** 열쇠: 실행마다 다르게 (주소·시간으로) */
 	inline uint64 NewKey()
 	{
-		static uint64 Counter = 0x9E3779B97F4A7C15ull;
-		Counter = Counter * 6364136223846793005ull + static_cast<uint64>(FPlatformTime::Cycles64()) + reinterpret_cast<UPTRINT>(&Counter);
+		static uint64 Counter = KeySeed;
+		Counter = Counter * KeyMultiplier + static_cast<uint64>(FPlatformTime::Cycles64()) + reinterpret_cast<UPTRINT>(&Counter);
 		return Counter | 1ull;
 	}
 
@@ -86,8 +90,9 @@ private:
 	/** 변조가 보이면 돌려줄 마지막 정상 값 (이것만 고쳐도 다음 Set 에서 덮인다) */
 	double Last = 0.0;
 	static constexpr uint32 CheckRotate = 23;
-	static uint64 Rotl(uint64 V) { return (V << CheckRotate) | (V >> (64 - CheckRotate)); }
-	static uint64 Rotr(uint64 V) { return (V >> CheckRotate) | (V << (64 - CheckRotate)); }
+	static constexpr uint32 WordBits = 64;
+	static uint64 Rotl(uint64 V) { return (V << CheckRotate) | (V >> (WordBits - CheckRotate)); }
+	static uint64 Rotr(uint64 V) { return (V >> CheckRotate) | (V << (WordBits - CheckRotate)); }
 };
 
 /** 스피드핵 감지: 게임이 받은 프레임 시간 합과 벽시계(UTC) 흐름을 구간마다 견준다 */

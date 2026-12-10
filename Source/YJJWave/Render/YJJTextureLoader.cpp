@@ -18,8 +18,8 @@ FString FYJJTextureLoader::ArtDir()
 
 void FYJJTextureLoader::Downsample(const TArray64<uint8>& Source, int32 Width, int32 Height, TArray64<uint8>& Out)
 {
-	const int32 OutW = FMath::Max(Width / 2, 1);
-	const int32 OutH = FMath::Max(Height / 2, 1);
+	const int32 OutW = FMath::Max(Width / MipScale, 1);
+	const int32 OutH = FMath::Max(Height / MipScale, 1);
 	Out.SetNumUninitialized(static_cast<int64>(OutW) * OutH * BytesPerPixel);
 	for (int32 Y = 0; Y < OutH; ++Y)
 	{
@@ -28,8 +28,8 @@ void FYJJTextureLoader::Downsample(const TArray64<uint8>& Source, int32 Width, i
 			float Sum[BytesPerPixel] = { 0.f, 0.f, 0.f, 0.f };
 			for (int32 Sample = 0; Sample < SamplesPerTexel; ++Sample)
 			{
-				const int32 SX = FMath::Min(X * 2 + (Sample & 1), Width - 1);
-				const int32 SY = FMath::Min(Y * 2 + (Sample >> 1), Height - 1);
+				const int32 SX = FMath::Min(X * MipScale + (Sample & 1), Width - 1);
+				const int32 SY = FMath::Min(Y * MipScale + (Sample >> 1), Height - 1);
 				const uint8* Texel = &Source[(static_cast<int64>(SY) * Width + SX) * BytesPerPixel];
 				const float Alpha = Texel[AlphaChannel] / MaxByte;
 				for (int32 Channel = 0; Channel < ColorChannels; ++Channel)
@@ -89,8 +89,8 @@ FYJJDecodedArt FYJJTextureLoader::Decode(const FString& FileName, bool bMips)
 		{
 			TArray64<uint8> Smaller;
 			Downsample(Art.Levels.Last(), Width, Height, Smaller);
-			Width = FMath::Max(Width / 2, 1);
-			Height = FMath::Max(Height / 2, 1);
+			Width = FMath::Max(Width / MipScale, 1);
+			Height = FMath::Max(Height / MipScale, 1);
 			Art.Levels.Add(MoveTemp(Smaller));
 		}
 	}
@@ -114,8 +114,8 @@ UTexture2D* FYJJTextureLoader::MakeTexture(FYJJDecodedArt&& Art)
 	int32 Height = Art.Height;
 	for (int32 Level = 1; Level < Art.Levels.Num(); ++Level)
 	{
-		Width = FMath::Max(Width / 2, 1);
-		Height = FMath::Max(Height / 2, 1);
+		Width = FMath::Max(Width / MipScale, 1);
+		Height = FMath::Max(Height / MipScale, 1);
 		FTexture2DMipMap* Mip = new FTexture2DMipMap(Width, Height, 1);
 		Platform->Mips.Add(Mip);
 		Mip->BulkData.Lock(LOCK_READ_WRITE);
@@ -171,8 +171,8 @@ bool FYJJTextureLoader::ReadDds(const FString& Path, bool bMips, FYJJDecodedArt&
 		}
 		Out.Levels.Emplace(File.GetData() + Offset, Bytes);
 		Offset += Bytes;
-		LevelW = FMath::Max(LevelW / 2, 1);
-		LevelH = FMath::Max(LevelH / 2, 1);
+		LevelW = FMath::Max(LevelW / MipScale, 1);
+		LevelH = FMath::Max(LevelH / MipScale, 1);
 	}
 	return true;
 }

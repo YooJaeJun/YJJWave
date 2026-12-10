@@ -58,6 +58,8 @@ private:
 
 	static constexpr const TCHAR* AudioFolder = TEXT("/Game/YJJWave/Audio");
 	static constexpr const TCHAR* TableFile = TEXT("YJJWave/Data/Sounds.csv");
-	static constexpr int32 MinColumns = 7;
+	/** Sounds.csv 열 번호 */
+	enum EColumn : int32 { ColName, ColSounds, ColVolume, ColCategory, ColCooldown, ColPitchMin, ColPitchMax };
+	static constexpr int32 MinColumns = ColPitchMax + 1;
 	static constexpr double VoiceWindow = 1.0;
 };

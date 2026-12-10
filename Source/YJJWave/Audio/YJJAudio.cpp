@@ -35,18 +35,18 @@ void FYJJAudio::Reload()
 	for (int32 RowIndex = 1; RowIndex < Rows.Num(); ++RowIndex)
 	{
 		const TArray<const TCHAR*>& Row = Rows[RowIndex];
-		if (Row.Num() < MinColumns || !*Row[0])
+		if (Row.Num() < MinColumns || !*Row[ColName])
 		{
 			continue;
 		}
-		FYJJSoundDef& Def = Defs.Add(FName(Row[0]));
-		FString(Row[1]).ParseIntoArrayWS(Def.Sounds);
-		Def.Volume = FCString::Atof(Row[2]);
-		const FString Category(Row[3]);
+		FYJJSoundDef& Def = Defs.Add(FName(Row[ColName]));
+		FString(Row[ColSounds]).ParseIntoArrayWS(Def.Sounds);
+		Def.Volume = FCString::Atof(Row[ColVolume]);
+		const FString Category(Row[ColCategory]);
 		Def.Category = Category == TEXT("Music") ? EYJJSoundCategory::Music : Category == TEXT("Voice") ? EYJJSoundCategory::Voice : EYJJSoundCategory::Sfx;
-		Def.Cooldown = FCString::Atof(Row[4]);
-		Def.PitchMin = FCString::Atof(Row[5]);
-		Def.PitchMax = FCString::Atof(Row[6]);
+		Def.Cooldown = FCString::Atof(Row[ColCooldown]);
+		Def.PitchMin = FCString::Atof(Row[ColPitchMin]);
+		Def.PitchMax = FCString::Atof(Row[ColPitchMax]);
 	}
 }
 
