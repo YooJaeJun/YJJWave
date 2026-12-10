@@ -190,7 +190,9 @@ public:
 	float SynergyBonus(int32 PlotIndex, EYJJStat Stat) const;
 	/** 진지 칸 바로 옆(위아래·좌우) 칸 번호, 없으면 INDEX_NONE */
 	int32 PlotNeighbor(int32 PlotIndex, int32 Side) const;
-	static constexpr int32 PlotSides = 4;
+	enum EPlotSide : int32 { PlotLeft, PlotRight, PlotUp, PlotDown, PlotSides };
+	/** EPlotSide 마다 (열, 줄) 한 칸 */
+	inline static const FIntPoint PlotSteps[PlotSides] = { FIntPoint(-1, 0), FIntPoint(1, 0), FIntPoint(0, -1), FIntPoint(0, 1) };
 	/** 등급 배율을 곱한 카드 (능력치 전부 + GradeScale 이 가리키는 특수 효과 값) */
 	static FYJJPerkDef GradedCard(int32 Card, int32 Grade);
 
@@ -388,6 +390,17 @@ private:
 	static constexpr uint32 RandomSeed = 7742u;
 	static constexpr float BossEffectRadiusScale = 2.f;
 	static constexpr float Half = 0.5f;
+	/** 별 수: 성벽 체력이 StarThreeHealth 이상 / StarTwoHealth 이상 / 그 밖 */
+	static constexpr int32 StarsBest = 3;
+	static constexpr int32 StarsGood = 2;
+	static constexpr int32 StarsMin = 1;
+	/** 패배 시험(yjj.TestBreach): 성벽 앞 적이 퍼지는 높이 (전장 높이 비율) */
+	static constexpr float TestBreachBandMin = 0.2f;
+	static constexpr float TestBreachBandMax = 0.8f;
+	/** 특성 특수 효과를 받는 유닛 종류 수 어림 (배열 미리 잡기) */
+	static constexpr int32 InlineSpecialTargets = 16;
+	/** 영웅 AI 스킬 고르는 순서: 소환(수가 밀림) → 근거리(강한 적·앞에 몰림) → 범위(둘레에 몰림) → 원거리 */
+	static constexpr EYJJSkillKind HeroSkillOrder[] = { EYJJSkillKind::Summon, EYJJSkillKind::Front, EYJJSkillKind::Area, EYJJSkillKind::Ranged };
 
 	// 소리 사건 키 (Sounds.csv Name)
 	inline static const FName SoundHit = TEXT("Hit");

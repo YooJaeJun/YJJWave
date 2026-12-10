@@ -493,7 +493,7 @@ void FYJJBattle::CheckVictory()
 		bEnding = true;
 		EndTimer = T.VictoryDelay;
 		const float Health = WallHP / FMath::Max(WallMaxHP, KINDA_SMALL_NUMBER);
-		Stars = Health >= T.StarThreeHealth ? 3 : Health >= T.StarTwoHealth ? 2 : 1;
+		Stars = Health >= T.StarThreeHealth ? StarsBest : Health >= T.StarTwoHealth ? StarsGood : StarsMin;
 	}
 }
 
@@ -554,7 +554,7 @@ void FYJJBattle::DebugSpawnAtWall(int32 Unit, int32 Count)
 	const FYJJTuning& T = YJJData::Tune();
 	for (int32 Index = 0; Index < Count; ++Index)
 	{
-		SpawnEnemyAt(Unit, FVector2f(CampEdgeX + T.CampSpawnScatter + Random.FRandRange(0.f, T.CampSpawnScatter), FieldHeight * Random.FRandRange(0.2f, 0.8f)));
+		SpawnEnemyAt(Unit, FVector2f(CampEdgeX + T.CampSpawnScatter + Random.FRandRange(0.f, T.CampSpawnScatter), FieldHeight * Random.FRandRange(TestBreachBandMin, TestBreachBandMax)));
 	}
 	UE_LOG(LogYJJWave, Display, TEXT("[Test] 성벽 앞에 %s %d마리"), *YJJData::Unit(Unit).Id.ToString(), Count);
 }
@@ -570,9 +570,8 @@ void FYJJBattle::TickHeroAI()
 	const FYJJTuning& T = YJJData::Tune();
 	const float EnemyFront = Horde.FrontX(EYJJTeam::Enemy);
 	const float Dir = EnemyFront >= 0.f && EnemyFront < Horde.Pos[Hero].X ? -1.f : 1.f;
-	// 준비된 스킬 중 지금 상황에 맞는 것: 소환(수가 밀림) → 근거리(강한 적·앞에 몰림) → 범위(둘레에 몰림) → 원거리
-	const EYJJSkillKind Order[] = { EYJJSkillKind::Summon, EYJJSkillKind::Front, EYJJSkillKind::Area, EYJJSkillKind::Ranged };
-	for (const EYJJSkillKind Kind : Order)
+	// 준비된 스킬 중 지금 상황에 맞는 것 (HeroSkillOrder 순서)
+	for (const EYJJSkillKind Kind : HeroSkillOrder)
 	{
 		for (const int32 Skill : HeroDef().Skills)
 		{
@@ -635,7 +634,7 @@ void FYJJBattle::SummonAround(const FYJJSkillDef& Skill, const FVector2f& Center
 	const FYJJSpawnStats Stats = Building != INDEX_NONE ? PlayerStats(Building, 1) : FYJJSpawnStats();
 	for (int32 Index = 0; Index < Skill.SummonCount; ++Index)
 	{
-		const float Angle = Random.FRand() * 2.f * UE_PI;
+		const float Angle = Random.FRand() * UE_TWO_PI;
 		const float Dist = Skill.Radius * T.SkillSummonSpread * FMath::Sqrt(Random.FRand());
 		const FVector2f Where = Center + FVector2f(FMath::Cos(Angle), FMath::Sin(Angle)) * Dist;
 		if (InTeam == EYJJTeam::Enemy)
@@ -900,8 +899,8 @@ void FYJJBattle::SpawnEnemy(int32 Unit)
 		SpawnEnemyAt(Unit, Camp + FVector2f(Random.FRandRange(-1.f, 1.f), Random.FRandRange(-1.f, 1.f)) * T.CampSpawnScatter);
 		return;
 	}
-	const float Band = FieldHeight * T.EnemySpawnBand * 0.5f;
-	const FVector2f Pos(FieldWidth - T.EnemySpawnInset - Random.FRand() * T.SpawnScatter, FieldHeight * 0.5f + Random.FRandRange(-Band, Band));
+	const float Band = FieldHeight * T.EnemySpawnBand * Half;
+	const FVector2f Pos(FieldWidth - T.EnemySpawnInset - Random.FRand() * T.SpawnScatter, FieldHeight * Half + Random.FRandRange(-Band, Band));
 	SpawnEnemyAt(Unit, Pos);
 }
 
@@ -1140,7 +1139,7 @@ FYJJSpawnStats FYJJBattle::PlayerStats(int32 Building, int32 BuildingLevel, int3
 
 int32 FYJJBattle::PlotNeighbor(int32 PlotIndex, int32 Side) const
 {
-	// 칸 번호 = 줄 * 열 수 + 열 (생성 순서). Side 0 왼쪽 1 오른쪽 2 위 3 아래
+	// 칸 번호 = 줄 * 열 수 + 열 (생성 순서). Side 는 EPlotSide
 	const int32 Columns = YJJData::Tune().PlotColumns;
 	if (!Plots.IsValidIndex(PlotIndex) || Columns <= 0)
 	{
@@ -1148,9 +1147,8 @@ int32 FYJJBattle::PlotNeighbor(int32 PlotIndex, int32 Side) const
 	}
 	const int32 Row = PlotIndex / Columns;
 	const int32 Column = PlotIndex % Columns;
-	const FIntPoint Steps[PlotSides] = { FIntPoint(-1, 0), FIntPoint(1, 0), FIntPoint(0, -1), FIntPoint(0, 1) };
-	const int32 NewColumn = Column + Steps[Side].X;
-	const int32 NewRow = Row + Steps[Side].Y;
+	const int32 NewColumn = Column + PlotSteps[Side].X;
+	const int32 NewRow = Row + PlotSteps[Side].Y;
 	const int32 Index = NewRow * Columns + NewColumn;
 	return NewColumn >= 0 && NewColumn < Columns && NewRow >= 0 && Plots.IsValidIndex(Index) ? Index : INDEX_NONE;
 }
@@ -1805,7 +1803,7 @@ void FYJJBattle::ApplySpecialDef(const FYJJPerkDef& Def, TArray<FYJJUnitSpecial>
 	}
 	const TConstArrayView<FYJJUnitDef> Units = YJJData::Units();
 	// 효과 받는 유닛 종류: 병영의 병사 / 영웅 / 모든 아군
-	TArray<int32, TInlineAllocator<16>> Targets;
+	TArray<int32, TInlineAllocator<InlineSpecialTargets>> Targets;
 	for (int32 Unit = 0; Unit < Units.Num(); ++Unit)
 	{
 		const bool bPlayer = Units[Unit].Team == EYJJTeam::Player;

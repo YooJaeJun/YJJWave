@@ -397,7 +397,7 @@ int32 FYJJHorde::FindNearestEnemy(int32 Slot, float Sight) const
 		for (int32 Y = Y0; Y <= Y1; ++Y)
 		{
 			const bool bEdgeRow = Y == C.Y - Ring || Y == C.Y + Ring;
-			const int32 Step = bEdgeRow ? 1 : FMath::Max(2 * Ring, 1);
+			const int32 Step = bEdgeRow ? 1 : FMath::Max(RingSides * Ring, 1);
 			for (int32 X = C.X - Ring; X <= C.X + Ring; X += Step)
 			{
 				if (X < 0 || X >= Grid.W)

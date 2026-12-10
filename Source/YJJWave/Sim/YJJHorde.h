@@ -450,4 +450,6 @@ private:
 	static constexpr uint32 RandomSeed = 20261122u;
 	static constexpr float DriftPhaseSpeed = 0.37f;
 	static constexpr float FullTurn = 2.f * UE_PI;
+	/** 이웃 찾기 고리: 가운데 줄은 왼쪽·오른쪽 끝 칸만 본다 (고리 반지름 x 이만큼 건너뛴다) */
+	static constexpr int32 RingSides = 2;
 };

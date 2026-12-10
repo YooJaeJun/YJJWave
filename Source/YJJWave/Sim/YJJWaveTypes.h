@@ -493,7 +493,9 @@ struct FYJJPerkDef
 		int32 Building = INDEX_NONE;   // INDEX_NONE이면 모든 병영
 		float Value = 0.f;
 	};
-	TArray<FMod, TInlineAllocator<2>> Mods;
+	/** 별 하나에 붙는 효과 수 (Perks.csv 효과 2개) */
+	static constexpr int32 InlineMods = 2;
+	TArray<FMod, TInlineAllocator<InlineMods>> Mods;
 	/** 중간 별 특수 효과. Target: 병영 번호 / HeroTarget / INDEX_NONE(모든 아군) */
 	struct FSpecial
 	{
