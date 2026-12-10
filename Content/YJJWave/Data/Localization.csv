@@ -490,6 +490,7 @@ Rank.ColTime,시간,Time,랭킹 칸 머리
 Rank.ColDate,날짜,Date,랭킹 칸 머리
 Rank.Empty,아직 기록이 없다,No records yet,랭킹 창 빈 판
 Rank.Lost,패배,Lost,랭킹 진 판
+Rank.Date,{0}.{1},{0}/{1},랭킹 날짜 (월.일)
 UI.RankBest,점수 {0}  새 최고 기록!,Score {0}  New best!,결과 창 랭킹 1위
 UI.RankPlace,점수 {0}  이 스테이지 {1}위,Score {0}  Rank #{1} on this stage,결과 창 랭킹
 UI.RankOut,점수 {0}  순위 밖,Score {0}  Not ranked,결과 창 랭킹 밖

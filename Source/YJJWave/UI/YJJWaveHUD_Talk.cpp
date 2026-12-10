@@ -152,7 +152,7 @@ void AYJJWaveHUD::DrawTalks()
 		Slot = FindSpeaker(YJJData::HeroUnit());
 	}
 	const float Left = L.SidePanelW + L.BubbleScreenMargin;
-	FVector2f Head(WorldCenterVirtualX(), L.BubbleScreenMargin * 2.f + L.BubbleMaxW * Half);
+	FVector2f Head(WorldCenterVirtualX(), L.BubbleScreenMargin * Twice + L.BubbleMaxW * Half);
 	if (Slot != INDEX_NONE)
 	{
 		const FYJJUnitDef& Anchor = YJJData::Unit(View().Type[Slot]);
@@ -164,7 +164,7 @@ void AYJJWaveHUD::DrawTalks()
 	const FString Name = YJJLoc::Get(Speaker.NameKey);
 	const float PadX = L.BubblePad;
 	const float PadY = L.BubblePadY;
-	const TArray<FString> Rows = WrapText(Full, L.BubbleText, L.BubbleMaxW - PadX * 2.f);
+	const TArray<FString> Rows = WrapText(Full, L.BubbleText, L.BubbleMaxW - PadX * Twice);
 	float TextW = 0.f;
 	for (const FString& Row : Rows)
 	{
@@ -174,8 +174,8 @@ void AYJJWaveHUD::DrawTalks()
 	}
 	float NameW = 0.f;
 	MakeFont(Name, L.BubbleNameText, 1.f, 0.f, NameW);
-	const float W = FMath::Min(FMath::Max(TextW, NameW) + PadX * 2.f, L.BubbleMaxW);
-	const float H = PadY * 2.f + L.BubbleNameText + L.BubbleNameGap + L.BubbleLineH * Rows.Num();
+	const float W = FMath::Min(FMath::Max(TextW, NameW) + PadX * Twice, L.BubbleMaxW);
+	const float H = PadY * Twice + L.BubbleNameText + L.BubbleNameGap + L.BubbleLineH * Rows.Num();
 	const float X = FMath::Clamp(Head.X - W * Half, Left, VirtualW - W - L.BubbleScreenMargin);
 	const float Y = FMath::Max(Head.Y - L.BubbleGap - H, L.BubbleScreenMargin);
 

@@ -47,7 +47,7 @@ void AYJJWaveHUD::DrawCutscene()
 	}
 
 	// 대사 상자 (아래 띠 위)
-	const float BoxW = FMath::Min(L.CutBoxW, Width - Pad * 4.f);
+	const float BoxW = FMath::Min(L.CutBoxW, Width - Pad * Quadruple);
 	const float BoxH = L.CutBoxH;
 	const float BoxX = Left + (Width - BoxW) * Half;
 	const float BoxY = VirtualHeight - L.CutBarH - BoxH - Pad;
@@ -77,7 +77,7 @@ void AYJJWaveHUD::DrawCutscene()
 	DrawLabel(Name, TextX, BoxY + Pad, L.MidText, Line->Speaker != INDEX_NONE && YJJData::Unit(Line->Speaker).Team == EYJJTeam::Enemy ? YJJUI::BossText : YJJUI::Highlight, 0.f, TextW);
 	const FString& Full = YJJLoc::Get(Line->TextKey);
 	const int32 Shown = FMath::Clamp(FMath::FloorToInt(Mode->CutsceneTime() * L.CutTypeSpeed), 0, Full.Len());
-	DrawLabel(Full.Left(Shown), TextX, BoxY + Pad * 2.f + L.MidText, L.BigText, YJJUI::Paper, 0.f, TextW);
+	DrawLabel(Full.Left(Shown), TextX, BoxY + Pad * Twice + L.MidText, L.BigText, YJJUI::Paper, 0.f, TextW);
 	DrawLabel(YJJLoc::Get(TEXT("Cut.Hint")), BoxX + BoxW - Pad, BoxY + BoxH - Pad - L.TinyText, L.TinyText, YJJUI::Muted, 1.f);
 }
 
@@ -90,7 +90,7 @@ void AYJJWaveHUD::DrawChapterCard(const FYJJCutLine& Line, float Time)
 	// 제목이 먼저, 아래 줄은 조금 늦게 서서히
 	const float TitleAlpha = FMath::Clamp(Time / FMath::Max(L.CutTitleFade, KINDA_SMALL_NUMBER), 0.f, 1.f);
 	const float SubAlpha = FMath::Clamp((Time - L.CutSubDelay) / FMath::Max(L.CutTitleFade, KINDA_SMALL_NUMBER), 0.f, 1.f);
-	DrawBox(Left, L.CutBarH, Width, VirtualHeight - L.CutBarH * 2.f, YJJUI::WithAlpha(YJJUI::Ink, L.CutTitleShade));
+	DrawBox(Left, L.CutBarH, Width, VirtualHeight - L.CutBarH * Twice, YJJUI::WithAlpha(YJJUI::Ink, L.CutTitleShade));
 
 	TArray<FString> Lines;
 	YJJLoc::Get(Line.TextKey).ParseIntoArrayLines(Lines);
@@ -99,7 +99,7 @@ void AYJJWaveHUD::DrawChapterCard(const FYJJCutLine& Line, float Time)
 		return;
 	}
 	const float TitleY = VirtualHeight * L.CutTitleY;
-	DrawLabelCentered(Lines[0], CenterX, TitleY, L.TitleText * L.CutTitleScale, YJJUI::WithAlpha(YJJUI::Highlight, TitleAlpha), Width - L.TextPad * 2.f);
+	DrawLabelCentered(Lines[0], CenterX, TitleY, L.TitleText * L.CutTitleScale, YJJUI::WithAlpha(YJJUI::Highlight, TitleAlpha), Width - L.TextPad * Twice);
 	// 제목 아래 가는 줄
 	const float RuleW = Width * L.CutRuleW;
 	const float RuleY = TitleY + L.TitleText * L.CutTitleScale * Half + L.CutSubGap;
@@ -110,7 +110,7 @@ void AYJJWaveHUD::DrawChapterCard(const FYJJCutLine& Line, float Time)
 	{
 		for (const FString& Wrapped : WrapText(Lines[Index], L.MidText, Width * L.CutSubW))
 		{
-			DrawLabelCentered(Wrapped, CenterX, Y, L.MidText, YJJUI::WithAlpha(YJJUI::Paper, SubAlpha), Width - L.TextPad * 2.f);
+			DrawLabelCentered(Wrapped, CenterX, Y, L.MidText, YJJUI::WithAlpha(YJJUI::Paper, SubAlpha), Width - L.TextPad * Twice);
 			Y += L.TipLineH;
 		}
 	}

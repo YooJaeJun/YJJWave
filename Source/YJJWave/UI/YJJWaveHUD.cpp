@@ -101,13 +101,17 @@ void AYJJWaveHUD::LoadArt()
 {
 	const double Start = FPlatformTime::Seconds();
 	// 늘 쓰는 그림은 코어마다 동시에 푼다. 큰 유닛(보스·영웅·진지)은 판마다 그 판에 나오는 것만 (PrepareBattleArt)
-	const TArray<FString> MipFiles = { TEXT("Units.png"), TEXT("Fx.png"), TEXT("Buildings.png"), TEXT("UI.png"), TEXT("Props.png") };
+	TArray<FString> MipFiles;
+	for (const TCHAR* File : MipArtFiles)
+	{
+		MipFiles.Add(File);
+	}
 	const TArray<UTexture2D*> Mipped = FYJJTextureLoader::LoadMany(MipFiles, true);
-	UnitTexture = Mipped[0];
-	FxTexture = Mipped[1];
-	BuildingTexture = Mipped[2];
-	UiTexture = Mipped[3];
-	PropTexture = Mipped[4];
+	UnitTexture = Mipped[MipUnits];
+	FxTexture = Mipped[MipFx];
+	BuildingTexture = Mipped[MipBuildings];
+	UiTexture = Mipped[MipUi];
+	PropTexture = Mipped[MipProps];
 	const FString MenuGround = GroundFileFor(0, false);
 	const TArray<FString> FlatFiles = { MenuGround, FString(WorldMapFile) };
 	const TArray<UTexture2D*> Flat = FYJJTextureLoader::LoadMany(FlatFiles, false);
@@ -283,7 +287,6 @@ void AYJJWaveHUD::FinishPendingArt()
 
 void AYJJWaveHUD::LogArtMemory(const TCHAR* Why) const
 {
-	constexpr double MegaBytes = 1024.0 * 1024.0;
 	int64 Base = 0;
 	for (const UTexture2D* Texture : { UnitTexture.Get(), FxTexture.Get(), BuildingTexture.Get(), UiTexture.Get(), PropTexture.Get(), WorldMapTexture.Get() })
 	{
@@ -434,7 +437,7 @@ TSharedPtr<const FCompositeFont> AYJJWaveHUD::GetGameFont()
 void AYJJWaveHUD::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	FrameMs = FMath::Lerp(FrameMs, DeltaSeconds * 1000.f, UI().FrameMsSmoothing);
+	FrameMs = FMath::Lerp(FrameMs, DeltaSeconds * static_cast<float>(MsPerSecond), UI().FrameMsSmoothing);
 
 	if (!Battle())
 	{
@@ -617,8 +620,8 @@ void AYJJWaveHUD::ClampCamera()
 	const FVector2f ViewSize = WorldViewSize();
 	const float MarginX = UI().CamMarginX;
 	const float MarginY = UI().ViewMarginY;
-	const float AreaW = Current->FieldWidth + MarginX * 2.f;
-	const float AreaH = Current->FieldHeight + MarginY * 2.f;
+	const float AreaW = Current->FieldWidth + MarginX * Twice;
+	const float AreaH = Current->FieldHeight + MarginY * Twice;
 	if (ViewSize.Y > 0.f && AreaH > 0.f)
 	{
 		const float FillZoom = FMath::Max(ViewSize.Y / AreaH, ViewSize.X / AreaW);
@@ -665,7 +668,7 @@ void AYJJWaveHUD::UpdateCamera(float Dt)
 	ShotCamVar.GetValueOnGameThread().ParseIntoArrayWS(Shot);
 	if (Shot.Num() == ShotCamFields)
 	{
-		FocusWorld(FVector2f(FCString::Atof(*Shot[0]), FCString::Atof(*Shot[1])), FCString::Atof(*Shot[2]));
+		FocusWorld(FVector2f(FCString::Atof(*Shot[ShotCamX]), FCString::Atof(*Shot[ShotCamY])), FCString::Atof(*Shot[ShotCamZoom]));
 	}
 }
 

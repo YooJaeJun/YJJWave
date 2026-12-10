@@ -30,8 +30,8 @@ void AYJJWaveHUD::DrawBarracksBook()
 	// 왼쪽 목록: 잠긴 병영은 어둡게
 	const float ListX = Book.ListX;
 	DrawPanel(ListX, Top, Book.ListW, Bottom - Top, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanel));
-	DrawLabelCentered(YJJLoc::Get(TEXT("Book.BarracksTitle")), ListX + Book.ListW * Half, Top + Pad, L.BigText, YJJUI::Highlight, Book.ListW - Pad * 2.f);
-	const float GridTop = Top + Pad * 2.f + L.BigText;
+	DrawLabelCentered(YJJLoc::Get(TEXT("Book.BarracksTitle")), ListX + Book.ListW * Half, Top + Pad, L.BigText, YJJUI::Highlight, Book.ListW - Pad * Twice);
+	const float GridTop = Top + Pad * Twice + L.BigText;
 	int32 Cols = 1;
 	float Tile = L.BookTileSize;
 	FitBookTiles(Defs.Num(), Bottom - Pad - GridTop, Cols, Tile);
@@ -69,7 +69,7 @@ void AYJJWaveHUD::DrawBarracksBook()
 		DrawPanel(X, SlotY, Book.SlotSize, Book.SlotSize, bFilled && Loadout[Slot] == BookView ? YJJUI::Highlight : YJJUI::PanelTint, FMath::RoundToInt(L.UiCard));
 		if (bFilled)
 		{
-			DrawIcon(Defs[Loadout[Slot]].IconCol, X + L.PanelPad, SlotY + L.PanelPad, Book.SlotSize - L.PanelPad * 2.f);
+			DrawIcon(Defs[Loadout[Slot]].IconCol, X + L.PanelPad, SlotY + L.PanelPad, Book.SlotSize - L.PanelPad * Twice);
 			DrawLabel(FString::FromInt(Slot + 1), X + L.PanelPad * Half, SlotY + L.PanelPad * Half, L.SmallText, YJJUI::Paper);
 			AddButton(EButton::BookPick, Loadout[Slot], X, SlotY, Book.SlotSize, Book.SlotSize);
 		}
@@ -78,9 +78,9 @@ void AYJJWaveHUD::DrawBarracksBook()
 	// 오른쪽 설명
 	DrawPanel(InfoX, Top, Book.InfoW, Bottom - Top, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanel));
 	float RowY = Top + Pad;
-	DrawLabel(YJJLoc::Get(Def.NameKey), InfoX + Pad, RowY, L.TitleText, bOpen ? YJJUI::Highlight : YJJUI::Muted, 0.f, Book.InfoW - Pad * 2.f);
+	DrawLabel(YJJLoc::Get(Def.NameKey), InfoX + Pad, RowY, L.TitleText, bOpen ? YJJUI::Highlight : YJJUI::Muted, 0.f, Book.InfoW - Pad * Twice);
 	RowY += L.TitleText + L.BookTitleGap;
-	const float TextW = Book.InfoW - Pad * 2.f;
+	const float TextW = Book.InfoW - Pad * Twice;
 	for (const FString& Line : WrapText(YJJLoc::Get(Def.DescKey), L.SmallText, TextW))
 	{
 		DrawLabel(Line, InfoX + Pad, RowY, L.SmallText, YJJUI::Paper);
@@ -151,8 +151,8 @@ void AYJJWaveHUD::DrawDexBook()
 	// 왼쪽 목록: 찾은 요리는 첫 양념 그림, 못 찾은 요리는 어두운 냄비
 	const float ListX = Book.ListX;
 	DrawPanel(ListX, Top, Book.ListW, Bottom - Top, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanel));
-	DrawLabelCentered(YJJLoc::Get(TEXT("Book.DexTitle")), ListX + Book.ListW * Half, Top + Pad, L.BigText, YJJUI::Highlight, Book.ListW - Pad * 2.f);
-	const float GridTop = Top + Pad * 2.f + L.BigText;
+	DrawLabelCentered(YJJLoc::Get(TEXT("Book.DexTitle")), ListX + Book.ListW * Half, Top + Pad, L.BigText, YJJUI::Highlight, Book.ListW - Pad * Twice);
+	const float GridTop = Top + Pad * Twice + L.BigText;
 	int32 Cols = 1;
 	float Tile = L.BookTileSize;
 	FitBookTiles(Recipes.Num(), Bottom - Pad - GridTop, Cols, Tile);
@@ -178,7 +178,7 @@ void AYJJWaveHUD::DrawDexBook()
 	{
 		const float Icon = Book.SlotSize;
 		DrawIcon(Cards[Recipe.CardA].Icon, CenterX - Icon - L.BookTileGap, Top + Pad, Icon);
-		DrawLabelCentered(TEXT("+"), CenterX, Top + Pad + Icon * Half, L.TitleText, YJJUI::Highlight);
+		DrawLabelCentered(AddGlyph, CenterX, Top + Pad + Icon * Half, L.TitleText, YJJUI::Highlight);
 		DrawIcon(Cards[Recipe.CardB].Icon, CenterX + L.BookTileGap, Top + Pad, Icon);
 	}
 	const float SlotY = Bottom - Book.SlotSize - Pad;
@@ -186,12 +186,12 @@ void AYJJWaveHUD::DrawDexBook()
 	DrawPanel(CenterX - Book.SlotSize * Half, SlotY, Book.SlotSize, Book.SlotSize, Serving != INDEX_NONE ? YJJUI::Highlight : YJJUI::PanelTint, FMath::RoundToInt(L.UiCard));
 	if (Serving != INDEX_NONE)
 	{
-		DrawIcon(Cards[Recipes[Serving].CardA].Icon, CenterX - Book.SlotSize * Half + L.PanelPad, SlotY + L.PanelPad, Book.SlotSize - L.PanelPad * 2.f);
+		DrawIcon(Cards[Recipes[Serving].CardA].Icon, CenterX - Book.SlotSize * Half + L.PanelPad, SlotY + L.PanelPad, Book.SlotSize - L.PanelPad * Twice);
 	}
 
 	// 오른쪽 설명
 	DrawPanel(InfoX, Top, Book.InfoW, Bottom - Top, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanel));
-	const float TextW = Book.InfoW - Pad * 2.f;
+	const float TextW = Book.InfoW - Pad * Twice;
 	float RowY = Top + Pad;
 	DrawLabel(bKnown ? YJJLoc::Get(Recipe.NameKey) : YJJLoc::Get(TEXT("Book.DexUnknown")), InfoX + Pad, RowY, L.TitleText, bKnown ? YJJUI::Highlight : YJJUI::Muted, 0.f, TextW);
 	RowY += L.TitleText + L.BookTitleGap;
@@ -238,8 +238,8 @@ void AYJJWaveHUD::DrawRankingBook()
 	// 왼쪽: 스테이지 목록 (열린 곳만 누를 수 있다)
 	const float ListX = Book.ListX;
 	DrawPanel(ListX, Top, Book.ListW, Bottom - Top, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanel));
-	DrawLabelCentered(YJJLoc::Get(TEXT("Map.Ranking")), ListX + Book.ListW * Half, Top + Pad, L.BigText, YJJUI::Highlight, Book.ListW - Pad * 2.f);
-	const float ListTop = Top + Pad * 2.f + L.BigText;
+	DrawLabelCentered(YJJLoc::Get(TEXT("Map.Ranking")), ListX + Book.ListW * Half, Top + Pad, L.BigText, YJJUI::Highlight, Book.ListW - Pad * Twice);
+	const float ListTop = Top + Pad * Twice + L.BigText;
 	const float RowGap = L.BookTileGap;
 	const float StageRowH = FMath::Min(L.RankStageRowH, (Bottom - Pad - ListTop + RowGap) / Stages.Num() - RowGap);
 	const FYJJButton* Hover = ButtonAt(ToVirtual(MouseScreen()));
@@ -247,12 +247,12 @@ void AYJJWaveHUD::DrawRankingBook()
 	{
 		const float X = ListX + Pad;
 		const float Y = ListTop + Stage * (StageRowH + RowGap);
-		const float W = Book.ListW - Pad * 2.f;
+		const float W = Book.ListW - Pad * Twice;
 		const bool bOpen = Mode->IsStageOpen(Stage);
 		const bool bHover = bOpen && Hover && Hover->Kind == static_cast<int32>(EButton::BookPick) && Hover->Index == Stage;
 		const FLinearColor Tint = Stage == BookView ? YJJUI::Highlight : (bHover ? FMath::Lerp(YJJUI::PanelTint, YJJUI::Highlight, Half) : YJJUI::PanelTint);
 		DrawPanel(X, Y, W, StageRowH, Tint, FMath::RoundToInt(L.UiCard));
-		DrawLabelCentered(YJJLoc::Get(Stages[Stage].NameKey), X + W * Half, Y + StageRowH * Half, L.MidText, bOpen ? YJJUI::Paper : YJJUI::Muted, W - L.PanelPad * 2.f);
+		DrawLabelCentered(YJJLoc::Get(Stages[Stage].NameKey), X + W * Half, Y + StageRowH * Half, L.MidText, bOpen ? YJJUI::Paper : YJJUI::Muted, W - L.PanelPad * Twice);
 		if (bOpen)
 		{
 			AddButton(EButton::BookPick, Stage, X, Y, W, StageRowH);
@@ -264,7 +264,7 @@ void AYJJWaveHUD::DrawRankingBook()
 	const float BoardW = VirtualW - Pad - BoardX;
 	DrawPanel(BoardX, Top, BoardW, Bottom - Top, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanel));
 	const float InnerX = BoardX + Pad;
-	const float InnerW = BoardW - Pad * 2.f;
+	const float InnerW = BoardW - Pad * Twice;
 	float RowY = Top + Pad;
 	DrawLabel(YJJLoc::Format(TEXT("Rank.BoardTitle"), { YJJLoc::Get(Stages[BookView].NameKey) }), InnerX, RowY, L.TitleText, YJJUI::Highlight, 0.f, InnerW);
 	RowY += L.TitleText + Pad * Half;
@@ -281,10 +281,9 @@ void AYJJWaveHUD::DrawRankingBook()
 		ColW[Col] = InnerW * RankColumns[Col];
 		Cursor += ColW[Col];
 	}
-	const TCHAR* Heads[RankColumnCount] = { TEXT("Rank.ColPlace"), TEXT("Rank.ColScore"), TEXT("Rank.ColKills"), TEXT("Rank.ColStars"), TEXT("Rank.ColHeat"), TEXT("Rank.ColHero"), TEXT("Rank.ColTime"), TEXT("Rank.ColDate") };
 	for (int32 Col = 0; Col < RankColumnCount; ++Col)
 	{
-		DrawLabelCentered(YJJLoc::Get(Heads[Col]), ColX[Col] + ColW[Col] * Half, RowY + L.SmallText * Half, L.SmallText, YJJUI::Muted, ColW[Col]);
+		DrawLabelCentered(YJJLoc::Get(RankHeadKeys[Col]), ColX[Col] + ColW[Col] * Half, RowY + L.SmallText * Half, L.SmallText, YJJUI::Muted, ColW[Col]);
 	}
 	RowY += L.SmallText + Pad * Half;
 
@@ -296,23 +295,23 @@ void AYJJWaveHUD::DrawRankingBook()
 	}
 	const int32 Size = FMath::Max(1, FMath::RoundToInt(YJJData::Tune().RankSize));
 	const float RowH = FMath::Min(L.RankRowH, (Bottom - Pad - RowY) / Size);
-	const float Icon = FMath::Min(RowH - L.PanelPad, ColW[3] / FMath::Max(L.ResultStarCount, 1.f));
+	const float Icon = FMath::Min(RowH - L.PanelPad, ColW[RankColStars] / FMath::Max(L.ResultStarCount, 1.f));
 	for (int32 Index = 0; Index < Entries.Num(); ++Index)
 	{
 		const FYJJRankEntry& Entry = Entries[Index];
 		const float Mid = RowY + RowH * Half;
-		if (Index % 2 == 0)
+		if (Index % Alternate == 0)
 		{
 			DrawBox(InnerX, RowY, InnerW, RowH, YJJUI::WithAlpha(YJJUI::Ink, L.ResultStarEmptyAlpha));
 		}
 		const FLinearColor Text = Index == 0 ? YJJUI::Highlight : YJJUI::Paper;
-		DrawLabelCentered(FString::FromInt(Index + 1), ColX[0] + ColW[0] * Half, Mid, L.MidText, Text, ColW[0]);
-		DrawLabelCentered(FormatCount(static_cast<double>(Entry.Score)), ColX[1] + ColW[1] * Half, Mid, L.MidText, Text, ColW[1]);
-		DrawLabelCentered(FormatCount(Entry.Kills), ColX[2] + ColW[2] * Half, Mid, L.SmallText, YJJUI::Paper, ColW[2]);
+		DrawLabelCentered(FString::FromInt(Index + 1), ColX[RankColPlace] + ColW[RankColPlace] * Half, Mid, L.MidText, Text, ColW[RankColPlace]);
+		DrawLabelCentered(FormatCount(static_cast<double>(Entry.Score)), ColX[RankColScore] + ColW[RankColScore] * Half, Mid, L.MidText, Text, ColW[RankColScore]);
+		DrawLabelCentered(FormatCount(Entry.Kills), ColX[RankColKills] + ColW[RankColKills] * Half, Mid, L.SmallText, YJJUI::Paper, ColW[RankColKills]);
 		if (Entry.bVictory)
 		{
 			const int32 MaxStars = FMath::RoundToInt(L.ResultStarCount);
-			const float StarsLeft = ColX[3] + (ColW[3] - MaxStars * Icon) * Half;
+			const float StarsLeft = ColX[RankColStars] + (ColW[RankColStars] - MaxStars * Icon) * Half;
 			for (int32 Star = 0; Star < MaxStars; ++Star)
 			{
 				DrawIcon(FMath::RoundToInt(L.UiStar), StarsLeft + Star * Icon, Mid - Icon * Half, Icon, Star < Entry.Stars ? YJJUI::PerkTaken : YJJUI::WithAlpha(YJJUI::Ink, L.ResultStarEmptyAlpha));
@@ -320,18 +319,18 @@ void AYJJWaveHUD::DrawRankingBook()
 		}
 		else
 		{
-			DrawLabelCentered(YJJLoc::Get(TEXT("Rank.Lost")), ColX[3] + ColW[3] * Half, Mid, L.SmallText, YJJUI::Bad, ColW[3]);
+			DrawLabelCentered(YJJLoc::Get(TEXT("Rank.Lost")), ColX[RankColStars] + ColW[RankColStars] * Half, Mid, L.SmallText, YJJUI::Bad, ColW[RankColStars]);
 		}
-		DrawLabelCentered(FString::FromInt(Entry.Heat), ColX[4] + ColW[4] * Half, Mid, L.SmallText, Entry.Heat > 0 ? YJJUI::Highlight : YJJUI::Paper, ColW[4]);
+		DrawLabelCentered(FString::FromInt(Entry.Heat), ColX[RankColHeat] + ColW[RankColHeat] * Half, Mid, L.SmallText, Entry.Heat > 0 ? YJJUI::Highlight : YJJUI::Paper, ColW[RankColHeat]);
 		if (YJJData::Heroes().Num() > 0)
 		{
-			const float Face = FMath::Min(RowH - L.PanelPad, ColW[5]);
-			DrawIcon(YJJData::Heroes()[YJJData::HeroIndex(Entry.Hero)].Portrait, ColX[5] + (ColW[5] - Face) * Half, Mid - Face * Half, Face);
+			const float Face = FMath::Min(RowH - L.PanelPad, ColW[RankColHero]);
+			DrawIcon(YJJData::Heroes()[YJJData::HeroIndex(Entry.Hero)].Portrait, ColX[RankColHero] + (ColW[RankColHero] - Face) * Half, Mid - Face * Half, Face);
 		}
-		DrawLabelCentered(FString::Printf(TEXT("%d:%02d"), Entry.Seconds / SecondsPerMinute, Entry.Seconds % SecondsPerMinute), ColX[6] + ColW[6] * Half, Mid, L.SmallText, YJJUI::Paper, ColW[6]);
+		DrawLabelCentered(YJJLoc::Format(TEXT("UI.Timer"), { Entry.Seconds / SecondsPerMinute, FString::Printf(TEXT("%02d"), Entry.Seconds % SecondsPerMinute) }), ColX[RankColTime] + ColW[RankColTime] * Half, Mid, L.SmallText, YJJUI::Paper, ColW[RankColTime]);
 		// 저장은 UTC, 보여 줄 때는 이 PC 시각으로
 		const FDateTime When = FDateTime(Entry.When) + (FDateTime::Now() - FDateTime::UtcNow());
-		DrawLabelCentered(FString::Printf(TEXT("%02d.%02d"), When.GetMonth(), When.GetDay()), ColX[7] + ColW[7] * Half, Mid, L.SmallText, YJJUI::Muted, ColW[7]);
+		DrawLabelCentered(YJJLoc::Format(TEXT("Rank.Date"), { FString::Printf(TEXT("%02d"), When.GetMonth()), FString::Printf(TEXT("%02d"), When.GetDay()) }), ColX[RankColDate] + ColW[RankColDate] * Half, Mid, L.SmallText, YJJUI::Muted, ColW[RankColDate]);
 		RowY += RowH;
 	}
 }

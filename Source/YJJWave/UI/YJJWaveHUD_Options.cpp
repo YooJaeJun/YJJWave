@@ -11,7 +11,7 @@
 float* AYJJWaveHUD::OptionVolume(int32 Row)
 {
 	FYJJOptions& Options = FYJJOptions::Get();
-	return Row == 0 ? &Options.Music : Row == 1 ? &Options.Sfx : Row == 2 ? &Options.Voice : &Options.Shake;
+	return Row == VolumeMusic ? &Options.Music : Row == VolumeSfx ? &Options.Sfx : Row == VolumeVoice ? &Options.Voice : &Options.Shake;
 }
 
 void AYJJWaveHUD::DrawOptions()
@@ -22,18 +22,18 @@ void AYJJWaveHUD::DrawOptions()
 	const float RowH = L.OptionsRowH;
 	const int32 NumRows = NumVolumeRows + OptionsExtraRows;
 	const float W = L.OptionsW;
-	const float H = Pad * 3.f + L.TitleText + RowH * NumRows + RowH;
+	const float H = Pad * Triple + L.TitleText + RowH * NumRows + RowH;
 	const float X = WorldCenterVirtualX() - W * Half;
 	const float Y = (VirtualHeight - H) * Half;
 	DrawBox(0.f, 0.f, VirtualW, VirtualHeight, YJJUI::Shade);
 	DrawPanel(X, Y, W, H, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanel));
 	DrawLabelCentered(YJJLoc::Get(TEXT("UI.OptionsTitle")), X + W * Half, Y + Pad + L.TitleText * Half, L.TitleText, YJJUI::Highlight);
 
-	const float LabelX = X + Pad * 2.f;
-	const float ControlX = X + Pad * 2.f + L.OptionsLabelW;
-	const float ControlW = X + W - Pad * 2.f - ControlX;
+	const float LabelX = X + Pad * Twice;
+	const float ControlX = X + Pad * Twice + L.OptionsLabelW;
+	const float ControlW = X + W - Pad * Twice - ControlX;
 	const float Button = L.OptionsButtonW;
-	float RowY = Y + Pad * 2.f + L.TitleText;
+	float RowY = Y + Pad * Twice + L.TitleText;
 	auto RowCenter = [&]() { return RowY + RowH * Half; };
 	auto SmallButton = [&](float BX, const FString& Text, int32 Index, bool bSelected)
 	{
@@ -50,7 +50,7 @@ void AYJJWaveHUD::DrawOptions()
 		DrawLabelLeftMiddle(YJJLoc::Get(VolumeKeys[Row]), LabelX, RowCenter(), L.MidText, YJJUI::Paper, 0.f);
 		SmallButton(ControlX, YJJLoc::Get(TEXT("Option.Minus")), OptionVolumeDown + Row, false);
 		const float BarX = ControlX + Button + Pad;
-		const float BarW = ControlW - (Button + Pad) * 2.f;
+		const float BarW = ControlW - (Button + Pad) * Twice;
 		const float BarY = RowCenter() - L.TextBarH * Half;
 		DrawBar(BarX, BarY, BarW, L.TextBarH, Value, YJJUI::HeroBar);
 		DrawBarLabel(YJJLoc::Format(TEXT("UI.Percent"), { FMath::RoundToInt(Value * Percent) }), BarX, BarY, BarW, L.TextBarH);

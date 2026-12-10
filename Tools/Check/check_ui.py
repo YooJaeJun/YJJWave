@@ -56,9 +56,9 @@ RANK_COLUMNS = (0.08, 0.2, 0.14, 0.16, 0.1, 0.1, 0.1, 0.12)
 RANK_HEADS = ("Rank.ColPlace", "Rank.ColScore", "Rank.ColKills", "Rank.ColStars", "Rank.ColHeat", "Rank.ColHero", "Rank.ColTime", "Rank.ColDate")
 
 MIRRORED = {
-    "LayoutBook": "7b8edc91d5a3",
-    "FitBookTiles": "bee1a6ffd811",
-    "MapFit": "125f794f9878",
+    "LayoutBook": "1c432551573d",
+    "FitBookTiles": "4fb1285f5750",
+    "MapFit": "02f0abb0760e",
     "TreeFitScale": "eadf6c629f54",
     "MakeFont": "e7bd379f7c18",
     "WrapText": "e4dac8f4c765",

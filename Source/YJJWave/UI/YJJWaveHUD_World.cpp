@@ -45,8 +45,7 @@ void AYJJWaveHUD::DrawFrontLines()
 	}
 	const FYJJUILayout& L = UI();
 	const FYJJHordeView& Horde = View();
-	const EYJJTeam Teams[] = { EYJJTeam::Player, EYJJTeam::Enemy };
-	for (const EYJJTeam Team : Teams)
+	for (const EYJJTeam Team : FrontTeams)
 	{
 		const float FrontX = Horde.Front[static_cast<int32>(Team)];
 		if (FrontX < 0.f || Horde.Num(Team) == 0)
@@ -84,7 +83,7 @@ void AYJJWaveHUD::DrawBlockers()
 		FRandomStream Rand(L.RockSeed + Index * L.RockSeedStep);
 		const FVector2f Center(Share.X * Current->FieldWidth, Share.Y * Current->FieldHeight);
 		const FVector2f Radius(Share.Z * Current->FieldWidth, Share.W * Current->FieldHeight);
-		const float Piece = Radius.X * 2.f * L.RockPieceSize;
+		const float Piece = Radius.X * Twice * L.RockPieceSize;
 		const float Step = Piece / FMath::Max(L.RockAspect, 1.f) * L.RockRowOverlap;
 		// 전장 위·아래 끝에 닿은 길목은 둘레 배경 끝까지 이어 쌓는다
 		const float Top = Center.Y - Radius.Y <= 0.f ? -L.ViewMarginY : Center.Y - Radius.Y;
@@ -95,7 +94,7 @@ void AYJJWaveHUD::DrawBlockers()
 			const float Y = Top + (Line + Half + Rand.FRandRange(-L.RockJitterY, L.RockJitterY)) * (Bottom - Top) / Lines;
 			const float InsideY = FMath::Clamp(Y, 0.f, Current->FieldHeight);
 			const float Across = FMath::Sqrt(FMath::Max(1.f - FMath::Square((InsideY - Center.Y) / FMath::Max(Radius.Y, 1.f)), 0.f));
-			const float W = FMath::Max(Radius.X * 2.f * L.RockWidthPad * Across, Piece * L.RockSizeMin);
+			const float W = FMath::Max(Radius.X * Twice * L.RockWidthPad * Across, Piece * L.RockSizeMin);
 			const int32 Count = FMath::Max(1, FMath::RoundToInt(W / Piece));
 			for (int32 K = 0; K < Count; ++K)
 			{
@@ -133,11 +132,11 @@ void AYJJWaveHUD::DrawWall()
 	const float Seg = L.WallSegment;
 	// 멀리 볼 때 보이는 위아래 둘레 배경 끝까지 성벽을 잇는다 (성문 가운데에 칸을 맞춰서)
 	const float FirstY = GateY - FMath::CeilToFloat((GateY + L.ViewMarginY) / Seg) * Seg;
-	const int32 Count = FMath::CeilToInt((Current->FieldHeight + L.ViewMarginY * 2.f) / Seg) + 2;
+	const int32 Count = FMath::CeilToInt((Current->FieldHeight + L.ViewMarginY * Twice) / Seg) + WallExtraSegments;
 	// 성벽 그림자: 성벽 밑동을 따라 끊김 없는 띠 (오른쪽 아래로 조금 비껴 땅에 드리운다). 성문 자리도 탑 그림자가 이어진다
 	if (FxAtlas.Texture)
 	{
-		const FYJJQuadBatch Shadows = BeginPointBatch(Canvas->Canvas, FxAtlas.Texture, Count + 2);
+		const FYJJQuadBatch Shadows = BeginPointBatch(Canvas->Canvas, FxAtlas.Texture, Count + WallExtraSegments);
 		const FVector2f Size = FVector2f(L.WallDrawSize * L.WallShadowW, Seg * L.WallShadowH) * Zoom;
 		for (int32 Index = 0; Index < Count; ++Index)
 		{
@@ -246,7 +245,7 @@ void AYJJWaveHUD::DrawCoinPops()
 	for (const FYJJCoinPop& Pop : CoinPops)
 	{
 		const float T = Pop.Age / FMath::Max(L.CoinPopTime, KINDA_SMALL_NUMBER);
-		const float Rise = L.CoinPopJump * (4.f * T * (1.f - T)) + L.CoinPopFloat * T;
+		const float Rise = L.CoinPopJump * (ParabolaPeak * T * (1.f - T)) + L.CoinPopFloat * T;
 		const FVector2f At = WorldToVirtual(Pop.Pos + FVector2f(Pop.Side * L.CoinPopDrift * T, -Rise));
 		const float Alpha = FMath::Clamp((1.f - T) / FMath::Max(L.CoinPopFade, KINDA_SMALL_NUMBER), 0.f, 1.f);
 		const float Size = L.CoinPopSize;
@@ -285,8 +284,8 @@ void AYJJWaveHUD::DrawWavePreview()
 	float TitleW = 0.f;
 	MakeFont(Title, L.SmallText, 1.f, 0.f, TitleW);
 	const float Item = L.PreviewIcon + L.PreviewCountW;
-	const float W = FMath::Max(TitleW, Comers.Num() * Item) + Pad * 2.f;
-	const float H = Pad * 2.f + L.SmallText + (Comers.Num() > 0 ? L.PreviewIcon + L.PreviewGap : 0.f);
+	const float W = FMath::Max(TitleW, Comers.Num() * Item) + Pad * Twice;
+	const float H = Pad * Twice + L.SmallText + (Comers.Num() > 0 ? L.PreviewIcon + L.PreviewGap : 0.f);
 	const float X = WorldCenterVirtualX() - W * Half;
 	const float Y = L.PreviewY;
 	DrawPanel(X, Y, W, H, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanelDark));
@@ -386,7 +385,7 @@ void AYJJWaveHUD::DrawBoil()
 	for (int32 Index = 0; Index < Parts.Num(); Index += BoilEffectsPerLine)
 	{
 		const int32 Count = FMath::Min(BoilEffectsPerLine, Parts.Num() - Index);
-		Lines.Add(FString::Join(TArrayView<const FString>(Parts.GetData() + Index, Count), TEXT(" · ")));
+		Lines.Add(FString::Join(TArrayView<const FString>(Parts.GetData() + Index, Count), ListSeparator));
 	}
 	if (Lines.Num() == 0)
 	{
@@ -412,7 +411,7 @@ void AYJJWaveHUD::DrawSkillTexts()
 			}
 			const float T = FMath::Clamp(Effect.Age / FMath::Max(Effect.Life, KINDA_SMALL_NUMBER), 0.f, 1.f);
 			const FVector2f At = WorldToVirtual(Effect.Pos - FVector2f(0.f, YJJData::Tune().SparkSize * L.DamageNumberLift)) - FVector2f(0.f, L.DamageNumberRise * FMath::Sqrt(T));
-			const float Pop = FMath::Square(1.f - FMath::Min(T * 3.f, 1.f));
+			const float Pop = FMath::Square(1.f - FMath::Min(T * DamagePopSpeed, 1.f));
 			const FLinearColor Color = Effect.Side < 0.f ? YJJUI::Bad : YJJUI::Highlight;
 			DrawLabel(FString::FromInt(FMath::RoundToInt(Effect.Power)), At.X, At.Y, L.DamageNumberSize * (1.f + Pop * L.DamageNumberPop), YJJUI::WithAlpha(Color, 1.f - T * T), Half);
 		}
@@ -462,7 +461,7 @@ void AYJJWaveHUD::DrawGround()
 	{
 		const FVector2f Margin(UI().ViewMarginX, UI().ViewMarginY);
 		const FVector2f OuterTopLeft = WorldToScreen(-Margin);
-		const FVector2f OuterSize = (FVector2f(Current->FieldWidth, Current->FieldHeight) + Margin * 2.f) * Zoom;
+		const FVector2f OuterSize = (FVector2f(Current->FieldWidth, Current->FieldHeight) + Margin * Twice) * Zoom;
 		FCanvasTileItem OuterItem(FVector2D(OuterTopLeft.X, OuterTopLeft.Y), Outer->GetResource(), FVector2D(OuterSize.X, OuterSize.Y), FLinearColor::White);
 		OuterItem.BlendMode = SE_BLEND_Opaque;
 		Canvas->DrawItem(OuterItem);
@@ -488,7 +487,7 @@ void AYJJWaveHUD::DrawCamp()
 	// 병영 그림자 (땅에 붙어 보이게). 빈 건설 터는 땅에 깔린 흙이라 그림자가 없다
 	if (FxAtlas.Texture)
 	{
-		const FYJJQuadBatch Shadows = BeginPointBatch(Canvas->Canvas, FxAtlas.Texture, Current->Plots.Num() * 2);
+		const FYJJQuadBatch Shadows = BeginPointBatch(Canvas->Canvas, FxAtlas.Texture, Current->Plots.Num() * ShadowsPerUnit);
 		for (const FYJJPlot& Plot : Current->Plots)
 		{
 			if (Plot.Building == INDEX_NONE)
@@ -528,7 +527,7 @@ void AYJJWaveHUD::DrawCamp()
 	// 이웃 효과가 붙은 칸 사이에 선 (오른쪽·아래 이웃만 보면 한 쌍을 한 번만 그린다)
 	for (int32 PlotIndex = 0; PlotIndex < Current->Plots.Num(); ++PlotIndex)
 	{
-		for (int32 Side : { 1, 3 })
+		for (int32 Side : { FYJJBattle::PlotRight, FYJJBattle::PlotDown })
 		{
 			const int32 Other = Current->PlotNeighbor(PlotIndex, Side);
 			if (Other != INDEX_NONE && PlotsLinked(PlotIndex, Other))
@@ -630,7 +629,7 @@ void AYJJWaveHUD::DrawUnits()
 	if (Zoom >= L.ShadowMinZoom)
 	{
 		// 유닛마다 두 장: 넓고 옅은 그림자 + 발밑의 작고 진한 접지 그림자 (땅에 붙어 보이게)
-		TArray<FYJJSpriteInstance>& Shadows = FYJJSpriteRenderItem::Add(Canvas->Canvas, FxPointResource(), Count * 2);
+		TArray<FYJJSpriteInstance>& Shadows = FYJJSpriteRenderItem::Add(Canvas->Canvas, FxPointResource(), Count * ShadowsPerUnit);
 		const FVector2f ShadowUV = FxAtlas.UV(FMath::RoundToInt(L.FxShadow));
 		const FLinearColor ShadowColor(1.f, 1.f, 1.f, L.ShadowAlpha);
 		const FLinearColor ContactColor(1.f, 1.f, 1.f, L.ContactShadowAlpha);
@@ -649,11 +648,11 @@ void AYJJWaveHUD::DrawUnits()
 				const float HalfW = Size * Width * Half;
 				const float HalfH = Size * L.ShadowHeight * Width / L.ShadowWidth * Half;
 				const FVector4f UV(ShadowUV.X, ShadowUV.Y, FxAtlas.CellUV.X, FxAtlas.CellUV.Y);
-				FYJJSpriteInstance& Sprite = Shadows[Index * 2];
+				FYJJSpriteInstance& Sprite = Shadows[Index * ShadowsPerUnit];
 				Sprite.Rect = FVector4f(Feet.X, Feet.Y, HalfW, HalfH);
 				Sprite.UV = UV;
 				Sprite.Color = bBig ? FLinearColor(1.f, 1.f, 1.f, L.BigShadowAlpha) : ShadowColor;
-				FYJJSpriteInstance& Contact = Shadows[Index * 2 + 1];
+				FYJJSpriteInstance& Contact = Shadows[Index * ShadowsPerUnit + 1];
 				Contact.Rect = FVector4f(Feet.X, Feet.Y, HalfW * L.ContactShadowScale, HalfH * L.ContactShadowScale);
 				Contact.UV = UV;
 				Contact.Color = ContactColor;
@@ -925,7 +924,7 @@ void AYJJWaveHUD::DrawEffects()
 		case EYJJEffectKind::MeteorFall:
 		{
 			// 떨어질 자리 표시 + 하늘에서 비스듬히 내려오는 운석
-			const float RingSize = Effect.Radius * 2.f * Zoom * FMath::Lerp(UI().AimRingStart, 1.f, T);
+			const float RingSize = Effect.Radius * Twice * Zoom * FMath::Lerp(UI().AimRingStart, 1.f, T);
 			AddQuad(Batch, Ground - FVector2f(RingSize * Half), FVector2f(RingSize), FxAtlas.UV(FMath::RoundToInt(UI().FxRing)), FxAtlas.CellUV, YJJUI::WithAlpha(YJJUI::Bad, T), false);
 			const FVector2f Sky = Effect.Pos + FVector2f(UI().MeteorOffsetX, -UI().MeteorFallHeight) * (1.f - T);
 			const float Size = UI().MeteorDrawSize * Zoom;
@@ -935,13 +934,13 @@ void AYJJWaveHUD::DrawEffects()
 		}
 		case EYJJEffectKind::MeteorBlast:
 		{
-			const float Size = Effect.Radius * 2.f * Zoom * FMath::Lerp(UI().BlastStartScale, UI().BlastEndScale, T);
+			const float Size = Effect.Radius * Twice * Zoom * FMath::Lerp(UI().BlastStartScale, UI().BlastEndScale, T);
 			AddQuad(Batch, Ground - FVector2f(Size * Half), FVector2f(Size), FxAtlas.UV(FMath::RoundToInt(UI().FxBlast)), FxAtlas.CellUV, FLinearColor(1.f, 1.f, 1.f, 1.f - T), false);
 			break;
 		}
 		case EYJJEffectKind::Rally:
 		{
-			const float Size = Effect.Radius * Zoom * T * 2.f;
+			const float Size = Effect.Radius * Zoom * T * Twice;
 			AddQuad(Batch, Ground - FVector2f(Size * Half), FVector2f(Size), FxAtlas.UV(FMath::RoundToInt(UI().FxRing)), FxAtlas.CellUV, YJJUI::WithAlpha(YJJUI::Highlight, 1.f - T), false);
 			break;
 		}
@@ -965,11 +964,11 @@ void AYJJWaveHUD::DrawEffects()
 			for (int32 Index = 0; Index < Flames; ++Index)
 			{
 				const float Angle = Index * UE_TWO_PI / Flames + Index;
-				const float Ring = Effect.Radius * UI().BurnSpread * ((Index % 2) ? 1.f : Half);
+				const float Ring = Effect.Radius * UI().BurnSpread * ((Index % Alternate) ? 1.f : Half);
 				const FVector2f Pos = Effect.Pos + FVector2f(FMath::Cos(Angle), FMath::Sin(Angle) * UI().GroundSquash) * Ring;
 				const float Flicker = 1.f + UI().BurnFlicker * FMath::Sin(Effect.Age * UI().BurnFlickerSpeed + Index * UI().BurnFlickerPhase);
 				const float Size = Effect.Radius * UI().BurnFlameScale * Flicker * Zoom;
-				AddQuad(Batch, WorldToScreen(Pos) - FVector2f(Size * Half, Size), FVector2f(Size), FxAtlas.UV(FMath::RoundToInt(UI().FxFlame)), FxAtlas.CellUV, FLinearColor(1.f, 1.f, 1.f, Fade), (Index % 2) != 0);
+				AddQuad(Batch, WorldToScreen(Pos) - FVector2f(Size * Half, Size), FVector2f(Size), FxAtlas.UV(FMath::RoundToInt(UI().FxFlame)), FxAtlas.CellUV, FLinearColor(1.f, 1.f, 1.f, Fade), (Index % Alternate) != 0);
 			}
 			break;
 		}
@@ -1004,7 +1003,7 @@ void AYJJWaveHUD::DrawEffects()
 		{
 			// 쓸어 버릴 원: 바깥 원은 그대로, 안쪽 원이 차오른다 (다 차면 쾅). 보스는 빨강, 아군은 금색
 			const FLinearColor Color = Effect.Side < 0.f ? YJJUI::Bad : YJJUI::Highlight;
-			const float Full = Effect.Radius * 2.f * Zoom;
+			const float Full = Effect.Radius * Twice * Zoom;
 			AddQuad(Batch, Ground - FVector2f(Full * Half), FVector2f(Full), FxAtlas.UV(FMath::RoundToInt(UI().FxRing)), FxAtlas.CellUV, YJJUI::WithAlpha(Color, UI().SkillWarnAlpha), false);
 			const float Inner = Full * T;
 			AddQuad(Batch, Ground - FVector2f(Inner * Half), FVector2f(Inner), FxAtlas.UV(FMath::RoundToInt(UI().FxRing)), FxAtlas.CellUV, YJJUI::WithAlpha(Color, FMath::Lerp(UI().SkillWarnFillAlpha, UI().SkillWarnFillMax, T)), false);
@@ -1014,7 +1013,7 @@ void AYJJWaveHUD::DrawEffects()
 		{
 			const FLinearColor Color = Effect.Side < 0.f ? YJJUI::Bad : YJJUI::Highlight;
 			const float Open = FMath::Sqrt(T);
-			const float Size = Effect.Radius * 2.f * Zoom * FMath::Lerp(UI().SkillBlastStart, UI().SkillBlastEnd, Open);
+			const float Size = Effect.Radius * Twice * Zoom * FMath::Lerp(UI().SkillBlastStart, UI().SkillBlastEnd, Open);
 			AddQuad(Batch, Ground - FVector2f(Size * Half), FVector2f(Size), FxAtlas.UV(FMath::RoundToInt(UI().FxRing)), FxAtlas.CellUV, YJJUI::WithAlpha(Color, 1.f - T), false);
 			AddQuadRotated(Batch, Ground, FVector2f(Size * UI().SkillBlastImpact), 0.f, FxAtlas.UV(FxFrame(UI().FxImpactFirst, T)), FxAtlas.CellUV, FLinearColor::White, false);
 			break;
@@ -1047,7 +1046,7 @@ void AYJJWaveHUD::DrawSpellAim()
 	const FYJJSpellStats Stats = Battle()->SpellNow(Spell);
 	const FYJJQuadBatch Batch = BeginPointBatch(Canvas->Canvas, FxAtlas.Texture, EffectQuadsGuess);
 	const FLinearColor Color = YJJUI::WithAlpha(YJJUI::Highlight, UI().AimAlpha);
-	const float Size = Stats.Radius * 2.f * Zoom;
+	const float Size = Stats.Radius * Twice * Zoom;
 	AddQuad(Batch, MouseScreen() - FVector2f(Size * Half), FVector2f(Size), FxAtlas.UV(FMath::RoundToInt(UI().FxRing)), FxAtlas.CellUV, Color, false);
 }
 

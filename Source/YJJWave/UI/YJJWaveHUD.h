@@ -617,9 +617,13 @@ private:
 	/** 도감 가운데 아래 칸 수 (대표 요리 하나) */
 	static constexpr int32 DexCenterSlots = 1;
 	static constexpr int32 MapPanelCount = static_cast<int32>(EYJJMapPanel::None);   // 영웅·주문·특성·병영·도감·랭킹
-	/** 랭킹 창 기록 칸 너비 비율: 순위·점수·처치·별·곰탕·영웅·시간·날짜 */
-	static constexpr int32 RankColumnCount = 8;
+	/** 월드맵 아래 버튼 글자 (EYJJMapPanel 순서) */
+	inline static const TCHAR* const MapPanelKeys[MapPanelCount] = { TEXT("Map.Heroes"), TEXT("Map.Spells"), TEXT("Map.Perks"), TEXT("Map.Barracks"), TEXT("Map.Dex"), TEXT("Map.Ranking") };
+	/** 랭킹 창 기록 칸: 순위·점수·처치·별·곰탕·영웅·시간·날짜 */
+	enum ERankColumn : int32 { RankColPlace, RankColScore, RankColKills, RankColStars, RankColHeat, RankColHero, RankColTime, RankColDate, RankColumnCount };
+	/** 칸 너비 비율 */
 	static constexpr float RankColumns[RankColumnCount] = { 0.08f, 0.2f, 0.14f, 0.16f, 0.1f, 0.1f, 0.1f, 0.12f };
+	inline static const TCHAR* const RankHeadKeys[RankColumnCount] = { TEXT("Rank.ColPlace"), TEXT("Rank.ColScore"), TEXT("Rank.ColKills"), TEXT("Rank.ColStars"), TEXT("Rank.ColHeat"), TEXT("Rank.ColHero"), TEXT("Rank.ColTime"), TEXT("Rank.ColDate") };
 	static constexpr int32 SecondsPerMinute = 60;
 	int32 HoverPerk = INDEX_NONE;
 	int32 ForcedHoverPerk = INDEX_NONE;
@@ -672,11 +676,41 @@ private:
 	static constexpr float FullTurn = 2.f * UE_PI;
 	static constexpr float Percent = 100.f;
 	static constexpr double MsPerSecond = 1000.0;
+	static constexpr double MegaBytes = 1024.0 * 1024.0;
 	static constexpr int32 NineSlice = 3;
 	static constexpr int32 QuadVertices = 4;
 	static constexpr int32 QuadTriangles = 2;
 	static constexpr int32 SpriteChunk = 1024;
 	static constexpr int32 BakeFirstBigPass = 2;   // 피 → 시체 → 큰 유닛마다 큰 시체
+	static constexpr float Twice = 2.f;        // 양쪽 여백, 반지름 → 지름
+	static constexpr float Triple = 3.f;       // 위·가운데·아래 여백
+	static constexpr float Quadruple = 4.f;    // 양쪽 두 겹 여백
+	static constexpr int32 Alternate = 2;      // 하나 걸러 (줄무늬·안팎 고리·좌우 뒤집기)
+	static constexpr int32 SmallBatch = 2;     // 사각형 몇 장뿐인 배치를 미리 잡는 수
+	static constexpr int32 ShadowsPerUnit = 2; // 넓은 그림자 + 발밑 접지 그림자
+	static constexpr int32 ScoopRayTurns = 2;  // 국자 빛줄기: 직각으로 겹친 두 장
+	static constexpr float ParabolaPeak = 4.f; // 4t(1-t): t = 0.5 에서 1이 되는 포물선
+	static constexpr float DamagePopSpeed = 3.f;   // 피해 숫자 부풂이 사라지는 빠르기 (수명의 1/이 값 안에)
+	static constexpr int32 SideCardColumns = 2;    // 왼쪽 패널 병영 카드 열 수
+	static constexpr int32 WallExtraSegments = 2;  // 성벽 위아래 끝에 덧붙이는 칸 (둘레 배경 끝까지)
+	static constexpr int32 TipExtraLines = 2;      // 특성 말풍선: 본문 말고 제목·상태 줄
+	/** 결과 창 버튼 (다음 스테이지가 없으면 마지막 하나를 뺀다) */
+	static constexpr EButton ResultButtonKinds[] = { EButton::ResultMap, EButton::Restart, EButton::NextStage };
+	inline static const TCHAR* const ResultButtonKeys[] = { TEXT("UI.WorldMap"), TEXT("UI.Restart"), TEXT("UI.NextStage") };
+	static constexpr int32 NumResultButtons = UE_ARRAY_COUNT(ResultButtonKinds);
+	/** 숫자 키 1~6 → 병영 칸 */
+	inline static const FKey* const BuildingKeys[] = { &EKeys::One, &EKeys::Two, &EKeys::Three, &EKeys::Four, &EKeys::Five, &EKeys::Six };
+	static constexpr int32 NumBuildingKeys = UE_ARRAY_COUNT(BuildingKeys);
+	/** 전선 표시를 그리는 편 */
+	static constexpr EYJJTeam FrontTeams[] = { EYJJTeam::Player, EYJJTeam::Enemy };
+	/** 옵션 볼륨 줄 (VolumeKeys 순서) */
+	enum EVolumeRow : int32 { VolumeMusic, VolumeSfx, VolumeVoice, VolumeShake };
+	/** 말이 아닌 기호 (언어와 상관없다) */
+	static constexpr const TCHAR* BackGlyph = TEXT("<");
+	static constexpr const TCHAR* CheckGlyph = TEXT("✔");
+	static constexpr const TCHAR* AddGlyph = TEXT("+");
+	static constexpr const TCHAR* UnknownGlyph = TEXT("?");
+	static constexpr const TCHAR* ListSeparator = TEXT(" · ");
 	inline static const FName SoundClick = TEXT("Click");
 	inline static const FName SoundStar = TEXT("Star");
 	inline static const FName SoundScoopTick = TEXT("ScoopTick");
@@ -735,12 +769,15 @@ private:
 	float PinchStartZoom = 1.f;
 	FVector2f PinchLastMid = FVector2f::ZeroVector;
 	static constexpr const TCHAR* WorldMapFile = TEXT("WorldMap.png");
+	/** 늘 쓰는 밉 그림 (LoadArt) */
+	enum EMipArt : int32 { MipUnits, MipFx, MipBuildings, MipUi, MipProps, NumMipArt };
+	inline static const TCHAR* const MipArtFiles[NumMipArt] = { TEXT("Units.png"), TEXT("Fx.png"), TEXT("Buildings.png"), TEXT("UI.png"), TEXT("Props.png") };
 	static constexpr const TCHAR* GameFontFace = TEXT("Regular");
 	/** 스크린샷·확인용: "X Y 확대" 를 넣으면 카메라를 그 자리에 고정한다 (비우면 평소대로). 예: yjj.ShotCam "520 650 1.6" */
 	static TAutoConsoleVariable<FString> ShotCamVar;
 	/** 타이틀 화면에서 졸병과 맞서는 적 */
 	inline static const FName TitleEnemyUnit = TEXT("Boar");
-	static constexpr int32 ShotCamFields = 3;
+	enum EShotCamField : int32 { ShotCamX, ShotCamY, ShotCamZoom, ShotCamFields };
 	/** 큰 유닛 그림 파일: 앞 + 유닛 Id + 뒤 */
 	static constexpr const TCHAR* BigArtPrefix = TEXT("Big_");
 	static constexpr const TCHAR* BigArtSuffix = TEXT(".png");

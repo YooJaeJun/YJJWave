@@ -18,24 +18,24 @@ float AYJJWaveHUD::DrawMetaLines(float X, float Y, float W)
 	if (YJJData::Modifiers().IsValidIndex(Current->Modifier))
 	{
 		const FYJJModifierDef& Mod = YJJData::Modifiers()[Current->Modifier];
-		Lines.Emplace(YJJLoc::Format(TEXT("UI.TodayEnemy"), { YJJLoc::Get(Mod.NameKey) + TEXT(" · ") + YJJLoc::Get(Mod.DescKey) }), YJJUI::Bad);
+		Lines.Emplace(YJJLoc::Format(TEXT("UI.TodayEnemy"), { YJJLoc::Get(Mod.NameKey) + ListSeparator + YJJLoc::Get(Mod.DescKey) }), YJJUI::Bad);
 	}
 	if (YJJData::Recipes().IsValidIndex(Current->Dish))
 	{
 		const FYJJRecipeDef& Dish = YJJData::Recipes()[Current->Dish];
-		Lines.Emplace(YJJLoc::Format(TEXT("UI.DishServed"), { YJJLoc::Get(Dish.NameKey) + TEXT(" · ") + YJJLoc::Get(Dish.DescKey) }), YJJUI::Good);
+		Lines.Emplace(YJJLoc::Format(TEXT("UI.DishServed"), { YJJLoc::Get(Dish.NameKey) + ListSeparator + YJJLoc::Get(Dish.DescKey) }), YJJUI::Good);
 	}
 	if (Lines.Num() == 0)
 	{
 		return Y;
 	}
 	const float Pad = L.PanelPad;
-	const float H = Lines.Num() * (L.SmallText + L.HeatLineGap) - L.HeatLineGap + Pad * 2.f;
+	const float H = Lines.Num() * (L.SmallText + L.HeatLineGap) - L.HeatLineGap + Pad * Twice;
 	DrawPanel(X, Y, W, H, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanelDark));
 	float RowY = Y + Pad;
 	for (const TPair<FString, FLinearColor>& Line : Lines)
 	{
-		DrawLabel(Line.Key, X + Pad, RowY, L.SmallText, Line.Value, 0.f, W - Pad * 2.f);
+		DrawLabel(Line.Key, X + Pad, RowY, L.SmallText, Line.Value, 0.f, W - Pad * Twice);
 		RowY += L.SmallText + L.HeatLineGap;
 	}
 	return Y + H + L.SectionGap;
@@ -55,7 +55,7 @@ void AYJJWaveHUD::DrawSidePanel()
 	const FYJJUILayout& L = UI();
 	const float Pad = L.PanelPad;
 	const float X = Pad;
-	const float W = L.SidePanelW - Pad * 2.f;
+	const float W = L.SidePanelW - Pad * Twice;
 	const int32 DarkCell = FMath::RoundToInt(L.UiPanelDark);
 	float Y = Pad;
 
@@ -70,15 +70,15 @@ void AYJJWaveHUD::DrawSidePanel()
 		const float WaveY = Y + Pad + L.SmallText;
 		DrawLabel(YJJLoc::Format(TEXT("UI.Level"), { Current->Level, Current->NumWaves() }), X + Pad, WaveY, L.BigText, YJJUI::Paper);
 		const int32 Seconds = FMath::CeilToInt(FMath::Max(Current->LevelDuration() - Current->LevelTime, 0.f));
-		DrawLabel(YJJLoc::Format(TEXT("UI.Timer"), { Seconds / 60, FString::Printf(TEXT("%02d"), Seconds % 60) }), X + W - Pad, WaveY, L.BigText, YJJUI::Highlight, 1.f);
-		DrawBar(X + Pad, Y + H - Pad - L.BarH, W - Pad * 2.f, L.BarH, Current->LevelTime / FMath::Max(Current->LevelDuration(), KINDA_SMALL_NUMBER), YJJUI::LevelBar);
+		DrawLabel(YJJLoc::Format(TEXT("UI.Timer"), { Seconds / SecondsPerMinute, FString::Printf(TEXT("%02d"), Seconds % SecondsPerMinute) }), X + W - Pad, WaveY, L.BigText, YJJUI::Highlight, 1.f);
+		DrawBar(X + Pad, Y + H - Pad - L.BarH, W - Pad * Twice, L.BarH, Current->LevelTime / FMath::Max(Current->LevelDuration(), KINDA_SMALL_NUMBER), YJJUI::LevelBar);
 		Y += H + L.SectionGap;
 	}
 	Y = DrawMetaLines(X, Y, W);
 
 	// ---- 아군 VS 적 (영웅·보스 체력은 머리 위) ----
 	{
-		const float H = L.IconSize + Pad * 2.f;
+		const float H = L.IconSize + Pad * Twice;
 		const float Icon = L.IconSize;
 		DrawPanel(X, Y, W, H, YJJUI::PanelTint, DarkCell);
 		DrawIcon(FMath::RoundToInt(L.UiSword), X + Pad, Y + Pad, Icon);
@@ -91,7 +91,7 @@ void AYJJWaveHUD::DrawSidePanel()
 
 	// ---- 성벽 체력 (0이 되면 패배) ----
 	{
-		const float H = L.TextBarH + Pad * 2.f;
+		const float H = L.TextBarH + Pad * Twice;
 		DrawPanel(X, Y, W, H, YJJUI::PanelTint, DarkCell);
 		DrawLabelLeftMiddle(YJJLoc::Get(TEXT("UI.Wall")), X + Pad, Y + H * Half, L.SmallText, YJJUI::Paper, 0.f);
 		const float BarX = X + Pad + L.WallLabelW;
@@ -103,7 +103,7 @@ void AYJJWaveHUD::DrawSidePanel()
 
 	// ---- 금화 · 영혼 (한 줄에 나란히) ----
 	{
-		const float H = L.ResRowH + Pad * 2.f;
+		const float H = L.ResRowH + Pad * Twice;
 		DrawPanel(X, Y, W, H, YJJUI::PanelTint, DarkCell);
 		const float Icon = L.ResRowH;
 		const float CY = Y + Pad + Icon * Half;
@@ -122,8 +122,8 @@ void AYJJWaveHUD::DrawSidePanel()
 		{
 			const int32 Index = Slots[Slot];
 			const FYJJBuildingDef& Def = YJJData::Building(Index);
-			const float CX = X + (Slot % 2) * (CardW + L.CardGap);
-			const float CY = Y + (Slot / 2) * (L.CardH + L.CardGap);
+			const float CX = X + (Slot % SideCardColumns) * (CardW + L.CardGap);
+			const float CY = Y + (Slot / SideCardColumns) * (L.CardH + L.CardGap);
 			const int32 Cost = Current->BuildCost(Index);
 			DrawPanel(CX, CY, CardW, L.CardH, Index == SelectedBuilding ? YJJUI::Highlight : YJJUI::PanelTint, FMath::RoundToInt(L.UiCard));
 			DrawIcon(Def.IconCol, CX + (CardW - L.CardIcon) * Half, CY + Pad, L.CardIcon);
@@ -144,7 +144,7 @@ void AYJJWaveHUD::DrawSidePanel()
 				BuyPopupY = CY + L.CardH;
 			}
 		}
-		const int32 Rows = FMath::DivideAndRoundUp(Slots.Num(), 2);
+		const int32 Rows = FMath::DivideAndRoundUp(Slots.Num(), SideCardColumns);
 		Y += Rows * (L.CardH + L.CardGap) - L.CardGap + L.SectionGap;
 
 	}
@@ -169,7 +169,7 @@ void AYJJWaveHUD::DrawSidePanel()
 			if (!bReady && !Current->bGameOver)
 			{
 				const float Fraction = Current->CooldownLeft(Spell) / FMath::Max(Current->CooldownMax(Spell), KINDA_SMALL_NUMBER);
-				DrawBox(SX + Pad, Y + Pad + L.CardIcon * (1.f - Fraction), SlotW - Pad * 2.f, L.CardIcon * Fraction, YJJUI::Shade);
+				DrawBox(SX + Pad, Y + Pad + L.CardIcon * (1.f - Fraction), SlotW - Pad * Twice, L.CardIcon * Fraction, YJJUI::Shade);
 				if (Spell != EYJJSpell::Ladle)
 				{
 					DrawLabelCentered(FString::FromInt(FMath::CeilToInt(Current->CooldownLeft(Spell))), SX + SlotW * Half, Y + Pad + L.CardIcon * Half, L.MidText, YJJUI::Paper);
@@ -182,7 +182,7 @@ void AYJJWaveHUD::DrawSidePanel()
 				const float Next = FMath::Frac(Current->SmackCharges());
 				if (Current->SmackCharges() < Current->SmackMax())
 				{
-					DrawBar(SX + Pad, Y + Pad + L.CardIcon - L.SkillChargeBarH, SlotW - Pad * 2.f, L.SkillChargeBarH, Next, YJJUI::Highlight);
+					DrawBar(SX + Pad, Y + Pad + L.CardIcon - L.SkillChargeBarH, SlotW - Pad * Twice, L.SkillChargeBarH, Next, YJJUI::Highlight);
 				}
 			}
 			AddButton(EButton::Spell, Index, SX, Y, SlotW, H);

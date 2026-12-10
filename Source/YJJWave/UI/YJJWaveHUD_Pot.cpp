@@ -196,7 +196,7 @@ float AYJJWaveHUD::DrawPotPanel(float X, float Y, float W)
 	DrawBar(TextX, BarY, TextW, L.BarH, Current->PotBones() / MaxBones, Stage == INDEX_NONE ? YJJUI::Muted : Broth[Stage].Color);
 	for (const FYJJBrothStage& Mark : Broth)
 	{
-		DrawBox(TextX + TextW * Mark.Bones / MaxBones - L.PotTickW * Half, BarY - L.PotTickOver, L.PotTickW, L.BarH + L.PotTickOver * 2.f, YJJUI::Ink);
+		DrawBox(TextX + TextW * Mark.Bones / MaxBones - L.PotTickW * Half, BarY - L.PotTickOver, L.PotTickW, L.BarH + L.PotTickOver * Twice, YJJUI::Ink);
 	}
 
 	return H;
@@ -264,7 +264,7 @@ void AYJJWaveHUD::DrawUnitInfo()
 	const float Pad = L.PanelPad;
 	const float Portrait = L.HeroBarPortrait;
 	const float W = L.UnitInfoW;
-	const float H = Portrait + Pad * 2.f;
+	const float H = Portrait + Pad * Twice;
 	const float X = WorldCenterVirtualX() - W * Half;
 	const float Y = VirtualHeight - H - L.HeroBarMargin;
 	DrawPanel(X, Y, W, H, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanelDark));
@@ -323,7 +323,7 @@ void AYJJWaveHUD::DrawUnitInfo()
 			Traits.Add(YJJLoc::Get(TEXT("Trait.Camp")));
 		}
 	}
-	DrawLabel(FString::Join(Traits, TEXT(" · ")), TX, RowY, L.SmallText, YJJUI::Muted, 0.f, TW);
+	DrawLabel(FString::Join(Traits, ListSeparator), TX, RowY, L.SmallText, YJJUI::Muted, 0.f, TW);
 }
 
 FLinearColor AYJJWaveHUD::PotStatusColor() const
@@ -351,7 +351,7 @@ void AYJJWaveHUD::DrawSpellTooltip()
 	// 이름 → 무엇을 하는지 → Lv 수치
 	TArray<TPair<FString, FLinearColor>> Lines;
 	Lines.Emplace(YJJLoc::Get(TEXT("Spell.") + Key), YJJUI::Highlight);
-	for (const FString& Wrapped : WrapText(YJJLoc::Get(TEXT("SpellDesc.") + Key), L.SmallText, W - Pad * 2.f))
+	for (const FString& Wrapped : WrapText(YJJLoc::Get(TEXT("SpellDesc.") + Key), L.SmallText, W - Pad * Twice))
 	{
 		Lines.Emplace(Wrapped, YJJUI::Paper);
 	}
@@ -359,20 +359,20 @@ void AYJJWaveHUD::DrawSpellTooltip()
 	SpellText(Spell).ParseIntoArray(Stats, TEXT("\n"));
 	for (const FString& Stat : Stats)
 	{
-		for (const FString& Wrapped : WrapText(Stat, L.SmallText, W - Pad * 2.f))
+		for (const FString& Wrapped : WrapText(Stat, L.SmallText, W - Pad * Twice))
 		{
 			Lines.Emplace(Wrapped, YJJUI::Muted);
 		}
 	}
 	const FVector2f Mouse = ToVirtual(MouseScreen());
 	const float LineH = L.TipLineH;
-	const float H = Pad * 2.f + LineH * Lines.Num();
+	const float H = Pad * Twice + LineH * Lines.Num();
 	const float X = FMath::Min(Mouse.X + L.TipOffset, VirtualW - W);
 	const float Y = FMath::Clamp(Mouse.Y - H - L.TipOffset, 0.f, VirtualHeight - H);
 	DrawPanel(X, Y, W, H, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanelDark));
 	for (int32 Line = 0; Line < Lines.Num(); ++Line)
 	{
-		DrawValueLabel(Lines[Line].Key, X + Pad, Y + Pad + LineH * Line, L.SmallText, Lines[Line].Value, W - Pad * 2.f);
+		DrawValueLabel(Lines[Line].Key, X + Pad, Y + Pad + LineH * Line, L.SmallText, Lines[Line].Value, W - Pad * Twice);
 	}
 }
 
@@ -393,7 +393,7 @@ void AYJJWaveHUD::DrawPotTooltip()
 	Lines.Emplace(YJJLoc::Get(TEXT("Pot.Title")), YJJUI::Highlight);
 	for (const TCHAR* Key : { TEXT("Pot.Desc1"), TEXT("Pot.Desc2") })
 	{
-		for (const FString& Wrapped : WrapText(YJJLoc::Get(Key), L.SmallText, W - Pad * 2.f))
+		for (const FString& Wrapped : WrapText(YJJLoc::Get(Key), L.SmallText, W - Pad * Twice))
 		{
 			Lines.Emplace(Wrapped, YJJUI::Paper);
 		}
@@ -404,7 +404,7 @@ void AYJJWaveHUD::DrawPotTooltip()
 		const FString Text = YJJLoc::Format(TEXT("Pot.Row"), { YJJLoc::Get(Row.NameKey), FMath::RoundToInt(Row.Bones), FMath::RoundToInt(Row.HP * Percent), FMath::RoundToInt(Row.Heal * Percent) });
 		Lines.Emplace(Text, Index == Stage ? YJJUI::Highlight : YJJUI::Muted);
 	}
-	for (const FString& Wrapped : WrapText(YJJLoc::Format(TEXT("Pot.Warn"), { FMath::RoundToInt(YJJData::Tune().PotOverflowTime) }), L.SmallText, W - Pad * 2.f))
+	for (const FString& Wrapped : WrapText(YJJLoc::Format(TEXT("Pot.Warn"), { FMath::RoundToInt(YJJData::Tune().PotOverflowTime) }), L.SmallText, W - Pad * Twice))
 	{
 		Lines.Emplace(Wrapped, YJJUI::Bad);
 	}
@@ -416,12 +416,12 @@ void AYJJWaveHUD::DrawPotTooltip()
 	// 솥 판 위쪽에 띄운다 (마우스가 아래쪽이라 아래로는 자리가 없다)
 	const FVector2f Mouse = ToVirtual(MouseScreen());
 	const float LineH = L.TipLineH;
-	const float H = Pad * 2.f + LineH * Lines.Num();
+	const float H = Pad * Twice + LineH * Lines.Num();
 	const float X = FMath::Min(Mouse.X + L.TipOffset, VirtualW - W);
 	const float Y = FMath::Clamp(Mouse.Y - H - L.TipOffset, 0.f, VirtualHeight - H);
 	DrawPanel(X, Y, W, H, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanelDark));
 	for (int32 Line = 0; Line < Lines.Num(); ++Line)
 	{
-		DrawValueLabel(Lines[Line].Key, X + Pad, Y + Pad + LineH * Line, L.SmallText, Lines[Line].Value, W - Pad * 2.f);
+		DrawValueLabel(Lines[Line].Key, X + Pad, Y + Pad + LineH * Line, L.SmallText, Lines[Line].Value, W - Pad * Twice);
 	}
 }
