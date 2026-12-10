@@ -14,3 +14,5 @@ DrumVetCamp,VetCamp,Drum,AttackSpeed,0.15,북 망루 장단에 맞춰 싸운다
 DrumGeneralHall,GeneralHall,Drum,AttackSpeed,0.15,북 망루 장단에 맞춰 싸운다
 VetDrill,VetCamp,Barracks,Damage,0.2,졸병을 가르치는 노병은 기합이 세다
 GeneralGuard,GeneralHall,ShieldHall,HP,0.3,방패병이 지키는 장군은 단단하다
+DrumCatapult,Catapult,Drum,SpawnRate,0.2,북 장단에 맞춰 더 빨리 던진다
+KitchenCatapult,Catapult,Kitchen,Damage,0.25,뼈 부엌 옆 국물은 더 진하다

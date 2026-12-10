@@ -98,6 +98,11 @@ void AYJJWaveHUD::DrawBarracksBook()
 			InfoX + Pad, RowY, L.SmallText, YJJUI::Paper, 0.f, TextW);
 		RowY += L.TipLineH;
 	}
+	else if (Def.Throws())
+	{
+		DrawLabel(YJJLoc::Format(TEXT("UI.PlotThrow"), { FMath::RoundToInt(Def.ThrowDamage), Def.ThrowCap, FString::Printf(TEXT("%.1f"), Def.SpawnInterval) }), InfoX + Pad, RowY, L.SmallText, YJJUI::Muted, 0.f, TextW);
+		RowY += L.TipLineH;
+	}
 	else if (Def.Yield != EYJJYield::None)
 	{
 		DrawLabel(YJJLoc::Format(Def.Yield == EYJJYield::Gold ? TEXT("UI.PlotYieldGold") : TEXT("UI.PlotYieldBones"), { FMath::RoundToInt(Def.YieldAmount), FString::Printf(TEXT("%.1f"), Def.SpawnInterval) }),

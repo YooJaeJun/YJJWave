@@ -186,3 +186,8 @@ RankVictoryPoint,5000,랭킹 점수: 이긴 판
 RankStarPoint,2000,랭킹 점수: 별 하나 (이긴 판만)
 RankHeatScale,0.25,랭킹 점수: 곰탕 한 단계마다 +비율
 RankSize,10,스테이지마다 남기는 기록 수
+ThrowFlightTime,0.9,솥단지 투석대 국물이 날아가는 시간
+ThrowKnockback,400,국물 밀쳐내기 (질량으로 나눈다)
+ThrowSamples,12,던질 자리 후보로 살펴보는 적 수
+ThrowSampleTries,4,후보를 찾는 시도 = 후보 수 × 이것
+ThrowRetry,0.5,닿는 곳에 적이 없으면 이만큼(초) 뒤 다시 본다

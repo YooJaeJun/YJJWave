@@ -80,6 +80,11 @@ struct FYJJTuning
 	UPROPERTY() float MeteorFallTime = 0.f;   // 유성이 떨어지는 시간
 	UPROPERTY() float RallyMoveSpeed = 0.f;   // 함성 중 이동 속도 배율 (공격 속도·지속·대기는 Spells.csv Lv별)
 	UPROPERTY() float BurnTick = 0.f;   // 불바다 피해 간격
+	UPROPERTY() float ThrowFlightTime = 0.f;   // 솥단지 투석대 국물이 날아가는 시간
+	UPROPERTY() float ThrowKnockback = 0.f;    // 국물 밀쳐내기 (질량으로 나눈다)
+	UPROPERTY() float ThrowSamples = 0.f;      // 던질 자리 후보로 살펴보는 적 수
+	UPROPERTY() float ThrowSampleTries = 0.f;  // 후보를 찾는 시도 = 후보 수 × 이것
+	UPROPERTY() float ThrowRetry = 0.f;        // 닿는 곳에 적이 없으면 이만큼 뒤 다시 본다
 	UPROPERTY() float ShowerSpread = 0.f;   // 유성우: 작은 운석이 떨어지는 범위 (반경 배율)
 	UPROPERTY() float ShowerDelay = 0.f;   // 유성우: 운석 사이 시간
 	UPROPERTY() float ShowerRadiusScale = 0.f;   // 유성우: 작은 운석 반경 배율
@@ -355,6 +360,10 @@ struct FYJJUILayout
 	UPROPERTY() float FxLadle = 0.f;   // Fx 칸: 큰 국자
 	UPROPERTY() float UiLadle = 0.f;   // UI 칸: 국자 (남은 횟수)
 	UPROPERTY() float SmackDrawSize = 0.f;   // 내려오는 국자 그림 크기 (월드)
+	UPROPERTY() float FxSoup = 0.f;          // Fx 칸: 날아가는 국물
+	UPROPERTY() float SoupDrawSize = 0.f;    // 날아가는 국물 그림 크기 (월드)
+	UPROPERTY() float SoupArcHeight = 0.f;   // 국물이 날아가는 포물선 높이 (월드, 거리 비율)
+	UPROPERTY() float SoupSpin = 0.f;        // 날아가며 도는 바퀴 수
 	UPROPERTY() float SmackStartAngle = 0.f;   // 국자가 휘두르기 시작하는 각도 (라디안)
 	UPROPERTY() float ComboWindow = 0.f;   // 이 시간 안에 또 쓰러뜨리면 연속 처치가 이어진다
 	// ---- 성벽·금화·웨이브 예고 ----

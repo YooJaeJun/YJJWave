@@ -343,6 +343,10 @@ void AYJJWaveHUD::DrawPlotTooltip()
 		{
 			Lines.Emplace(YJJLoc::Format(TEXT("UI.PlotSpawn"), { Current->SpawnCount(HoverPlot), Every }), YJJUI::Muted);
 		}
+		else if (Def.Throws())
+		{
+			Lines.Emplace(YJJLoc::Format(TEXT("UI.PlotThrow"), { FMath::RoundToInt(Def.ThrowDamage * (1.f + Def.StatPerLevel * (Plot.Level - 1))), Def.ThrowCap, Every }), YJJUI::Muted);
+		}
 		else if (Def.Yield != EYJJYield::None)
 		{
 			Lines.Emplace(YJJLoc::Format(Def.Yield == EYJJYield::Gold ? TEXT("UI.PlotYieldGold") : TEXT("UI.PlotYieldBones"), { FMath::RoundToInt(YieldNow), Every }), YJJUI::Muted);

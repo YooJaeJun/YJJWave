@@ -256,8 +256,8 @@ public:
 	/** 그리기용 사본을 만든다 (시뮬이 돌지 않을 때 게임 스레드에서) */
 	void CopyTo(FYJJHordeView& View) const;
 
-	/** 원 안의 Victims 편에게 피해 + 바깥으로 밀쳐내기 (스펠·범위 공격). 쓰러뜨린 수를 돌려준다 */
-	int32 DamageArea(const FVector2f& Center, float Radius, float Damage, float Knockback, EYJJTeam Victims, int32 Attacker = INDEX_NONE);
+	/** 원 안의 Victims 편에게 피해 + 바깥으로 밀쳐내기 (스펠·범위 공격). MaxHits 마리까지만 (0 = 모두). 쓰러뜨린 수를 돌려준다 */
+	int32 DamageArea(const FVector2f& Center, float Radius, float Damage, float Knockback, EYJJTeam Victims, int32 Attacker = INDEX_NONE, int32 MaxHits = 0);
 	/** 원 안 Victims 편 수 (Cap 까지만 센다) */
 	int32 CountNear(const FVector2f& Center, float Radius, EYJJTeam Victims, int32 Cap) const;
 	/** 원 안에 그 편 보스·진지가 있나 (영웅 AI: 강한 적) */

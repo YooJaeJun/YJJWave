@@ -646,6 +646,7 @@ ART_UNITS = {
     "Veteran": dict(file="Veteran1.png", flip=False),
     "Grunt": dict(file="Grunt.png", flip=False, shadow=True),
     "Skeleton": dict(file="Skeleton.png", flip=True, shadow=True, holes=0.55),
+    "Catapult": dict(file="Catapult.png", flip=False, holes=0.3, hole_min=120),   # 솥단지 투석대: 나무 틀 사이에 갇힌 흰 바탕 (위쪽 김은 남긴다)
     # 졸병 계열 (Gemini 원화)
     "Archer": dict(file="Archer.png", flip=False, shadow=True),
     "Shield": dict(file="Shield.png", flip=False, shadow=True),
@@ -768,7 +769,7 @@ def art_source(name):
                             if a and min(r, g, b) >= ART_BG_MIN and max(r, g, b) - min(r, g, b) <= ART_BG_CHROMA:
                                 seen[ny * w + nx] = 1
                                 q.append((nx, ny))
-                if len(blob) >= ART_HOLE_MIN:
+                if len(blob) >= spec.get("hole_min", ART_HOLE_MIN):
                     for x, y in blob:
                         px[x, y] = (0, 0, 0, 0)
     _defringe(img, seen)
@@ -1504,6 +1505,16 @@ def fx_atlas():
     lx, ly = (ladle_cell % 8) * FX_CELL, (ladle_cell // 8) * FX_CELL
     atlas.paste(Image.new("RGBA", (FX_CELL, FX_CELL), (0, 0, 0, 0)), (lx, ly))
     atlas.alpha_composite(_place(gemini_icons("Fort")[3], FX_CELL, 0.95, 0.95, 0.97), (lx, ly))
+    # 솥단지 투석대가 던지는 솥 (투석대 원화에서 오린다)
+    cat = gemini_icons("Catapult")[0]
+    w, h = cat.size
+    x0, y0, x1, y1 = CATAPULT_POT_BOX
+    pot = cat.crop((int(x0 * w), int(y0 * h), int(x1 * w), int(y1 * h)))
+    ax, ay = CATAPULT_ARM_CUT
+    pot.paste((0, 0, 0, 0), (0, int(ay * pot.height), int(ax * pot.width), pot.height))
+    sx, sy = (FX_SOUP_CELL % 8) * FX_CELL, (FX_SOUP_CELL // 8) * FX_CELL
+    atlas.paste(Image.new("RGBA", (FX_CELL, FX_CELL), (0, 0, 0, 0)), (sx, sy))
+    atlas.alpha_composite(_place(pot, FX_CELL, FX_SOUP_FIT, FX_SOUP_FIT, (1 + FX_SOUP_FIT) / 2), (sx, sy))
     for name, make in (("dust", fx_dust_frame), ("impact", fx_burst_frame), ("slash", fx_slash_frame)):
         for f in range(FX_ANIM_FRAMES):
             atlas.alpha_composite(make(f), (f * FX_CELL, FX_ANIM_ROWS[name] * FX_CELL))
@@ -1520,7 +1531,7 @@ def fx_atlas():
 FX_DOT = 4                         # Fx.png 256 칸 = 64 도트
 FX_ALPHA_LEVELS = 4                # 반투명 도트 단계 수
 FX_FINE_DOT = 2                    # 크게 늘려 쓰는 효과 칸의 도트 (256 칸 = 128 도트)
-FX_FINE_CELLS = (5, 7, 9, 12, 14, 15, 17)   # UILayout FxScorch·FxRing·FxBlast·FxBroth·FxSteam·FxPromote·FxSlash (+ 휘두르기 프레임 줄)
+FX_FINE_CELLS = (5, 7, 9, 12, 14, 15, 17, 19)   # UILayout FxScorch·FxRing·FxBlast·FxBroth·FxSteam·FxPromote·FxSlash·FxSoup (+ 휘두르기 프레임 줄)
 BUILDING_DOT = 4                   # Buildings.png 256 칸 = 64 도트 (냄비·뚜껑·강화 별·성벽 조각)
 
 def building(kind, tier=0):
@@ -1716,6 +1727,12 @@ FORT_BASE = 0.92            # 성벽·성문 바닥 (UILayout WallAnchor)
 PLOT_FIT = 0.78             # 빈 터 너비 (칸 비율)
 BUILDING_COLS = 16          # Buildings.png 칸 수 (가로). 게임은 그림 너비로 칸 수를 센다
 NEW_BARRACKS_COL = 8        # 새 병영 다섯 종 첫 칸 (노병 막사, 장군 막사, 금고, 뼈 부엌, 북 망루: Buildings.csv AtlasCol)
+CATAPULT_COL = 13           # 솥단지 투석대 칸 (Buildings.csv Catapult AtlasCol)
+CATAPULT_UI_CELL = 61       # UI.png 솥단지 투석대 아이콘 (Buildings.csv Catapult IconCol)
+CATAPULT_POT_BOX = (0.63, 0.0, 0.89, 0.28)   # 투석대 원화에서 날아가는 솥으로 오려 낼 자리 (그림 비율 x0, y0, x1, y1)
+CATAPULT_ARM_CUT = (0.16, 0.86)                # 오린 솥 왼쪽 아래에 걸친 투석대 팔을 지우는 자리 (오린 그림 비율 x 미만, y 초과)
+FX_SOUP_CELL = 19           # Fx.png 날아가는 솥 칸 (UILayout FxSoup)
+FX_SOUP_FIT = 0.8
 
 
 def _place(img, C, fit_w, fit_h, base):
@@ -1780,6 +1797,7 @@ def buildings_atlas():
     fort = gemini_icons("Fort")
     columns = [(k, art) for k, art in enumerate(barracks)]
     columns += [(NEW_BARRACKS_COL + k, art) for k, art in enumerate(gemini_icons("NewBarracks"))]
+    columns += [(CATAPULT_COL, gemini_icons("Catapult")[0])]
     for col, art in columns:
         base = _place_grounded(art, C, BUILDING_FIT, BUILDING_FIT, BUILDING_BASE)
         for tier in range(4):
@@ -2181,6 +2199,7 @@ GEMINI_ICON_SHEETS = {
     "UIIconsB": (5, 2),   # 쌀, 고춧가루, 사골, 마늘, 후추, 선지, 인삼, 금가루, 청양고추, 대파
     "Barracks": (4, 1),   # 졸병 막사, 궁수 초소, 방패 막사, 망치 막사
     "NewBarracks": (5, 1),  # 노병 막사, 장군 막사, 금고, 뼈 부엌, 북 망루
+    "Catapult": (1, 1),     # 솥단지 투석대
     "Fort": (4, 1),       # 성벽 조각, 성문 탑, 빈 건설 터, 큰 국자
     "PerkIcons": (4, 4),  # 특성 별 효과 16종 (UI 16, 18~32)
     "FxIcons": (3, 2),    # 불꽃, 불덩이, 폭발 구름, 김, 빛기둥, 그을음
@@ -2286,6 +2305,7 @@ def ui_atlas():
         put(cell, _fit_icon(sheets[sheet][index], C))
     for (sheet, index), cell in GEMINI_STAR_CELLS.items():
         put(cell, _fit_icon(_white_star(sheets[sheet][index]), C))
+    put(CATAPULT_UI_CELL, _fit_icon(gemini_icons("Catapult")[0], C))
     return ui_pixel_pass(atlas, C, keep_color=set(GEMINI_STAR_CELLS.values()))
 
 

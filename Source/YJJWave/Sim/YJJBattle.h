@@ -37,6 +37,7 @@ enum class EYJJEffectKind : uint8
 	SkillBlast,   // 큰 스킬 쾅 고리
 	SkillText,    // 싹쓸이 글자 (Power = 쓰러뜨린 수)
 	DamageNumber, // 영웅·보스 타격 피해 숫자 (Power = 피해, Side 1 아군이 때림 -1 적이 때림)
+	SoupFall,     // 솥단지 투석대가 던진 국물이 날아가는 중 (From → Pos, 끝나면 터진다. Power = 피해, Side = 최대 마리)
 };
 
 /** 화면 연출 + 늦게 터지는 스킬 (MeteorFall·SmackFall 끝, Burn 동안의 피해) */
@@ -55,6 +56,8 @@ struct FYJJEffect
 	float BurnTime = 0.f;
 	/** 스킬 연출: 1 = 아군, -1 = 적 (색) */
 	float Side = 0.f;
+	/** SoupFall: 던진 자리 */
+	FVector2f From = FVector2f::ZeroVector;
 };
 
 /**
@@ -273,6 +276,8 @@ public:
 
 private:
 	void TickPlots(float Dt);
+	/** 솥단지 투석대: 닿는 거리 안에서 적이 가장 빽빽한 곳에 국물을 던진다 (적이 없으면 false) */
+	bool ThrowSoup(int32 PlotIndex);
 	void TickEnemies(float Dt);
 	void TickEffects(float Dt);
 	void CollectRewards();
@@ -341,6 +346,7 @@ private:
 
 	float SmackCharge = 0.f;
 	inline static const FName SoundSmack = TEXT("Smack");
+	inline static const FName SoundThrow = TEXT("Swing");
 	inline static const FName SoundWallBreak = TEXT("WallBreak");
 	inline static const FName SoundSwing = TEXT("Swing");
 

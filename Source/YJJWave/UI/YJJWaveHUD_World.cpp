@@ -980,6 +980,17 @@ void AYJJWaveHUD::DrawEffects()
 			AddQuadRotated(Batch, Center, FVector2f(Size), T * UI().BoneSpin, FxAtlas.UV(FMath::RoundToInt(UI().FxPromote)), FxAtlas.CellUV, YJJUI::WithAlpha(YJJUI::Highlight, 1.f - T * T), false);
 			break;
 		}
+		case EYJJEffectKind::SoupFall:
+		{
+			// 진지에서 포물선으로 날아가는 국물 덩어리 + 떨어질 자리 표시
+			const float RingSize = Effect.Radius * Twice * Zoom * FMath::Lerp(UI().AimRingStart, 1.f, T);
+			AddQuad(Batch, Ground - FVector2f(RingSize * Half), FVector2f(RingSize), FxAtlas.UV(FMath::RoundToInt(UI().FxRing)), FxAtlas.CellUV, YJJUI::WithAlpha(YJJUI::Gold, T), false);
+			const float Arc = FVector2f::Distance(Effect.From, Effect.Pos) * UI().SoupArcHeight * ParabolaPeak * T * (1.f - T);
+			const FVector2f Flying = FMath::Lerp(Effect.From, Effect.Pos, T) - FVector2f(0.f, Arc);
+			const float Size = UI().SoupDrawSize * Zoom;
+			AddQuadRotated(Batch, WorldToScreen(Flying), FVector2f(Size), T * UI().SoupSpin * UE_TWO_PI, FxAtlas.UV(FMath::RoundToInt(UI().FxSoup)), FxAtlas.CellUV, FLinearColor::White, false);
+			break;
+		}
 		case EYJJEffectKind::SmackFall:
 		{
 			// 머리 위에서 국자가 휘둘러 내려온다 (끝에 쾅: 판이 먼지·고리를 만든다)

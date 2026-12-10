@@ -496,3 +496,6 @@ UI.RankPlace,점수 {0}  이 스테이지 {1}위,Score {0}  Rank #{1} on this st
 UI.RankOut,점수 {0}  순위 밖,Score {0}  Not ranked,결과 창 랭킹 밖
 Loot.StageTitle,{0} 전리품 {1}/{2} · 하나 고르기,{0} trophies {1}/{2} · pick one,결과 창
 Map.StageHeatTrophy,곰탕 {0} · 전리품 {1}/{2},Heat {0} · Trophies {1}/{2},월드맵 스테이지 이름 아래
+Building.Catapult,솥단지 투석대,Pot Catapult,
+Building.CatapultDesc,병사는 없다. 적이 가장 빽빽한 곳에 끓는 국물을 던진다,No soldiers. Hurls boiling soup at the thickest crowd,
+UI.PlotThrow,{2}초마다 국물 투척 · 피해 {0} · 최대 {1}마리,Soup every {2}s · {0} damage · up to {1},진지 칸 설명

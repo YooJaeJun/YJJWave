@@ -1219,6 +1219,19 @@ void FYJJBattle::TickPlots(float Dt)
 		}
 		Plot.SpawnTimer += SpawnInterval(PlotIndex);
 		const FYJJBuildingDef& Def = YJJData::Building(Plot.Building);
+		if (Def.Throws())
+		{
+			// 던질 적이 없으면 곧 다시 본다 (한 주기를 통째로 쉬지 않게)
+			if (ThrowSoup(PlotIndex))
+			{
+				Plot.Pulse = T.PlotPulseTime;
+			}
+			else
+			{
+				Plot.SpawnTimer = FMath::Min(Plot.SpawnTimer, T.ThrowRetry);
+			}
+			continue;
+		}
 		// 병사 없는 건물: 금화·뼈를 내거나 (북 망루처럼) 이웃 효과만
 		if (!Def.HasUnit())
 		{
@@ -1249,6 +1262,50 @@ void FYJJBattle::TickPlots(float Dt)
 			}
 		}
 	}
+}
+
+bool FYJJBattle::ThrowSoup(int32 PlotIndex)
+{
+	const FYJJTuning& T = YJJData::Tune();
+	const FYJJPlot& Plot = Plots[PlotIndex];
+	const FYJJBuildingDef& Def = YJJData::Building(Plot.Building);
+	const int32 Count = Horde.HighWater();
+	if (Count <= 0 || Horde.Num(EYJJTeam::Enemy) == 0)
+	{
+		return false;
+	}
+	// 닿는 거리 안의 적 몇을 무작위로 골라, 둘레에 적이 가장 많은 자리로
+	const float MaxX = Plot.Pos.X + Def.ThrowRange;
+	FVector2f Best = FVector2f::ZeroVector;
+	int32 BestCount = 0;
+	const int32 Samples = FMath::RoundToInt(T.ThrowSamples);
+	for (int32 Try = 0, Found = 0; Try < Samples * FMath::RoundToInt(T.ThrowSampleTries) && Found < Samples; ++Try)
+	{
+		const int32 Slot = Random.RandHelper(Count);
+		if (!Horde.Alive[Slot] || Horde.Team[Slot] != static_cast<uint8>(EYJJTeam::Enemy) || Horde.Pos[Slot].X > MaxX)
+		{
+			continue;
+		}
+		++Found;
+		const int32 Near = Horde.CountNear(Horde.Pos[Slot], Def.ThrowRadius, EYJJTeam::Enemy, Def.ThrowCap);
+		if (Near > BestCount)
+		{
+			BestCount = Near;
+			Best = Horde.Pos[Slot];
+		}
+	}
+	if (BestCount == 0)
+	{
+		return false;
+	}
+	const float Damage = Def.ThrowDamage * (1.f + Def.StatPerLevel * (Plot.Level - 1)) * (1.f + Bonus(EYJJStat::Damage, Plot.Building) + SynergyBonus(PlotIndex, EYJJStat::Damage));
+	FYJJEffect& Fall = AddEffect(EYJJEffectKind::SoupFall, Best, T.ThrowFlightTime, Def.ThrowRadius, Damage);
+	Fall.From = Plot.Pos;
+	Fall.Side = static_cast<float>(Def.ThrowCap);
+	Fall.BurnPower = Damage * Def.ThrowBurn;
+	Fall.BurnTime = Def.ThrowBurnTime;
+	Sounds.Add(SoundThrow);
+	return true;
 }
 
 void FYJJBattle::CollectRewards()
@@ -1368,6 +1425,20 @@ void FYJJBattle::TickEffects(float Dt)
 			{
 				AddEffect(EYJJEffectKind::Burn, Landed.Pos, Landed.BurnTime, Landed.Radius, Landed.BurnPower);
 			}
+			continue;
+		}
+		if (Effect.Kind == EYJJEffectKind::SoupFall)
+		{
+			// 철퍽: 최대 마리까지 피해 + 조금 밀쳐내기, 맞은 자리에 화상
+			const FYJJEffect Landed = Effect;
+			Effects.RemoveAtSwap(Index, EAllowShrinking::No);
+			Horde.DamageArea(Landed.Pos, Landed.Radius, Landed.Power, T.ThrowKnockback, EYJJTeam::Enemy, INDEX_NONE, FMath::RoundToInt(Landed.Side));
+			AddEffect(EYJJEffectKind::MeteorBlast, Landed.Pos, T.BlastEffectTime, Landed.Radius);
+			if (Landed.BurnPower > 0.f)
+			{
+				AddEffect(EYJJEffectKind::Burn, Landed.Pos, Landed.BurnTime, Landed.Radius, Landed.BurnPower);
+			}
+			Sounds.Add(SoundMeteorBoom);
 			continue;
 		}
 		if (Effect.Kind == EYJJEffectKind::SmackFall)

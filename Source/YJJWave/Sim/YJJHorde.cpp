@@ -820,9 +820,10 @@ int32 FYJJHorde::FindEnemyNear(const FVector2f& Center, float Radius, EYJJTeam V
 	return Best;
 }
 
-int32 FYJJHorde::DamageArea(const FVector2f& Center, float Radius, float Amount, float Knockback, EYJJTeam Victims, int32 Attacker)
+int32 FYJJHorde::DamageArea(const FVector2f& Center, float Radius, float Amount, float Knockback, EYJJTeam Victims, int32 Attacker, int32 MaxHits)
 {
 	int32 Killed = 0;
+	int32 Hits = 0;
 	const FYJJGrid& Grid = Grids[TeamIndex(Victims)];
 	const FIntPoint Min = Grid.CellOf(Center - FVector2f(Radius));
 	const FIntPoint Max = Grid.CellOf(Center + FVector2f(Radius));
@@ -838,6 +839,11 @@ int32 FYJJHorde::DamageArea(const FVector2f& Center, float Radius, float Amount,
 				if (!Alive[Other] || FVector2f::DistSquared(Center, Pos[Other]) > RadiusSq)
 				{
 					continue;
+				}
+				// 상한은 아직 서 있는 것만 센다 (쓰러져 치워지기 전인 것은 빼고)
+				if (MaxHits > 0 && HP[Other] > 0.f && Hits++ >= MaxHits)
+				{
+					return Killed;
 				}
 				const bool bWasUp = HP[Other] > 0.f;
 				Hit(Other, Amount, Center, Attacker, Attacker != INDEX_NONE);

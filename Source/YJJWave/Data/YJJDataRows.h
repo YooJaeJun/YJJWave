@@ -111,6 +111,18 @@ struct FYJJBuildingRow : public FTableRowBase
 	UPROPERTY() float YieldAmount = 0.f;
 	/** 1 = 전리품으로 열어야 쓸 수 있다 */
 	UPROPERTY() int32 Unlock = 0;
+	/** 병사 대신 생산 주기마다 적이 가장 빽빽한 곳에 국물을 던진다 (0 = 안 던짐). 한 번 피해 */
+	UPROPERTY() float ThrowDamage = 0.f;
+	/** 터지는 반지름 (월드) */
+	UPROPERTY() float ThrowRadius = 0.f;
+	/** 진지에서 오른쪽으로 닿는 거리 (월드) */
+	UPROPERTY() float ThrowRange = 0.f;
+	/** 한 번에 맞히는 최대 마리 */
+	UPROPERTY() int32 ThrowCap = 0;
+	/** 맞은 자리 화상: 초당 피해 = 한 번 피해 × 이 비율 */
+	UPROPERTY() float ThrowBurn = 0.f;
+	/** 화상 시간 (초) */
+	UPROPERTY() float ThrowBurnTime = 0.f;
 };
 
 /** Stages.csv */

@@ -630,6 +630,16 @@ void FYJJGameDatabase::LoadBuildings()
 		Def.BuyCost = Row.BuyCost;
 		Def.YieldAmount = Row.YieldAmount;
 		Def.bLocked = Row.Unlock != 0;
+		Def.ThrowDamage = Row.ThrowDamage;
+		Def.ThrowRadius = Row.ThrowRadius;
+		Def.ThrowRange = Row.ThrowRange;
+		Def.ThrowCap = Row.ThrowCap;
+		Def.ThrowBurn = Row.ThrowBurn;
+		Def.ThrowBurnTime = Row.ThrowBurnTime;
+		if (Def.Throws() && (Def.ThrowRadius <= 0.f || Def.ThrowRange <= 0.f || Def.ThrowCap <= 0))
+		{
+			Problem(FString::Printf(TEXT("Buildings.csv %s: 던지기 반지름·거리·최대 마리가 0"), *Name.ToString()));
+		}
 		const int32 Yield = TArrayView<const TCHAR* const>(YieldNames).IndexOfByPredicate([&Row](const TCHAR* Key) { return Row.Yield == Key; });
 		if (Yield == INDEX_NONE)
 		{

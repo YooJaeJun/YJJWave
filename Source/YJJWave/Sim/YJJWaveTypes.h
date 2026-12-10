@@ -418,7 +418,15 @@ struct FYJJBuildingDef
 	float YieldAmount = 0.f;    // 한 번에 (레벨마다 StatPerLevel 비율씩 늘어난다)
 	/** 전리품으로 열어야 쓸 수 있다 */
 	bool bLocked = false;
+	/** 국물 던지기 (솥단지 투석대): 한 번 피해 (레벨마다 StatPerLevel 비율씩), 반지름, 닿는 거리, 최대 마리, 화상 비율·시간 */
+	float ThrowDamage = 0.f;
+	float ThrowRadius = 0.f;
+	float ThrowRange = 0.f;
+	int32 ThrowCap = 0;
+	float ThrowBurn = 0.f;
+	float ThrowBurnTime = 0.f;
 	bool HasUnit() const { return Unit != INDEX_NONE; }
+	bool Throws() const { return ThrowDamage > 0.f; }
 };
 
 /** Waves.csv: 물결 레벨별로 나오는 몬스터 */
