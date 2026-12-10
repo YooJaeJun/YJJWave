@@ -79,8 +79,8 @@ private:
 	TMap<FString, TSharedRef<FString>> Missing;
 	bool bLoaded = false;
 
-	static const TCHAR* const FileName;
-	static const TCHAR* const DefaultLanguage;
-	static const TCHAR* const NoteColumn;
+	static constexpr const TCHAR* FileName = TEXT("YJJWave/Data/Localization.csv");
+	static constexpr const TCHAR* DefaultLanguage = TEXT("ko");
+	static constexpr const TCHAR* NoteColumn = TEXT("Note");
 	static FAutoConsoleCommand LanguageCommand;
 };

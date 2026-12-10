@@ -46,6 +46,6 @@ private:
 
 	static constexpr const TCHAR* Slot = TEXT("Options");
 	static constexpr int32 UserIndex = 0;
-	static const FIntPoint ResolutionList[];
-	static const int32 NumResolutions;
+	inline static const FIntPoint ResolutionList[] = { FIntPoint(1280, 720), FIntPoint(1600, 900), FIntPoint(1920, 1080), FIntPoint(2560, 1440) };
+	static constexpr int32 NumResolutions = UE_ARRAY_COUNT(ResolutionList);
 };

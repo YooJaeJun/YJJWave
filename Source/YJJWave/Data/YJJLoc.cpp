@@ -8,10 +8,6 @@
 #include "Serialization/Csv/CsvParser.h"
 #include "YJJWave.h"
 
-const TCHAR* const FYJJTextStore::FileName = TEXT("YJJWave/Data/Localization.csv");
-const TCHAR* const FYJJTextStore::DefaultLanguage = TEXT("ko");
-const TCHAR* const FYJJTextStore::NoteColumn = TEXT("Note");
-
 FAutoConsoleCommand FYJJTextStore::LanguageCommand(
 	TEXT("yjj.Lang"),
 	TEXT("화면 언어 바꾸기. 예: yjj.Lang en"),

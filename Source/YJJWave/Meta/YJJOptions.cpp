@@ -4,9 +4,6 @@
 #include "GameFramework/GameUserSettings.h"
 #include "Kismet/GameplayStatics.h"
 
-const FIntPoint FYJJOptions::ResolutionList[] = { FIntPoint(1280, 720), FIntPoint(1600, 900), FIntPoint(1920, 1080), FIntPoint(2560, 1440) };
-const int32 FYJJOptions::NumResolutions = UE_ARRAY_COUNT(FYJJOptions::ResolutionList);
-
 FYJJOptions& FYJJOptions::Get()
 {
 	static FYJJOptions Instance;
