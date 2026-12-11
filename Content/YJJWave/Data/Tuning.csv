@@ -96,12 +96,12 @@ PotOverflowTime,12,마지막 단계에서 이 시간 안에 안 열면 끓어 �
 PotSteamTime,1.2,뚜껑 열 때 김 연출 시간
 CampSpawnScatter,60,적 진지에서 나오는 적이 퍼지는 거리
 HeroChargeCooldown,16,돌격 대기 시간
-HeroChargeTime,0.5,내달리는 시간
-HeroChargeSpeed,900,내달리는 속도
+HeroChargeTime,0.8,내달리는 시간
+HeroChargeSpeed,560,내달리는 속도
 HeroChargeDamageScale,3,한 번 칠 때 피해 = 영웅 공격력 × 이 값
 HeroChargeRadius,120,앞을 쓰는 범위
 HeroChargeKnockback,2600,날려 보내는 힘
-HeroChargeHitInterval,0.18,내달리는 동안 이 간격마다 친다
+HeroChargeHitInterval,0.28,내달리는 동안 이 간격마다 친다
 HeroChargeRange,400,영웅 AI: 적 앞줄이 영웅에서 이 거리 안이면 돌격
 HeroSkillGap,5,영웅 AI: 스킬·돌격 하나를 쓰면 다른 것도 이 시간 동안 안 쓴다
 HeroCrisisShare,0.25,영웅 AI 위기: 적 앞줄이 전장 너비 × 이 값 안(성벽 쪽)이면
