@@ -21,7 +21,6 @@ LevelDamageGrowth,1.08,웨이브마다 적 공격력 배율
 EnemySpawnInset,40,적이 나오는 곳: 오른쪽 끝에서 이만큼 안
 SpawnScatter,30,생산 위치 흩뿌림
 BuySpread,260,즉시 구매 병사가 진지 끝 가운데에서 위아래로 퍼지는 폭
-EnemySpawnBand,0.6,"적이 나오는 띠 높이 (전장 높이 비율, 가운데 기준)"
 MaxPendingDeaths,20000,HUD가 안 가져간 죽음 기록 최대
 PlotColumns,4,건설 칸 가로 수
 PlotRows,6,건설 칸 세로 수
@@ -96,15 +95,17 @@ PromoteEffectScale,1.6,진급 빛줄기 크기 (진급한 유닛 DrawSize 배율
 PotOverflowTime,12,마지막 단계에서 이 시간 안에 안 열면 끓어 넘쳐 뼈를 다 잃는다
 PotSteamTime,1.2,뚜껑 열 때 김 연출 시간
 CampSpawnScatter,60,적 진지에서 나오는 적이 퍼지는 거리
-HeroChargeCooldown,9,돌격 대기 시간
+HeroChargeCooldown,16,돌격 대기 시간
 HeroChargeTime,0.5,내달리는 시간
 HeroChargeSpeed,900,내달리는 속도
-HeroChargeDamageScale,2,한 번 칠 때 피해 = 영웅 공격력 × 이 값
+HeroChargeDamageScale,3,한 번 칠 때 피해 = 영웅 공격력 × 이 값
 HeroChargeRadius,120,앞을 쓰는 범위
 HeroChargeKnockback,2600,날려 보내는 힘
-HeroChargeHitInterval,0.1,내달리는 동안 이 간격마다 친다
-ChokeMergeDist,250,길목 바위 오른쪽 끝이 이만큼 안이면 한 줄로 친다 (길목 돌파 알림)
+HeroChargeHitInterval,0.18,내달리는 동안 이 간격마다 친다
 HeroChargeRange,400,영웅 AI: 적 앞줄이 영웅에서 이 거리 안이면 돌격
+HeroSkillGap,5,영웅 AI: 스킬·돌격 하나를 쓰면 다른 것도 이 시간 동안 안 쓴다
+HeroCrisisShare,0.25,영웅 AI 위기: 적 앞줄이 전장 너비 × 이 값 안(성벽 쪽)이면
+HeroCrisisCountScale,0.5,위기일 때 무리 크기 조건 배율
 HeroSummonSense,3,영웅 AI 소환 판단: 스킬 반경 × 이 배 안의 적·아군 수를 견준다
 TestBreachUnit,8,"패배 시험: 성벽 앞에 부르는 유닛 번호 (Units.csv 줄, 8 = 해골 왕)"
 SkillWarnMinTime,0.3,스킬 예고 원을 적어도 이만큼 보여 준다
@@ -169,8 +170,7 @@ BotScoopShotAt,0.8,봇: 국자가 도는 중 스크린샷을 찍는 때 (초)
 BenchDepth,0.25,벤치마크: 양 끝에서 전장 너비의 이 비율 안에 깐다
 BenchCameraZoom,0.85,벤치마크 카메라 확대 (전장 전체가 보이게 = 그리기 최악)
 LoadoutSlots,4,출전 병영 칸 수 (월드맵 병영 창)
-StartPlots,6,처음 열린 진지 칸 수 (전리품으로 늘린다)
-PlotUnlockRowWeight,1,진지 칸 여는 순서: 가운데 줄에서 먼 정도의 무게 (성문 쪽 열과 더해 작은 것부터)
+StartPlots,12,처음 열린 진지 칸 수 (전리품으로 늘린다)
 LootChoices,3,판이 끝나면 고르는 전리품 후보 수
 LootPicksWin,1,이긴 판 전리품 고르는 수
 LootPicksLose,0,진 판 전리품 고르는 수 (0 = 진 판은 뼈 육수만)
@@ -190,3 +190,19 @@ ThrowKnockback,400,국물 밀쳐내기 (질량으로 나눈다)
 ThrowSamples,12,던질 자리 후보로 살펴보는 적 수
 ThrowSampleTries,4,후보를 찾는 시도 = 후보 수 × 이것
 ThrowRetry,0.5,닿는 곳에 적이 없으면 이만큼(초) 뒤 다시 본다
+LanePull,0.7,길: 띠 밖으로 밀린 병사가 제 길로 돌아가는 세로 힘 (속도 비율)
+LaneInner,0.75,길: 띠 가운데 이 몫 안에서는 당기지 않는다
+LaneChaseMargin,50,길: 띠 밖으로 이만큼까지는 적을 쫓는다 (경계 난전)
+LaneSpawnBand,0.6,길: 적이 나오는 띠 높이 (길 높이 비율)
+LineLayerMerge,0.04,방어선: 같은 길에서 x 차이가 전장 너비 × 이 값 안이면 한 겹
+LineSpawnBehind,120,방어선: 적은 살아 있는 맨 앞 겹 이만큼 뒤에서 나온다
+LineBreakGold,30,방어선: 한 겹이 무너지면 금화 = 이 값 × 몇 번째 겹
+StallTime,60,늘어짐: 이 시간 동안 방어선을 못 깨면 적이 독해진다
+StallStep,30,늘어짐: 그 뒤 이 시간마다 한 단계 더
+StallBoost,0.1,늘어짐: 한 단계마다 적 체력·생산 배율 +
+FlankCheck,2,옆구리: 몇 초마다 살피나
+FlankCooldown,15,옆구리: 한 길에서 다시 터지기까지
+FlankShare,0.3,옆구리: 무너진 길 적 중 옆 길로 꺾여 드는 몫
+FlankWallShare,0.2,옆구리: 그 길 적 앞줄이 성벽에서 전장 너비 × 이 값 안까지 왔을 때만
+FlankGap,120,옆구리: 적 앞줄이 옆 길 아군 앞줄보다 이만큼 성벽 쪽이면 터진다
+HeroLaneTime,10,영웅 AI: 몇 초마다 지킬 길을 다시 고르나

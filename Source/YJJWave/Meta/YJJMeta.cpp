@@ -232,14 +232,19 @@ TArray<int32> YJJMeta::PlotOrder()
 	const FYJJTuning& T = YJJData::Tune();
 	const int32 Columns = FMath::Max(T.PlotColumns, 1);
 	const int32 Count = Columns * FMath::Max(T.PlotRows, 0);
-	const float MidRow = (T.PlotRows - 1) * Half;
+	// 길마다 고르게: 성문(오른쪽 끝 열) 쪽부터, 같은 열이면 가운데 길 → 위 → 아래, 길 안에서는 가운데에 가까운 줄부터
+	const int32 RowsPerLane = FMath::Max(T.PlotRows / YJJLane::Count, 1);
+	const float LaneMid = (RowsPerLane - 1) * Half;
 	TArray<TPair<float, int32>> Scored;
 	for (int32 Index = 0; Index < Count; ++Index)
 	{
 		const int32 Row = Index / Columns;
 		const int32 Column = Index % Columns;
-		// 성문(오른쪽 끝 열) 쪽, 가운데 줄부터
-		const float Score = FMath::Abs(Row - MidRow) * T.PlotUnlockRowWeight + (Columns - 1 - Column) + Index * PlotOrderTieBreak;
+		const int32 Lane = FMath::Min(Row / RowsPerLane, YJJLane::Count - 1);
+		const int32 InLane = Row - Lane * RowsPerLane;
+		// 바깥 길은 가운데 길 쪽 줄이 안쪽
+		const float Inner = Lane < YJJLane::Count / 2 ? RowsPerLane - 1 - InLane : Lane > YJJLane::Count / 2 ? InLane : FMath::Abs(InLane - LaneMid);
+		const float Score = (Columns - 1 - Column) * PlotOrderColumnWeight + Inner * PlotOrderRowWeight + LaneOpenRank[Lane] + Index * PlotOrderTieBreak;
 		Scored.Emplace(Score, Index);
 	}
 	Scored.Sort([](const TPair<float, int32>& A, const TPair<float, int32>& B) { return A.Key < B.Key; });

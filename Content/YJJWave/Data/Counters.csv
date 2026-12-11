@@ -1,0 +1,22 @@
+﻿Name,Attacker,Defender,Scale,Note
+Infantry_Shooter,Infantry,Shooter,1.2,졸병은 뒤에서 쏘는 놈에게 붙으면 세다
+Infantry_Giant,Infantry,Giant,0.6,졸병 칼은 거구에게 잘 안 박힌다
+Infantry_Boss,Infantry,Boss,0.5,
+Archer_Swift,Archer,Swift,2.0,궁수는 날쌘 놈을 잘 잡는다
+Archer_Shooter,Archer,Shooter,1.5,궁수끼리 맞불
+Archer_Giant,Archer,Giant,0.5,화살은 거구에게 약하다
+Archer_Boss,Archer,Boss,0.5,
+Shield_Swarm,Shield,Swarm,0.8,
+Shield_Swift,Shield,Swift,0.7,
+Shield_Shooter,Shield,Shooter,0.8,
+Heavy_Swift,Heavy,Swift,0.6,망치는 날쌘 놈을 못 맞힌다
+Heavy_Giant,Heavy,Giant,2.0,망치는 거구를 잘 잡는다
+Heavy_Boss,Heavy,Boss,1.5,
+Hero_Giant,Hero,Giant,1.5,
+Hero_Boss,Hero,Boss,1.2,
+Shooter_Shield,Shooter,Shield,0.4,화살은 방패에 막힌다
+Shooter_Archer,Shooter,Archer,1.2,
+Giant_Shield,Giant,Shield,0.6,
+Giant_Heavy,Giant,Heavy,0.7,
+Boss_Shield,Boss,Shield,0.7,
+Boss_Heavy,Boss,Heavy,0.8,

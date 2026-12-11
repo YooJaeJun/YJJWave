@@ -369,6 +369,10 @@ private:
 	void DrawBlockers();
 	/** 땅 위 전선 띠: 아군 앞줄·적 앞줄 자리, 아군 띠 위에 "전선 +N%" (밀어낸 만큼 금화·영혼) */
 	void DrawFrontLines();
+	/** 늘어짐: 단계마다 전장이 붉어진다 */
+	void DrawStallTint();
+	/** 엘리트·미니 보스 발밑 붉은 기운 */
+	void DrawEliteAuras();
 	/** 전장 아래 가운데: 고른 유닛 정보 (이름·체력·공격력·특성). 아무것도 안 골랐으면 영웅 */
 	void DrawUnitInfo();
 	/** 고른 유닛 슬롯 (보기 사본 기준, 없으면 영웅 → INDEX_NONE) */
@@ -642,6 +646,10 @@ private:
 	static constexpr float RankColumns[RankColumnCount] = { 0.08f, 0.2f, 0.14f, 0.16f, 0.1f, 0.1f, 0.1f, 0.12f };
 	inline static const TCHAR* const RankHeadKeys[RankColumnCount] = { TEXT("Rank.ColPlace"), TEXT("Rank.ColScore"), TEXT("Rank.ColKills"), TEXT("Rank.ColStars"), TEXT("Rank.ColHeat"), TEXT("Rank.ColHero"), TEXT("Rank.ColTime"), TEXT("Rank.ColDate") };
 	static constexpr int32 SecondsPerMinute = 60;
+	/** 성문 하나의 탑 수 (위·아래) */
+	static constexpr int32 GateTowerSides = 2;
+	/** 길 이름 번역 키 (YJJLane 순서) */
+	inline static const TCHAR* LaneKeys[] = { TEXT("Lane.Top"), TEXT("Lane.Mid"), TEXT("Lane.Bot") };
 	int32 HoverPerk = INDEX_NONE;
 	int32 ForcedHoverPerk = INDEX_NONE;
 	float FrameMs = 0.f;

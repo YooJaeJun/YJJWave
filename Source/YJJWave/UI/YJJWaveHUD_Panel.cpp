@@ -68,10 +68,10 @@ void AYJJWaveHUD::DrawSidePanel()
 		// 스테이지 이름 / 웨이브 a/b, 남은 시간
 		DrawLabel(YJJLoc::Get(Current->StageDef().NameKey), X + Pad, Y + Pad, L.SmallText, YJJUI::Muted);
 		const float WaveY = Y + Pad + L.SmallText;
+		// 웨이브는 방어선을 깨야 열린다 (남은 시간 없음). 오른쪽은 판 시간
 		DrawLabel(YJJLoc::Format(TEXT("UI.Level"), { Current->Level, Current->NumWaves() }), X + Pad, WaveY, L.BigText, YJJUI::Paper);
-		const int32 Seconds = FMath::CeilToInt(FMath::Max(Current->LevelDuration() - Current->LevelTime, 0.f));
-		DrawLabel(YJJLoc::Format(TEXT("UI.Timer"), { Seconds / SecondsPerMinute, FString::Printf(TEXT("%02d"), Seconds % SecondsPerMinute) }), X + W - Pad, WaveY, L.BigText, YJJUI::Highlight, 1.f);
-		DrawBar(X + Pad, Y + H - Pad - L.BarH, W - Pad * Twice, L.BarH, Current->LevelTime / FMath::Max(Current->LevelDuration(), KINDA_SMALL_NUMBER), YJJUI::LevelBar);
+		const int32 Seconds = FMath::FloorToInt(Current->Time);
+		DrawLabel(YJJLoc::Format(TEXT("UI.Timer"), { Seconds / SecondsPerMinute, FString::Printf(TEXT("%02d"), Seconds % SecondsPerMinute) }), X + W - Pad, WaveY, L.BigText, YJJUI::Muted, 1.f);
 		Y += H + L.SectionGap;
 	}
 	Y = DrawMetaLines(X, Y, W);

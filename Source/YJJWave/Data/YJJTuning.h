@@ -37,7 +37,6 @@ struct FYJJTuning
 	UPROPERTY() float EnemySpawnInset = 0.f;   // 적이 나오는 곳: 오른쪽 끝에서 이만큼 안
 	UPROPERTY() float SpawnScatter = 0.f;   // 생산 위치 흩뿌림
 	UPROPERTY() float BuySpread = 0.f;   // 즉시 구매 병사가 진지 끝 가운데에서 위아래로 퍼지는 폭
-	UPROPERTY() float EnemySpawnBand = 0.f;   // 적이 나오는 띠 높이 (전장 높이 비율, 가운데 기준)
 	UPROPERTY() int32 MaxPendingDeaths = 0;   // HUD가 안 가져간 죽음 기록 최대
 	// ---- 진지 ----
 	UPROPERTY() int32 PlotColumns = 0;   // 건설 칸 가로 수
@@ -131,8 +130,26 @@ struct FYJJTuning
 	UPROPERTY() float HeroChargeRadius = 0.f;   // 앞을 쓰는 범위
 	UPROPERTY() float HeroChargeKnockback = 0.f;   // 날려 보내는 힘
 	UPROPERTY() float HeroChargeHitInterval = 0.f;   // 내달리는 동안 이 간격마다 친다
-	UPROPERTY() float ChokeMergeDist = 0.f;   // 길목 바위 오른쪽 끝이 이만큼 안이면 한 줄로 친다 (길목 돌파 알림)
 	UPROPERTY() float HeroChargeRange = 0.f;   // 영웅 AI: 적 앞줄이 영웅에서 이 거리 안이면 돌격
+	UPROPERTY() float LanePull = 0.f;   // 길: 띠 밖으로 밀린 병사가 제 길로 돌아가는 세로 힘 (속도 비율)
+	UPROPERTY() float LaneInner = 0.f;   // 길: 띠 가운데 이 몫 안에서는 당기지 않는다
+	UPROPERTY() float LaneChaseMargin = 0.f;   // 길: 띠 밖으로 이만큼까지는 적을 쫓는다 (경계 난전)
+	UPROPERTY() float LaneSpawnBand = 0.f;   // 길: 적이 나오는 띠 높이 (길 높이 비율)
+	UPROPERTY() float LineLayerMerge = 0.f;   // 방어선: 같은 길에서 x 차이가 전장 너비 × 이 값 안이면 한 겹
+	UPROPERTY() float LineSpawnBehind = 0.f;   // 방어선: 적은 살아 있는 맨 앞 겹 이만큼 뒤에서 나온다
+	UPROPERTY() float LineBreakGold = 0.f;   // 방어선: 한 겹이 무너지면 금화 = 이 값 × 몇 번째 겹
+	UPROPERTY() float StallTime = 0.f;   // 늘어짐: 이 시간 동안 방어선을 못 깨면 적이 독해진다
+	UPROPERTY() float StallStep = 0.f;   // 늘어짐: 그 뒤 이 시간마다 한 단계 더
+	UPROPERTY() float StallBoost = 0.f;   // 늘어짐: 한 단계마다 적 체력·생산 배율 +
+	UPROPERTY() float FlankCheck = 0.f;   // 옆구리: 몇 초마다 살피나
+	UPROPERTY() float FlankCooldown = 0.f;   // 옆구리: 한 길에서 다시 터지기까지
+	UPROPERTY() float FlankShare = 0.f;   // 옆구리: 무너진 길 적 중 옆 길로 꺾여 드는 몫
+	UPROPERTY() float FlankWallShare = 0.f;   // 옆구리: 그 길 적 앞줄이 성벽에서 전장 너비 × 이 값 안까지 왔을 때만
+	UPROPERTY() float FlankGap = 0.f;   // 옆구리: 적 앞줄이 옆 길 아군 앞줄보다 이만큼 성벽 쪽이면 터진다
+	UPROPERTY() float HeroLaneTime = 0.f;   // 영웅 AI: 몇 초마다 지킬 길을 다시 고르나
+	UPROPERTY() float HeroSkillGap = 0.f;   // 영웅 AI: 스킬·돌격 하나를 쓰면 다른 것도 이 시간 동안 안 쓴다
+	UPROPERTY() float HeroCrisisShare = 0.f;   // 영웅 AI 위기: 적 앞줄이 전장 너비 × 이 값 안(성벽 쪽)이면
+	UPROPERTY() float HeroCrisisCountScale = 0.f;   // 위기일 때 무리 크기 조건 배율
 	UPROPERTY() float HeroSummonSense = 0.f;   // 영웅 AI 소환 판단: 스킬 반경 × 이 배 안의 적·아군 수를 견준다
 	UPROPERTY() int32 TestBreachUnit = 0;   // 패배 시험: 성벽 앞에 부르는 유닛 번호 (Units.csv 줄, 8 = 해골 왕)
 	// ---- 큰 범위 스킬 (Skills.csv): 영웅은 R, 보스·진급 영웅은 저절로 ----
@@ -209,7 +226,6 @@ struct FYJJTuning
 	UPROPERTY() float BenchCameraZoom = 0.f;   // 벤치마크 카메라 확대 (전장 전체가 보이게 = 그리기 최악)
 	UPROPERTY() float LoadoutSlots = 0.f;   // 출전 병영 칸 수 (월드맵 병영 창)
 	UPROPERTY() float StartPlots = 0.f;   // 처음 열린 진지 칸 수 (전리품으로 늘린다)
-	UPROPERTY() float PlotUnlockRowWeight = 0.f;   // 진지 칸 여는 순서: 가운데 줄에서 먼 정도의 무게 (성문 쪽 열과 더해 작은 것부터)
 	UPROPERTY() float LootChoices = 0.f;   // 판이 끝나면 고르는 전리품 후보 수
 	UPROPERTY() float LootPicksWin = 0.f;   // 이긴 판 전리품 고르는 수
 	UPROPERTY() float LootPicksLose = 0.f;   // 진 판 전리품 고르는 수
@@ -543,6 +559,10 @@ struct FYJJUILayout
 	UPROPERTY() float SynergyLinkWidth = 0.f;   // 이웃 효과 선 굵기
 	UPROPERTY() float SynergyLinkAlpha = 0.f;   // 이웃 효과 선 진하기
 	UPROPERTY() float EmptyPlotCol = 0.f;   // Buildings.png 빈 칸
+	UPROPERTY() float StallTintPerLevel = 0.f;   // 늘어짐: 단계마다 전장이 붉어지는 진하기
+	UPROPERTY() float StallTintMax = 0.f;   // 늘어짐: 붉은 기운 최대 진하기
+	UPROPERTY() float EliteAuraScale = 0.f;   // 엘리트 발밑 붉은 기운 크기 (그림 크기 배)
+	UPROPERTY() float EliteAuraAlpha = 0.f;   // 엘리트 발밑 붉은 기운 진하기
 	UPROPERTY() float FxShadow = 0.f;   // Fx 칸: 그림자
 	UPROPERTY() float FxBloodFirst = 0.f;   // Fx 칸: 첫 피 웅덩이
 	UPROPERTY() float FxBloodCount = 0.f;   // 피 웅덩이 종류 수

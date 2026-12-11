@@ -81,6 +81,10 @@ struct FYJJUnitRow : public FTableRowBase
 	UPROPERTY() int32 PassTerrain = 0;
 	/** 1이면 적 진지: 움직이지 않고, 다 부수면 이긴다 (적은 살아 있는 진지에서 나온다) */
 	UPROPERTY() int32 Camp = 0;
+	/** 상성 꼬리표 (Counters.csv). 비면 상성 없음 */
+	UPROPERTY() FString Tag;
+	/** 등급: 비움(보통) / Elite / MiniBoss / Boss */
+	UPROPERTY() FString Rank;
 };
 
 /** Buildings.csv */
@@ -141,10 +145,13 @@ struct FYJJStageRow : public FTableRowBase
 	UPROPERTY() float WallHP = 0.f;
 	/** 처음부터 지어져 있는 병영 (빈칸으로 여럿) */
 	UPROPERTY() FString StartBuild;
-	/** 적 진지: "유닛@x/y" 빈칸으로 여럿 (전장 비율). 있으면 진지를 다 부숴야 이긴다 */
+	/** 적 방어선·진지: "유닛@x/y*체력배율" 빈칸으로 여럿 (전장 비율, *배율은 생략 가능). 길(y)마다 x 순서로 1겹, 2겹, … 마지막이 진지 */
 	UPROPERTY() FString Camps;
 	/** 길목 지형: "x/y/반너비/반높이" 빈칸으로 여럿 (전장 비율 타원). PassTerrain 유닛만 지나간다 */
 	UPROPERTY() FString Blockers;
+	/** 미니 보스 유닛과 몇 웨이브마다 나오는지 (비우면 없음) */
+	UPROPERTY() FString MiniBoss;
+	UPROPERTY() int32 MiniBossEvery = 0;
 	UPROPERTY() FString Note;
 };
 
@@ -189,7 +196,8 @@ struct FYJJWaveRow : public FTableRowBase
 
 	UPROPERTY() FString Stage;
 	UPROPERTY() int32 Wave = 0;
-	UPROPERTY() float Duration = 0.f;
+	/** 나오는 길: Top / Mid / Bot / All */
+	UPROPERTY() FString Lane;
 	UPROPERTY() FString Unit;
 	UPROPERTY() float Rate = 0.f;
 	UPROPERTY() int32 Burst = 0;
@@ -256,6 +264,8 @@ struct FYJJSkillRow : public FTableRowBase
 	UPROPERTY() float DamageScale = 0.f;
 	UPROPERTY() float Knockback = 0.f;
 	UPROPERTY() int32 AutoCount = 0;
+	/** 마지막 타격 뒤 제자리에서 자세를 푸는 시간 (이 동안 평타도 없다) */
+	UPROPERTY() float Recover = 0.f;
 	/** 영웅 AI 판단 종류: Area(둘레) / Front(앞 근거리) / Ranged(멀리 앞) / Summon(소환) */
 	UPROPERTY() FString Kind;
 	/** 쓸 때 둘레에 불러내는 유닛과 수 (비우면 없음) */
@@ -412,6 +422,33 @@ struct FYJJModifierRow : public FTableRowBase
 	UPROPERTY() FString DescKey;
 	UPROPERTY() float Value = 0.f;
 	UPROPERTY() float Weight = 0.f;
+};
+
+/** Phases.csv: 웨이브(줄다리기 단계)가 열리는 조건과 압박 */
+USTRUCT()
+struct FYJJPhaseRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString Stage;
+	UPROPERTY() int32 Wave = 0;
+	UPROPERTY() int32 At = 0;
+	UPROPERTY() float Counter = 0.f;
+	UPROPERTY() float Calm = 0.f;
+	UPROPERTY() float Push = 0.f;
+	UPROPERTY() FString Note;
+};
+
+/** Counters.csv: 상성 꼬리표끼리 피해 배율 (없는 짝은 1) */
+USTRUCT()
+struct FYJJCounterRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString Attacker;
+	UPROPERTY() FString Defender;
+	UPROPERTY() float Scale = 1.f;
+	UPROPERTY() FString Note;
 };
 
 /** Synergies.csv: 진지 칸 이웃 효과 */

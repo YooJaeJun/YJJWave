@@ -127,6 +127,7 @@ void FYJJGameDatabase::Load()
 	LoadBoil();
 	LoadCardGrades();
 	LoadSynergies();
+	LoadCounters();
 	LoadDialogues();
 	LoadLoot();
 	LoadRecipes();
@@ -183,10 +184,19 @@ void FYJJGameDatabase::LoadUnits()
 		Def.Souls = Row.Souls;
 		Def.AtlasRow = Row.AtlasRow;
 		Def.DrawSize = Row.DrawSize;
-		Def.bBoss = Row.Boss != 0;
+		Def.Rank = Row.Boss != 0 ? EYJJRank::Boss : EYJJRank::Normal;
+		for (int32 Rank = 0; Rank < static_cast<int32>(EYJJRank::Count); ++Rank)
+		{
+			if (!Row.Rank.IsEmpty() && Row.Rank == RankNames[Rank])
+			{
+				Def.Rank = static_cast<EYJJRank>(Rank);
+			}
+		}
+		Def.bBoss = Def.Rank == EYJJRank::Boss;
 		Def.bHero = Row.Hero != 0;
 		Def.bPassTerrain = Row.PassTerrain != 0;
 		Def.bCamp = Row.Camp != 0;
+		Def.Tag = Row.Tag.IsEmpty() ? INDEX_NONE : CounterTagIndex(Row.Tag);
 		Def.BigRow = Row.BigRow;
 		Def.BigCell = Row.BigCell;
 		Def.BigSub = FMath::Max(Row.BigSub, 1);
@@ -369,6 +379,30 @@ void FYJJGameDatabase::LoadSynergies()
 	});
 }
 
+int32 FYJJGameDatabase::CounterTagIndex(const FString& Name)
+{
+	const int32 Found = CounterTags.IndexOfByKey(Name);
+	return Found != INDEX_NONE ? Found : CounterTags.Add(Name);
+}
+
+void FYJJGameDatabase::LoadCounters()
+{
+	const int32 Count = CounterTags.Num();
+	CounterScales.Init(1.f, Count * Count);
+	const UDataTable* Table = LoadTable(TEXT("Counters.csv"), FYJJCounterRow::StaticStruct());
+	Table->ForeachRow<FYJJCounterRow>(ContextName, [this, Count](const FName& Name, const FYJJCounterRow& Row)
+	{
+		const int32 Attacker = CounterTags.IndexOfByKey(Row.Attacker);
+		const int32 Defender = CounterTags.IndexOfByKey(Row.Defender);
+		if (Attacker == INDEX_NONE || Defender == INDEX_NONE)
+		{
+			Problem(FString::Printf(TEXT("Counters.csv %s: Units.csv 에 없는 꼬리표 %s / %s"), *Name.ToString(), *Row.Attacker, *Row.Defender));
+			return;
+		}
+		CounterScales[Attacker * Count + Defender] = Row.Scale;
+	});
+}
+
 void FYJJGameDatabase::LoadAnims()
 {
 	const FYJJUILayout& L = Layout;
@@ -474,6 +508,7 @@ void FYJJGameDatabase::LoadSkills()
 		Def.Reach = Row.Reach;
 		Def.DamageScale = Row.DamageScale;
 		Def.Knockback = Row.Knockback;
+		Def.Recover = FMath::Max(Row.Recover, 0.f);
 		Def.AutoCount = FMath::Max(Row.AutoCount, 1);
 		Def.bUltimate = Row.Ultimate != 0;
 		const int32 KindIndex = Algo::IndexOf(SkillKindNames, Row.Kind);
@@ -690,13 +725,17 @@ void FYJJGameDatabase::LoadStages()
 		Row.Camps.ParseIntoArrayWS(Camps);
 		for (const FString& Token : Camps)
 		{
-			FString UnitName, Where, X, Y;
+			FString UnitName, Where, X, Y, Scale;
 			if (!Token.Split(TEXT("@"), &UnitName, &Where) || !Where.Split(TEXT("/"), &X, &Y))
 			{
 				Problem(FString::Printf(TEXT("Stages.csv Camps: '%s' 는 유닛@x/y 꼴이어야 한다"), *Token));
 				continue;
 			}
 			FYJJCampSpot& Spot = Def.Camps.AddDefaulted_GetRef();
+			if (Y.Split(CampHPMark, &Y, &Scale))
+			{
+				Spot.HPScale = FCString::Atof(*Scale);
+			}
 			Spot.Unit = FindUnit(UnitName, TEXT("Stages.csv Camps"));
 			Spot.Pos = FVector2f(FCString::Atof(*X), FCString::Atof(*Y));
 		}
@@ -713,6 +752,8 @@ void FYJJGameDatabase::LoadStages()
 			}
 			Def.Blockers.Emplace(FCString::Atof(*Parts[BlockerX]), FCString::Atof(*Parts[BlockerY]), FCString::Atof(*Parts[BlockerHalfW]), FCString::Atof(*Parts[BlockerHalfH]));
 		}
+		Def.MiniBoss = Row.MiniBoss.IsEmpty() ? INDEX_NONE : FindUnit(Row.MiniBoss, TEXT("Stages.csv MiniBoss"));
+		Def.MiniBossEvery = Row.MiniBossEvery;
 		Def.Region = Regions.IndexOfByPredicate([&Row](const FYJJRegionDef& Region) { return Region.Id == FName(*Row.Region); });
 		if (Def.Region == INDEX_NONE)
 		{
@@ -740,9 +781,20 @@ void FYJJGameDatabase::LoadStages()
 			Stage->Waves.SetNum(Row.Wave);
 		}
 		FYJJWaveLevel& Wave = Stage->Waves[Row.Wave - 1];
-		Wave.Duration = FMath::Max(Wave.Duration, Row.Duration);
 		FYJJWaveSpawn Spawn;
 		Spawn.Unit = FindUnit(Row.Unit, TEXT("Waves.csv"));
+		Spawn.Lane = INDEX_NONE;
+		for (int32 Lane = 0; Lane < YJJLane::Count; ++Lane)
+		{
+			if (Row.Lane == LaneNames[Lane])
+			{
+				Spawn.Lane = Lane;
+			}
+		}
+		if (Spawn.Lane == INDEX_NONE && Row.Lane != AllLanesName)
+		{
+			Problem(FString::Printf(TEXT("Waves.csv %s: 모르는 길 %s"), *Name.ToString(), *Row.Lane));
+		}
 		Spawn.Rate = Row.Rate;
 		Spawn.Burst = Row.Burst;
 		if (Spawn.Unit != INDEX_NONE)
@@ -750,6 +802,36 @@ void FYJJGameDatabase::LoadStages()
 			Wave.Spawns.Add(Spawn);
 		}
 	});
+	// 단계: 깬 방어선 수로 열리고, 반격 시간·압박
+	TArray<TArray<uint8>> PhaseSeen;
+	PhaseSeen.SetNum(Stages.Num());
+	const UDataTable* PhaseTable = LoadTable(TEXT("Phases.csv"), FYJJPhaseRow::StaticStruct());
+	PhaseTable->ForeachRow<FYJJPhaseRow>(ContextName, [this, &PhaseSeen](const FName& Name, const FYJJPhaseRow& Row)
+	{
+		const int32 StageIndex = Stages.IndexOfByPredicate([&Row](const FYJJStageDef& Def) { return Def.Id == FName(*Row.Stage); });
+		if (StageIndex == INDEX_NONE || !Stages[StageIndex].Waves.IsValidIndex(Row.Wave - 1))
+		{
+			Problem(FString::Printf(TEXT("Phases.csv %s: Waves.csv 에 없는 스테이지 %s 또는 웨이브 %d"), *Name.ToString(), *Row.Stage, Row.Wave));
+			return;
+		}
+		FYJJWaveLevel& Wave = Stages[StageIndex].Waves[Row.Wave - 1];
+		Wave.At = Row.At;
+		Wave.Counter = Row.Counter;
+		Wave.Calm = Row.Calm;
+		Wave.Push = Row.Push;
+		PhaseSeen[StageIndex].SetNumZeroed(Stages[StageIndex].Waves.Num());
+		PhaseSeen[StageIndex][Row.Wave - 1] = 1;
+	});
+	for (int32 StageIndex = 0; StageIndex < Stages.Num(); ++StageIndex)
+	{
+		for (int32 Index = 0; Index < Stages[StageIndex].Waves.Num(); ++Index)
+		{
+			if (!PhaseSeen[StageIndex].IsValidIndex(Index) || !PhaseSeen[StageIndex][Index])
+			{
+				Problem(FString::Printf(TEXT("Phases.csv: %s %d웨이브 줄이 없다"), *Stages[StageIndex].Id.ToString(), Index + 1));
+			}
+		}
+	}
 	// 시작 컷씬
 	const UDataTable* CutTable = LoadTable(TEXT("Cutscenes.csv"), FYJJCutsceneRow::StaticStruct());
 	TArray<TPair<int32, TPair<int32, FYJJCutLine>>> Lines;
@@ -785,7 +867,7 @@ void FYJJGameDatabase::LoadStages()
 		}
 		for (int32 Index = 0; Index < Stage.Waves.Num(); ++Index)
 		{
-			if (Stage.Waves[Index].Duration <= 0.f)
+			if (Stage.Waves[Index].Spawns.Num() == 0)
 			{
 				Problem(FString::Printf(TEXT("Waves.csv: %s %d웨이브가 비었다"), *Stage.Id.ToString(), Index + 1));
 			}
@@ -1098,6 +1180,14 @@ TConstArrayView<FYJJBoilStage> YJJData::Boil() { return FYJJGameDatabase::Get().
 TConstArrayView<FYJJCardGrade> YJJData::CardGrades() { return FYJJGameDatabase::Get().CardGrades; }
 TConstArrayView<FYJJSynergy> YJJData::Synergies() { return FYJJGameDatabase::Get().Synergies; }
 TConstArrayView<FYJJSkillDef> YJJData::Skills() { return FYJJGameDatabase::Get().Skills; }
+float YJJData::CounterScale(int32 AttackerType, int32 VictimType)
+{
+	const FYJJGameDatabase& Db = FYJJGameDatabase::Get();
+	const int32 Attacker = Db.Units.IsValidIndex(AttackerType) ? Db.Units[AttackerType].Tag : INDEX_NONE;
+	const int32 Victim = Db.Units.IsValidIndex(VictimType) ? Db.Units[VictimType].Tag : INDEX_NONE;
+	const int32 Count = Db.CounterTags.Num();
+	return Attacker != INDEX_NONE && Victim != INDEX_NONE ? Db.CounterScales[Attacker * Count + Victim] : 1.f;
+}
 const FYJJSkillDef& YJJData::Skill(int32 Index) { return FYJJGameDatabase::Get().Skills[Index]; }
 TConstArrayView<FYJJHeroDef> YJJData::Heroes() { return FYJJGameDatabase::Get().Heroes; }
 const TCHAR* YJJData::SkillKindKey(EYJJSkillKind Kind) { return FYJJGameDatabase::SkillKindNames[FMath::Clamp(static_cast<int32>(Kind), 0, static_cast<int32>(EYJJSkillKind::Count) - 1)]; }
@@ -1129,7 +1219,10 @@ const TCHAR* YJJData::TriggerKey(EYJJTalkTrigger Trigger)
 	case EYJJTalkTrigger::PotReady: return TEXT("PotReady");
 	case EYJJTalkTrigger::BossDown: return TEXT("BossDown");
 	case EYJJTalkTrigger::CampDown: return TEXT("CampDown");
-	case EYJJTalkTrigger::ChokePassed: return TEXT("ChokePassed");
+	case EYJJTalkTrigger::LineBroken: return TEXT("LineBroken");
+	case EYJJTalkTrigger::Stall: return TEXT("Stall");
+	case EYJJTalkTrigger::Flank: return TEXT("Flank");
+	case EYJJTalkTrigger::MiniBossAppear: return TEXT("MiniBossAppear");
 	case EYJJTalkTrigger::RecipeFound: return TEXT("RecipeFound");
 	default: return TEXT("");
 	}

@@ -199,6 +199,22 @@ struct FYJJUnitSpecial
 };
 
 /** 유닛 한 마리가 한 번 쓰는 효과 표시 (FYJJHorde::Flags 비트) */
+/** 길: 전장을 위·가운데·아래 세 띠로 나눈다 (진지 칸 줄도 같은 수로 묶인다) */
+namespace YJJLane
+{
+	inline constexpr int32 Count = 3;
+}
+
+/** 유닛 등급: 엘리트 = 강한 잡몹, 미니 보스 = 몇 웨이브마다 나오는 상징 몬스터, 보스 = 스테이지 보스 (잡아야 이긴다) */
+enum class EYJJRank : uint8
+{
+	Normal,
+	Elite,
+	MiniBoss,
+	Boss,
+	Count
+};
+
 namespace YJJUnitFlag
 {
 	inline constexpr uint8 LastStandUsed = 1 << 0;
@@ -311,10 +327,12 @@ struct FYJJUnitDef
 	float Souls = 0.f;          // 처치 영혼 (적만)
 	int32 AtlasRow = 0;         // Units.png 줄
 	float DrawSize = 0.f;       // 그릴 크기 (월드)
-	bool bBoss = false;
+	bool bBoss = false;         // 등급 Boss
+	EYJJRank Rank = EYJJRank::Normal;
 	bool bHero = false;         // 내 영웅 (중심, 쓰러지면 패배)
 	bool bPassTerrain = false;  // 길목 지형을 지나간다
 	bool bCamp = false;         // 적 진지 (다 부수면 승리)
+	int32 Tag = INDEX_NONE;     // 상성 꼬리표 (Counters.csv, 없으면 상성 없음)
 	int32 RaiseUnit = INDEX_NONE; // 강령술사: 시체를 이 유닛으로 일으킨다
 	int32 BigRow = INDEX_NONE;
 	float BigCell = 0.f;        // 큰 유닛 그림 칸 크기 (Big_이름.png)
@@ -387,6 +405,7 @@ struct FYJJSkillDef
 	float DamageScale = 0.f;  // 한 번 피해 = 공격력 × 이 값
 	float Knockback = 0.f;
 	int32 AutoCount = 0;      // Auto·영웅 AI: 판단 기준 수
+	float Recover = 0.f;      // 마지막 타격 뒤 자세 푸는 시간
 	bool bUltimate = false;   // 궁극기: 맞는 순간만 히트스톱·느린 화면
 	EYJJSkillKind Kind = EYJJSkillKind::Area;
 	int32 SummonUnit = INDEX_NONE;   // 쓸 때 둘레에 불러내는 유닛
@@ -433,13 +452,27 @@ struct FYJJBuildingDef
 struct FYJJWaveSpawn
 {
 	int32 Unit = INDEX_NONE;
-	float Rate = 0.f;   // 초당 마리
-	int32 Burst = 0;    // 레벨 시작에 한꺼번에 (보스)
+	int32 Lane = INDEX_NONE;   // 나오는 길 (INDEX_NONE = 길마다)
+	float Rate = 0.f;   // 길 하나에 초당 마리
+	int32 Burst = 0;    // 단계가 열릴 때 한꺼번에 (반격 무리·엘리트·보스)
 };
 
+/** 판 위에 세운 방어선 소품·진지 하나 (진지는 움직이지 않으니 슬롯 대신 자리로 찾는다) */
+struct FYJJLineProp
+{
+	FVector2f Pos = FVector2f::ZeroVector;
+	int32 Lane = 0;
+	int32 Layer = 0;   // 0 = 1겹 (성벽 쪽부터)
+	bool bDown = false;
+};
+
+/** 웨이브 = 줄다리기 단계 (Phases.csv): 깬 방어선 수로 열린다 */
 struct FYJJWaveLevel
 {
-	float Duration = 0.f;
+	int32 At = 0;          // 세 길 합쳐 이만큼 방어선을 깨면 열린다
+	float Counter = 0.f;   // 열릴 때 반격 시간
+	float Calm = 0.f;      // 평소 물결 압박 (길마다 적 체력 합 / 아군 체력 합)
+	float Push = 0.f;      // 반격 중 물결 압박
 	TArray<FYJJWaveSpawn> Spawns;
 };
 
@@ -471,6 +504,7 @@ struct FYJJCampSpot
 {
 	int32 Unit = INDEX_NONE;
 	FVector2f Pos = FVector2f::ZeroVector;
+	float HPScale = 1.f;   // 유닛 체력 배율 (방어선마다 다르게)
 };
 
 struct FYJJStageDef
@@ -483,7 +517,9 @@ struct FYJJStageDef
 	FString Ground;                              // 바닥 그림 파일 (Content/YJJWave/Art)
 	TArray<int32> StartBuild;                    // 처음부터 지어져 있는 병영 (시작하자마자 병사가 쏟아진다)
 	float WallHP = 0.f;                          // 성벽 체력 (0이 되면 패배)
-	TArray<FYJJCampSpot> Camps;                  // 적 진지 (있으면 다 부숴야 이긴다)
+	TArray<FYJJCampSpot> Camps;                  // 적 방어선·진지: 길(세로 자리)마다 x 순서로 1겹, 2겹, … 마지막 겹이 진지
+	int32 MiniBoss = INDEX_NONE;                 // 미니 보스 (없으면 INDEX_NONE)
+	int32 MiniBossEvery = 0;                     // 이 웨이브마다 하나
 	TArray<FVector4f> Blockers;                  // 길목 지형 타원 (가운데 x, y, 반너비, 반높이: 전장 비율)
 	TArray<FYJJWaveLevel> Waves;   // 0번 = 1웨이브
 	TArray<FYJJCutLine> Cutscene;  // 시작 컷씬 (Cutscenes.csv, Order 순서)
@@ -570,7 +606,10 @@ enum class EYJJTalkTrigger : uint8
 	PotReady,     // 냄비 국이 한 단계 진해졌다 (처음 끓을 때 알려 주기)
 	BossDown,     // 보스를 쓰러뜨렸다
 	CampDown,     // 적 진지를 무너뜨렸다 (Unit = 남은 진지 수)
-	ChokePassed,  // 아군 앞줄이 길목을 처음 넘었다 (Unit = 몇 번째 길목)
+	LineBroken,   // 방어선 한 겹이 무너졌다 (Unit = 길)
+	Stall,        // 오래 못 깨서 적이 독해졌다 (Unit = 독해진 단계)
+	Flank,        // 무너진 길의 적이 옆 길 옆구리로 파고든다 (Unit = 무너진 길)
+	MiniBossAppear, // 미니 보스 등장 (Unit = 유닛)
 	RecipeFound,  // 양념 두 개로 새 요리를 찾았다 (Unit = Recipes.csv 번호)
 	Count
 };

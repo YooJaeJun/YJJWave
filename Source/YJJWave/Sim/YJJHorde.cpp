@@ -54,7 +54,10 @@ void FYJJHorde::Reset(const FVector2f& FieldSize, int32 InCapacity)
 	Config.PlayerAdvanceX = FieldSize.X * T.PlayerAdvanceShare;
 	Config.PlayerChaseMargin = T.PlayerChaseMargin;
 	Config.WallX = T.CampEdgeX;
-	Config.GateY = FieldSize.Y * HalfShare;
+	Config.LaneHeight = FieldSize.Y / YJJLane::Count;
+	Config.LanePull = T.LanePull;
+	Config.LaneInner = T.LaneInner;
+	Config.LaneChaseMargin = T.LaneChaseMargin;
 	Config.GateHalf = T.GateHalf;
 	Config.GateExit = T.GateExit;
 	Config.StrikeShare = T.AttackStrikeShare;
@@ -77,7 +80,7 @@ void FYJJHorde::Reset(const FVector2f& FieldSize, int32 InCapacity)
 	Resize(Alive); Resize(Team); Resize(Type); Resize(Pos); Resize(Vel); Resize(HP); Resize(MaxHP);
 	Resize(Flash); Resize(AttackAnim); Resize(AttackLen); Resize(WalkPhase); Resize(FaceLeft);
 	Resize(Gen); Resize(Target); Resize(TargetGen); Resize(Cooldown); Resize(Damage); Resize(AttackInterval);
-	Resize(Speed); Resize(Splash); Resize(Multishot); Resize(Impulse); Resize(SepPrev); Resize(PosNext); Resize(LastHitDir); Resize(Pending); Resize(Flags); Resize(Seed); Resize(Kills); Resize(Windup); Resize(Strike); Resize(StrikeGen);
+	Resize(Speed); Resize(Splash); Resize(Multishot); Resize(Impulse); Resize(SepPrev); Resize(PosNext); Resize(LastHitDir); Resize(Pending); Resize(Flags); Resize(Lane); Resize(Seed); Resize(Kills); Resize(Windup); Resize(Strike); Resize(StrikeGen);
 	HeroSlot = INDEX_NONE;
 
 	FreeSlots.Reset();
@@ -147,6 +150,7 @@ int32 FYJJHorde::Spawn(int32 InType, EYJJTeam InTeam, const FVector2f& InPos, co
 	WalkPhase[Slot] = Random.FRand();
 	Seed[Slot] = Random.FRand() * FullTurn;
 	Flags[Slot] = 0;
+	Lane[Slot] = static_cast<uint8>(LaneOf(Pos[Slot].Y));
 	Kills[Slot] = 0;
 	Windup[Slot] = 0.f;
 	Strike[Slot] = INDEX_NONE;
@@ -250,7 +254,7 @@ void FYJJHorde::Reorder()
 	Permute(Alive); Permute(Team); Permute(Type); Permute(Pos); Permute(Vel); Permute(HP); Permute(MaxHP);
 	Permute(Flash); Permute(AttackAnim); Permute(AttackLen); Permute(WalkPhase); Permute(FaceLeft); Permute(Gen); Permute(Target);
 	Permute(TargetGen); Permute(Cooldown); Permute(Damage); Permute(AttackInterval); Permute(Speed); Permute(Splash);
-	Permute(Multishot); Permute(Impulse); Permute(SepPrev); Permute(PosNext); Permute(LastHitDir); Permute(Flags); Permute(Seed); Permute(Kills); Permute(Windup); Permute(Strike); Permute(StrikeGen);
+	Permute(Multishot); Permute(Impulse); Permute(SepPrev); Permute(PosNext); Permute(LastHitDir); Permute(Flags); Permute(Lane); Permute(Seed); Permute(Kills); Permute(Windup); Permute(Strike); Permute(StrikeGen);
 	for (int32 Slot = Count; Slot < HighWaterMark; ++Slot)
 	{
 		Alive[Slot] = 0;
@@ -284,6 +288,97 @@ void FYJJHorde::Reorder()
 	HighWaterMark = Count;
 	// 격자도 새 번호로 다시 (안 그러면 다음 틱까지 범위 피해·겨냥이 옛 번호로 엉뚱한 유닛, 아군까지 맞힌다)
 	BuildGrids();
+}
+
+float FYJJHorde::LaneSteer(int32 Slot) const
+{
+	// 띠 가운데 몫 안이면 그대로, 밖으로 나갈수록 띠 가운데로 당긴다 (밀려난 병사가 천천히 제 길로 돌아간다)
+	if (Slot == HeroSlot)
+	{
+		return 0.f;
+	}
+	const float Off = Pos[Slot].Y - LaneCenter(Lane[Slot]);
+	const float HalfBand = Config.LaneHeight * HalfShare;
+	const float Out = FMath::Abs(Off) - HalfBand * Config.LaneInner;
+	const float Ramp = HalfBand * (1.f - Config.LaneInner);
+	return Out > 0.f ? -FMath::Sign(Off) * Config.LanePull * FMath::Min(Out / FMath::Max(Ramp, NearZero), 1.f) : 0.f;
+}
+
+void FYJJHorde::CountLanes(FYJJLaneStats (&Out)[YJJLane::Count]) const
+{
+	for (FYJJLaneStats& Stats : Out)
+	{
+		Stats = FYJJLaneStats();
+	}
+	const int32 PlayerTeam = static_cast<int32>(EYJJTeam::Player);
+	for (int32 Slot = 0; Slot < HighWaterMark; ++Slot)
+	{
+		if (!Alive[Slot] || Slot == HeroSlot)
+		{
+			continue;
+		}
+		const FYJJUnitDef& Def = YJJData::Unit(Type[Slot]);
+		if (Def.bCamp)
+		{
+			continue;
+		}
+		FYJJLaneStats& Stats = Out[Lane[Slot]];
+		const float X = Pos[Slot].X;
+		if (Team[Slot] == PlayerTeam)
+		{
+			if (X < Config.WallX)
+			{
+				continue;
+			}
+			Stats.AllyHP += HP[Slot];
+			++Stats.Allies;
+			Stats.AllyFront = FMath::Max(Stats.AllyFront, X);
+		}
+		else
+		{
+			Stats.EnemyHP += HP[Slot];
+			++Stats.Enemies;
+			Stats.EnemyFront = Stats.EnemyFront < 0.f ? X : FMath::Min(Stats.EnemyFront, X);
+			Stats.bBoss |= Def.Rank >= EYJJRank::MiniBoss;
+			Stats.bElite |= Def.Rank == EYJJRank::Elite;
+		}
+	}
+}
+
+int32 FYJJHorde::MoveLane(EYJJTeam InTeam, int32 From, int32 To, float Share, float MaxX)
+{
+	int32 Moved = 0;
+	for (int32 Slot = 0; Slot < HighWaterMark; ++Slot)
+	{
+		if (!Alive[Slot] || Slot == HeroSlot || Team[Slot] != static_cast<uint8>(InTeam) || Lane[Slot] != From || Pos[Slot].X > MaxX)
+		{
+			continue;
+		}
+		const FYJJUnitDef& Def = YJJData::Unit(Type[Slot]);
+		if (Def.bCamp || Def.Rank >= EYJJRank::MiniBoss || Random.FRand() > Share)
+		{
+			continue;
+		}
+		SetLane(Slot, To);
+		Target[Slot] = INDEX_NONE;
+		++Moved;
+	}
+	return Moved;
+}
+
+int32 FYJJHorde::LaneOf(float Y) const
+{
+	return FMath::Clamp(FMath::FloorToInt(Y / FMath::Max(Config.LaneHeight, NearZero)), 0, YJJLane::Count - 1);
+}
+
+float FYJJHorde::LaneCenter(int32 InLane) const
+{
+	return (InLane + HalfShare) * Config.LaneHeight;
+}
+
+bool FYJJHorde::InLane(float Y, int32 InLane, float Margin) const
+{
+	return Y >= InLane * Config.LaneHeight - Margin && Y <= (InLane + 1) * Config.LaneHeight + Margin;
 }
 
 void FYJJHorde::SetHero(int32 Slot, const FVector2f& Home, float Leash, float Arrive)
@@ -356,7 +451,7 @@ void FYJJHorde::CopyTo(FYJJHordeView& View) const
 	for (const int32 Big : BigUnits)
 	{
 		const FYJJUnitDef& Def = YJJData::Unit(Type[Big]);
-		if (Alive[Big] && (Def.bBoss || Def.bHero || Def.bCamp))
+		if (Alive[Big] && (Def.bBoss || Def.bHero || Def.bCamp || Def.Rank != EYJJRank::Normal))
 		{
 			View.Bars.Add({ Pos[Big], Type[Big], HP[Big], MaxHP[Big] });
 		}
@@ -391,6 +486,7 @@ int32 FYJJHorde::FindNearestEnemy(int32 Slot, float Sight) const
 	const FVector2f P = Pos[Slot];
 	const FIntPoint C = Grid.CellOf(P);
 	const int32 MaxRing = FMath::CeilToInt(Sight * Grid.InvCell);
+	const int32 MyLane = Slot == HeroSlot ? INDEX_NONE : Lane[Slot];
 	float BestDistSq = Sight * Sight;
 	int32 Best = INDEX_NONE;
 
@@ -419,7 +515,7 @@ int32 FYJJHorde::FindNearestEnemy(int32 Slot, float Sight) const
 				{
 					const int32 Other = Grid.Items[Item];
 					const float DistSq = FVector2f::DistSquared(P, Pos[Other]);
-					if (DistSq < BestDistSq)
+					if (DistSq < BestDistSq && (MyLane == INDEX_NONE || InLane(Pos[Other].Y, MyLane, Config.LaneChaseMargin)))
 					{
 						BestDistSq = DistSq;
 						Best = Other;
@@ -603,7 +699,7 @@ void FYJJHorde::ThinkAndMove(int32 Slot, float Dt)
 		// 적: 싸울 상대가 없으면 성벽으로 간다. 닿으면 성벽을 때린다
 		const float Drift = FMath::Sin(static_cast<float>(Steps) * Dt * DriftPhaseSpeed + Seed[Slot]) * Config.LateralDrift;
 		const bool bAtWall = P.X <= Config.WallX + Def.Radius + Def.Range + Config.WallReach;
-		Desired = FVector2f(bAtWall ? 0.f : -MoveSpeed, Drift * MoveSpeed);
+		Desired = FVector2f(bAtWall ? 0.f : -MoveSpeed, (Drift + LaneSteer(Slot)) * MoveSpeed);
 		FaceLeft[Slot] = 1;
 		if (bAtWall && Cooldown[Slot] <= 0.f && Strike[Slot] == INDEX_NONE)
 		{
@@ -613,7 +709,8 @@ void FYJJHorde::ThinkAndMove(int32 Slot, float Dt)
 	else if (MyTeam == EYJJTeam::Player && P.X < Config.WallX)
 	{
 		// 성벽 안 아군: 성문으로 모여 밖으로 나간다
-		const FVector2f Gate(Config.WallX + Config.GateExit, FMath::Clamp(P.Y, Config.GateY - Config.GateHalf * GateFunnel, Config.GateY + Config.GateHalf * GateFunnel));
+		const float GateY = LaneCenter(Lane[Slot]);
+		const FVector2f Gate(Config.WallX + Config.GateExit, FMath::Clamp(P.Y, GateY - Config.GateHalf * GateFunnel, GateY + Config.GateHalf * GateFunnel));
 		const FVector2f ToGate = Gate - P;
 		Desired = ToGate * (MoveSpeed / FMath::Max(ToGate.Size(), NearZero));
 		FaceLeft[Slot] = ToGate.X < 0.f ? 1 : 0;
@@ -622,7 +719,7 @@ void FYJJHorde::ThinkAndMove(int32 Slot, float Dt)
 	{
 		// 대상이 없으면 앞으로 행군 (전선 끝에서는 제자리). 슬롯마다 다른 박자로 위아래로 조금씩 흔들려 줄이 퍼진다
 		const float Drift = FMath::Sin(static_cast<float>(Steps) * Dt * DriftPhaseSpeed + Seed[Slot]) * Config.LateralDrift;
-		Desired = FVector2f(bHoldLine ? 0.f : MarchDir * MoveSpeed, Drift * MoveSpeed);
+		Desired = FVector2f(bHoldLine ? 0.f : MarchDir * MoveSpeed, (Drift + LaneSteer(Slot)) * MoveSpeed);
 		FaceLeft[Slot] = MarchDir < 0.f ? 1 : 0;
 	}
 
@@ -677,7 +774,7 @@ void FYJJHorde::ThinkAndMove(int32 Slot, float Dt)
 	{
 		Next.X = FMath::Max(Next.X, Config.WallX + Def.Radius);
 	}
-	else if (FMath::Abs(Next.Y - Config.GateY) > Config.GateHalf - Def.Radius)
+	else if (FMath::Abs(Next.Y - LaneCenter(LaneOf(Next.Y))) > Config.GateHalf - Def.Radius)
 	{
 		Next.X = P.X < Config.WallX ? FMath::Min(Next.X, Config.WallX - Def.Radius) : FMath::Max(Next.X, Config.WallX + Def.Radius);
 	}
@@ -686,6 +783,10 @@ void FYJJHorde::ThinkAndMove(int32 Slot, float Dt)
 
 void FYJJHorde::Hit(int32 Victim, float Amount, const FVector2f& From, int32 Attacker, bool bMelee)
 {
+	if (Attacker != INDEX_NONE && Alive[Attacker])
+	{
+		Amount *= YJJData::CounterScale(Type[Attacker], Type[Victim]);
+	}
 	const bool bWasStanding = HP[Victim] > 0.f;
 	HP[Victim] -= Amount;
 	Flash[Victim] = Config.HitFlashTime;
@@ -930,6 +1031,7 @@ void FYJJHorde::Shoot(int32 Slot, int32 Victim)
 		Arrow.Speed = Def.ProjectileSpeed;
 		Arrow.Team = MyTeam;
 		Arrow.Frame = static_cast<uint8>(Def.ProjectileFrame);
+		Arrow.SourceType = Type[Slot];
 	}
 }
 
@@ -1068,7 +1170,7 @@ bool FYJJHorde::AnyStrongNear(const FVector2f& Center, float Radius, EYJJTeam In
 
 bool FYJJHorde::IsCasting(int32 Slot) const
 {
-	return Casters.ContainsByPredicate([Slot](const FYJJSkillCaster& Caster) { return Caster.Slot == Slot && (Caster.Windup >= 0.f || Caster.HitsLeft > 0); });
+	return Casters.ContainsByPredicate([Slot](const FYJJSkillCaster& Caster) { return Caster.Slot == Slot && (Caster.Windup >= 0.f || Caster.HitsLeft > 0 || Caster.Recover > 0.f); });
 }
 
 FVector2f FYJJHorde::SkillCenter(const FYJJSkillCaster& Caster) const
@@ -1113,7 +1215,7 @@ float FYJJHorde::SkillReady(int32 Slot, int32 Skill) const
 	{
 		return -1.f;
 	}
-	if (Caster->Windup >= 0.f || Caster->HitsLeft > 0)
+	if (Caster->Windup >= 0.f || Caster->HitsLeft > 0 || Caster->Recover > 0.f)
 	{
 		return 0.f;
 	}
@@ -1126,6 +1228,7 @@ void FYJJHorde::BeginSkill(FYJJSkillCaster& Caster)
 	const FYJJSkillDef& Skill = YJJData::Skill(Caster.Skill);
 	Caster.Windup = Skill.Windup;
 	Caster.Cooldown = Skill.Cooldown;
+	Caster.Recover = 0.f;
 	Caster.Kills = 0;
 	Flags[Caster.Slot] |= YJJUnitFlag::Casting;
 	FaceLeft[Caster.Slot] = Caster.Dir < 0.f ? 1 : 0;
@@ -1159,6 +1262,13 @@ void FYJJHorde::TickSkills(float Dt)
 		const FYJJSkillDef& Skill = YJJData::Skill(Caster.Skill);
 		const EYJJTeam MyTeam = static_cast<EYJJTeam>(Team[Slot]);
 		Caster.Cooldown = FMath::Max(Caster.Cooldown - Dt, 0.f);
+		// 0) 다 쓰고 자세 풀기: 제자리에 멈춰 있다
+		if (Caster.Recover > 0.f)
+		{
+			Flags[Slot] |= YJJUnitFlag::Casting;
+			Caster.Recover -= Dt;
+			continue;
+		}
 		// 1) 기 모으기: 멈춰 서 있다가 다 모이면 쓰기 시작
 		if (Caster.Windup >= 0.f)
 		{
@@ -1200,6 +1310,7 @@ void FYJJHorde::TickSkills(float Dt)
 			Event.Dir = Caster.Dir;
 			Event.Kills = Caster.Kills;
 			Event.bLast = Caster.HitsLeft == 0;
+			Caster.Recover = Event.bLast ? Skill.Recover : 0.f;
 			continue;
 		}
 		// 3) 저절로 쓰는 스킬: 바라보는 쪽 원 안에 상대가 충분하면
@@ -1243,7 +1354,7 @@ void FYJJHorde::UpdateProjectiles(float Dt)
 			const int32 Victim = IsValidTarget(Shot.Target, Shot.TargetGen) ? Shot.Target : FindEnemyNear(Shot.Aim, Config.ArrowHitRadius, Victims, INDEX_NONE);
 			if (Victim != INDEX_NONE)
 			{
-				Hit(Victim, Shot.Damage, Shot.Start);
+				Hit(Victim, Shot.Damage * YJJData::CounterScale(Shot.SourceType, Type[Victim]), Shot.Start);
 			}
 		}
 		Projectiles.RemoveAtSwap(Index, EAllowShrinking::No);

@@ -23,10 +23,12 @@ void AYJJWaveHUD::DrawWorld()
 	HoverPlot = (!bTreeOpen && !IsMouseOverUI()) ? PlotAt(ScreenToWorld(MouseScreen())) : INDEX_NONE;
 
 	DrawGround();
+	DrawStallTint();
 	DrawCamp();
 	DrawWall();
 	DrawBlockers();
 	DrawFrontLines();
+	DrawEliteAuras();
 	DrawUnits();
 	DrawWallBar();
 	DrawDying();
@@ -34,6 +36,43 @@ void AYJJWaveHUD::DrawWorld()
 	DrawEffects();
 	DrawSpellAim();
 	DrawUnitBars();
+}
+
+void AYJJWaveHUD::DrawStallTint()
+{
+	const FYJJBattle* Current = Battle();
+	const float Alpha = FMath::Min(Current->StallLevel * UI().StallTintPerLevel, UI().StallTintMax);
+	if (Alpha <= 0.f)
+	{
+		return;
+	}
+	const FVector2f TopLeft = WorldToScreen(FVector2f::ZeroVector);
+	const FVector2f Size = FVector2f(Current->FieldWidth, Current->FieldHeight) * Zoom;
+	FCanvasTileItem Tint(FVector2D(TopLeft.X, TopLeft.Y), FVector2D(Size.X, Size.Y), YJJUI::WithAlpha(YJJUI::Bad, Alpha));
+	Tint.BlendMode = SE_BLEND_Translucent;
+	Canvas->DrawItem(Tint);
+}
+
+void AYJJWaveHUD::DrawEliteAuras()
+{
+	const FYJJUILayout& L = UI();
+	if (!FxAtlas.Texture)
+	{
+		return;
+	}
+	const FYJJQuadBatch Auras = BeginPointBatch(Canvas->Canvas, FxAtlas.Texture, View().Bars.Num());
+	for (const FYJJUnitBar& Bar : View().Bars)
+	{
+		const FYJJUnitDef& Def = YJJData::Unit(Bar.Type);
+		if (Def.Rank != EYJJRank::Elite && Def.Rank != EYJJRank::MiniBoss)
+		{
+			continue;
+		}
+		const FVector2f Feet = WorldToScreen(Bar.Pos);
+		const float W = Def.DrawSize * Zoom * L.EliteAuraScale;
+		const FVector2f Size(W, W * L.BuildingShadowHeight);
+		AddQuad(Auras, Feet - Size * Half, Size, FxAtlas.UV(FMath::RoundToInt(L.FxShadow)), FxAtlas.CellUV, YJJUI::WithAlpha(YJJUI::Bad, L.EliteAuraAlpha), false);
+	}
 }
 
 void AYJJWaveHUD::DrawFrontLines()
@@ -120,7 +159,7 @@ void AYJJWaveHUD::DrawBlockers()
 
 void AYJJWaveHUD::DrawWall()
 {
-	// 진지 오른쪽 끝을 따라 돌 성벽을 세로로 잇고, 가운데는 열린 성문 (아군이 지나 나간다)
+	// 진지 오른쪽 끝을 따라 돌 성벽을 세로로 잇고, 길마다 가운데에 열린 성문 (아군이 지나 나간다)
 	const FYJJBattle* Current = Battle();
 	const FYJJUILayout& L = UI();
 	if (!BuildingAtlas.Texture)
@@ -128,7 +167,13 @@ void AYJJWaveHUD::DrawWall()
 		return;
 	}
 	const float Gate = YJJData::Tune().GateHalf;
-	const float GateY = Current->FieldHeight * Half;
+	const float LaneH = Current->FieldHeight / YJJLane::Count;
+	float GateYs[YJJLane::Count];
+	for (int32 Lane = 0; Lane < YJJLane::Count; ++Lane)
+	{
+		GateYs[Lane] = (Lane + Half) * LaneH;
+	}
+	const float GateY = GateYs[0];
 	const float Seg = L.WallSegment;
 	// 멀리 볼 때 보이는 위아래 둘레 배경 끝까지 성벽을 잇는다 (성문 가운데에 칸을 맞춰서)
 	const float FirstY = GateY - FMath::CeilToFloat((GateY + L.ViewMarginY) / Seg) * Seg;
@@ -136,7 +181,7 @@ void AYJJWaveHUD::DrawWall()
 	// 성벽 그림자: 성벽 밑동을 따라 끊김 없는 띠 (오른쪽 아래로 조금 비껴 땅에 드리운다). 성문 자리도 탑 그림자가 이어진다
 	if (FxAtlas.Texture)
 	{
-		const FYJJQuadBatch Shadows = BeginPointBatch(Canvas->Canvas, FxAtlas.Texture, Count + WallExtraSegments);
+		const FYJJQuadBatch Shadows = BeginPointBatch(Canvas->Canvas, FxAtlas.Texture, Count + WallExtraSegments + YJJLane::Count * GateTowerSides);
 		const FVector2f Size = FVector2f(L.WallDrawSize * L.WallShadowW, Seg * L.WallShadowH) * Zoom;
 		for (int32 Index = 0; Index < Count; ++Index)
 		{
@@ -144,9 +189,10 @@ void AYJJWaveHUD::DrawWall()
 			AddQuad(Shadows, Feet - Size * Half, Size, FxAtlas.UV(FMath::RoundToInt(L.FxShadow)), FxAtlas.CellUV, FLinearColor(1.f, 1.f, 1.f, L.WallShadowAlpha), false);
 		}
 		// 성문 탑 밑동 접지 그림자 (탑이 땅에 박혀 보이게)
-		for (const float Side : { -1.f, 1.f })
+		for (int32 Pair = 0; Pair < YJJLane::Count * GateTowerSides; ++Pair)
 		{
-			const FVector2f Feet = WorldToScreen(FVector2f(Current->CampEdgeX, GateY + Side * Gate));
+			const float Side = Pair % GateTowerSides == 0 ? -1.f : 1.f;
+			const FVector2f Feet = WorldToScreen(FVector2f(Current->CampEdgeX, GateYs[Pair / GateTowerSides] + Side * Gate));
 			const float SW = L.GateTowerSize * Zoom * L.BuildingShadowWidth * L.BuildingContactScale;
 			const FVector2f Contact(SW, SW * L.BuildingShadowHeight);
 			AddQuad(Shadows, Feet - Contact * Half, Contact, FxAtlas.UV(FMath::RoundToInt(L.FxShadow)), FxAtlas.CellUV, FLinearColor(1.f, 1.f, 1.f, L.BuildingContactAlpha), false);
@@ -170,8 +216,23 @@ void AYJJWaveHUD::DrawWall()
 		Top -= T;
 		WallPieces.Add({ FVector2f(Current->CampEdgeX, Top + T + Lift), false, false, MidCol, Top, T });
 	}
-	// 아래쪽 성벽: 아래 성문 탑에서 시작해 앞(아래)으로 뻗는다 (탑보다 앞이라 탑 밑동을 덮는다)
-	const float LowerTower = GateY + Gate;
+	// 성문 사이 성벽: 위 성문 아래 탑에서 시작해 다음 성문 위 탑에서 끝난다
+	for (int32 Lane = 0; Lane + 1 < YJJLane::Count; ++Lane)
+	{
+		const float From = GateYs[Lane] + Gate;
+		const float To = GateYs[Lane + 1] - Gate;
+		const float Start = From - Lift;
+		WallPieces.Add({ FVector2f(Current->CampEdgeX, Start + T * L.WallStripTopH + Lift), false, false, FMath::RoundToInt(L.WallStripTopCol), Start, T * L.WallStripTopH });
+		float Bottom = To - T * L.WallStripBottomGround;
+		WallPieces.Add({ FVector2f(Current->CampEdgeX, To - KINDA_SMALL_NUMBER), false, false, FMath::RoundToInt(L.WallStripBottomCol), Bottom, T * L.WallStripBottomH });
+		while (Bottom > Start + T * L.WallStripTopH)
+		{
+			Bottom -= T;
+			WallPieces.Add({ FVector2f(Current->CampEdgeX, Bottom + T + Lift), false, false, MidCol, Bottom, T });
+		}
+	}
+	// 아래쪽 성벽: 마지막 성문 아래 탑에서 시작해 앞(아래)으로 뻗는다 (탑보다 앞이라 탑 밑동을 덮는다)
+	const float LowerTower = GateYs[YJJLane::Count - 1] + Gate;
 	Top = LowerTower - Lift;
 	WallPieces.Add({ FVector2f(Current->CampEdgeX, Top + T * L.WallStripTopH + Lift), false, false, FMath::RoundToInt(L.WallStripTopCol), Top, T * L.WallStripTopH });
 	Top += T * L.WallStripTopH;
@@ -180,9 +241,12 @@ void AYJJWaveHUD::DrawWall()
 		WallPieces.Add({ FVector2f(Current->CampEdgeX, Top + T + Lift), false, false, MidCol, Top, T });
 		Top += T;
 	}
-	for (const float Side : { -1.f, 1.f })
+	for (const float Y : GateYs)
 	{
-		WallPieces.Add({ FVector2f(Current->CampEdgeX, GateY + Side * Gate), true, Side > 0.f });
+		for (const float Side : { -1.f, 1.f })
+		{
+			WallPieces.Add({ FVector2f(Current->CampEdgeX, Y + Side * Gate), true, Side > 0.f });
+		}
 	}
 	// 밑동 Y 순서: 아래(앞) 성벽이 아래 성문 탑을 덮는다
 	WallPieces.Sort([](const FYJJWallPiece& A, const FYJJWallPiece& B) { return A.Feet.Y < B.Feet.Y; });
@@ -267,14 +331,15 @@ void AYJJWaveHUD::DrawWavePreview()
 	const int32 Next = Current->Level;   // 0부터: 다음 웨이브 번호
 	const bool bLast = !Current->StageDef().Waves.IsValidIndex(Next);
 	const float Pad = L.TextPad;
-	const int32 Seconds = FMath::CeilToInt(FMath::Max(Current->LevelDuration() - Current->LevelTime, 0.f));
-	const FString Title = bLast ? YJJLoc::Get(TEXT("UI.LastWave")) : YJJLoc::Format(TEXT("UI.NextWave"), { Next + 1, Current->NumWaves(), Seconds });
+	const FString Title = bLast ? YJJLoc::Get(TEXT("UI.LastWave")) : YJJLoc::Format(TEXT("UI.NextWave"), { Next + 1, Current->NumWaves() });
 	TArray<TPair<int32, int32>> Comers;
 	if (!bLast)
 	{
 		for (const FYJJWaveSpawn& Spawn : Current->StageDef().Waves[Next].Spawns)
 		{
-			const int32 Count = FMath::RoundToInt(Spawn.Rate * Current->StageDef().Waves[Next].Duration) + Spawn.Burst;
+			// 반격 무리 + 반격 동안 나오는 수 (길마다면 세 길)
+			const int32 Lanes = Spawn.Lane == INDEX_NONE ? YJJLane::Count : 1;
+			const int32 Count = FMath::RoundToInt((Spawn.Rate * Current->StageDef().Waves[Next].Counter + Spawn.Burst) * Lanes);
 			if (Count > 0)
 			{
 				Comers.Emplace(Spawn.Unit, Count);
@@ -446,7 +511,7 @@ void AYJJWaveHUD::DrawUnitBars()
 		const float X = Top.X - W * Half;
 		const float Y = Top.Y - H;
 		DrawBar(X, Y, W, H, Bar.HP / FMath::Max(Bar.MaxHP, KINDA_SMALL_NUMBER), Def.Team == EYJJTeam::Enemy ? YJJUI::BossBar : YJJUI::HeroBar);
-		if (Def.bBoss || Def.bCamp)
+		if (Def.bBoss || Def.bCamp || Def.Rank == EYJJRank::MiniBoss)
 		{
 			DrawLabel(YJJLoc::Get(Def.NameKey), Top.X, Y - L.UnitBarNameGap - L.SmallText, L.SmallText, YJJUI::BossText, Half);
 		}

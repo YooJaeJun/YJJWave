@@ -34,9 +34,18 @@ void AYJJWaveHUD::TakeEvents()
 		{
 			AddBanner(Event.Unit > 0 ? YJJLoc::Format(TEXT("UI.CampDown"), { Event.Unit }) : YJJLoc::Get(TEXT("UI.CampsAllDown")), YJJUI::Highlight);
 		}
-		else if (Event.Trigger == EYJJTalkTrigger::ChokePassed)
+		else if (Event.Trigger == EYJJTalkTrigger::Stall)
 		{
-			AddBanner(YJJLoc::Get(TEXT("UI.ChokePassed")), YJJUI::Good);
+			// 늘어짐은 하늘색·북소리와 함께 글로도 알린다
+			AddBanner(YJJLoc::Format(TEXT("UI.Stall"), { FMath::RoundToInt(YJJData::Tune().StallBoost * Event.Unit * Percent) }), YJJUI::Bad);
+		}
+		else if (Event.Trigger == EYJJTalkTrigger::Flank && Event.Unit >= 0 && Event.Unit < YJJLane::Count)
+		{
+			AddBanner(YJJLoc::Format(TEXT("UI.Flank"), { YJJLoc::Get(LaneKeys[Event.Unit]) }), YJJUI::Bad);
+		}
+		else if (Event.Trigger == EYJJTalkTrigger::MiniBossAppear && YJJData::Units().IsValidIndex(Event.Unit))
+		{
+			AddBanner(YJJLoc::Format(TEXT("UI.MiniBoss"), { YJJLoc::Get(YJJData::Unit(Event.Unit).NameKey) }), YJJUI::Bad);
 		}
 		else if (Event.Trigger == EYJJTalkTrigger::PotOverflow)
 		{

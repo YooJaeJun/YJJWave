@@ -57,6 +57,8 @@ struct FYJJProjectile
 	float Speed = 0.f;
 	EYJJTeam Team = EYJJTeam::Player;
 	uint8 Frame = 0;
+	/** 쏜 유닛 종류 (상성 배율용) */
+	int32 SourceType = INDEX_NONE;
 };
 
 /** 이번 틱에 죽은 유닛 (소비하는 쪽이 비운다) */
@@ -119,6 +121,8 @@ struct FYJJSkillCaster
 	float Windup = -1.f;
 	int32 HitsLeft = 0;
 	float HitTimer = 0.f;
+	/** 0보다 크면 다 쓰고 자세를 푸는 중 (남은 시간) */
+	float Recover = 0.f;
 	/** 1 = 오른쪽, -1 = 왼쪽 (기를 모을 때 정한다) */
 	float Dir = 1.f;
 	/** 이번에 쓰러뜨린 수 */
@@ -182,6 +186,19 @@ struct FYJJHordeView
 	int32 Num(EYJJTeam InTeam) const { return Count[static_cast<int32>(InTeam)]; }
 };
 
+/** 길 하나의 지금 형세 (진지·방어선은 빼고 센다) */
+struct FYJJLaneStats
+{
+	float AllyHP = 0.f;
+	float EnemyHP = 0.f;
+	int32 Allies = 0;     // 성벽 밖 아군
+	int32 Enemies = 0;
+	float AllyFront = -1.f;   // 가장 앞선 아군 x (없으면 -1)
+	float EnemyFront = -1.f;  // 가장 성벽 쪽 적 x (없으면 -1)
+	bool bBoss = false;       // 보스·미니 보스가 이 길에
+	bool bElite = false;
+};
+
 /** 시뮬이 Tuning.csv 에서 읽어 두는 값 */
 struct FYJJHordeConfig
 {
@@ -217,7 +234,6 @@ struct FYJJHordeConfig
 	float PlayerAdvanceX = 0.f;
 	/** 성벽 x, 성문 가운데 y와 반 높이, 성문을 나와 모이는 거리 */
 	float WallX = 0.f;
-	float GateY = 0.f;
 	float GateHalf = 0.f;
 	float GateExit = 0.f;
 	/** 공격 동작 중 이 비율에서 맞는다 (휘두르기 전에 맞지 않게) */
@@ -226,6 +242,11 @@ struct FYJJHordeConfig
 	float WallReach = 0.f;
 	/** 그 끝보다 이만큼 더 안쪽 적은 쫓지 않는다 */
 	float PlayerChaseMargin = 0.f;
+	/** 길 띠 높이, 띠 밖으로 나갔을 때 돌아가는 힘 (속도 비율), 띠 가운데 몫 (여기선 안 당긴다), 띠 밖 적을 쫓는 여유 */
+	float LaneHeight = 0.f;
+	float LanePull = 0.f;
+	float LaneInner = 1.f;
+	float LaneChaseMargin = 0.f;
 };
 
 
@@ -240,6 +261,20 @@ public:
 	int32 Hero() const { return HeroSlot; }
 	/** 영웅 자리를 옮긴다 (졸병 앞줄을 따라 라인을 이끈다) */
 	void SetHeroHome(const FVector2f& Home) { HeroHome = Home; }
+	int32 LaneOfSlot(int32 Slot) const { return Lane[Slot]; }
+	void SetLane(int32 Slot, int32 InLane) { Lane[Slot] = static_cast<uint8>(FMath::Clamp(InLane, 0, YJJLane::Count - 1)); }
+	/** 길마다 형세를 센다 (걸음 사이, 게임 스레드) */
+	void CountLanes(FYJJLaneStats (&Out)[YJJLane::Count]) const;
+	/** From 길의 InTeam 유닛을 To 길로 옮긴다. MaxX 보다 왼쪽인 것만, Share 확률로 (진지·보스는 그대로). 옮긴 수 */
+	int32 MoveLane(EYJJTeam InTeam, int32 From, int32 To, float Share, float MaxX);
+	/** 자기 길 띠로 돌아가는 세로 힘 (속도 비율) */
+	float LaneSteer(int32 Slot) const;
+	/** 세로 자리 → 길 번호 */
+	int32 LaneOf(float Y) const;
+	/** 길 가운데 y */
+	float LaneCenter(int32 InLane) const;
+	/** 그 y 가 길 띠 (+여유) 안인가 */
+	bool InLane(float Y, int32 InLane, float Margin) const;
 	void Heal(int32 Slot, float Amount);
 	void SetMaxHP(int32 Slot, float NewMax);
 
@@ -381,6 +416,8 @@ private:
 	TArray<int32> Pending;
 	/** 유닛별 한 번 쓰는 효과 표시 (EYJJUnitFlag 비트) */
 	TArray<uint8> Flags;
+	/** 자기 길 (YJJLane): 이 길 적만 쫓고 띠 밖으로 밀리면 돌아간다. 영웅은 길이 없다 */
+	TArray<uint8> Lane;
 	/** 유닛마다 고정된 난수 (행군 흔들림 박자). 슬롯 번호를 쓰면 재배치 뒤 이웃끼리 박자가 같아져 줄무늬가 생긴다 */
 	TArray<float> Seed;
 	/** 이 유닛이 쓰러뜨린 적 수 (진급) */

@@ -58,6 +58,10 @@ public:
 	TArray<FYJJCardGrade> CardGrades;
 	/** Synergies.csv: 진지 칸 이웃 효과 */
 	TArray<FYJJSynergy> Synergies;
+	/** Units.csv Tag 열에 나온 상성 꼬리표 이름 (번호 = 유닛 Def.Tag) */
+	TArray<FString> CounterTags;
+	/** Counters.csv: 꼬리표 수 x 꼬리표 수 피해 배율 (치는 쪽 줄, 맞는 쪽 칸) */
+	TArray<float> CounterScales;
 	/** Dialogues.csv: 말풍선 대화 */
 	TArray<FYJJTalk> Talks;
 	/** Skills.csv: 영웅·보스 큰 범위 스킬 (유닛 Def.Skill 이 번호) */
@@ -99,6 +103,9 @@ private:
 	void LoadBoil();
 	void LoadCardGrades();
 	void LoadSynergies();
+	/** 꼬리표 이름 → 번호 (처음 보는 이름이면 새 번호) */
+	int32 CounterTagIndex(const FString& Name);
+	void LoadCounters();
 	void LoadDialogues();
 	void LoadSkills();
 	void LoadHeroes();
@@ -129,6 +136,12 @@ private:
 	enum EBlockerField : int32 { BlockerX, BlockerY, BlockerHalfW, BlockerHalfH, BlockerFields };
 	static constexpr const TCHAR* ContextName = TEXT("YJJData");
 	static constexpr const TCHAR* TitleName = TEXT("Title");
+	/** 길 이름 (YJJLane 순서), 모든 길 */
+	inline static const TCHAR* LaneNames[] = { TEXT("Top"), TEXT("Mid"), TEXT("Bot") };
+	static constexpr const TCHAR* AllLanesName = TEXT("All");
+	/** 등급 이름 (EYJJRank 순서, 보통은 빈칸) */
+	inline static const TCHAR* RankNames[] = { TEXT(""), TEXT("Elite"), TEXT("MiniBoss"), TEXT("Boss") };
+	static constexpr const TCHAR* CampHPMark = TEXT("*");
 	/** Skills.csv Trigger 열 이름 */
 	static constexpr const TCHAR* SkillManualName = TEXT("Manual");
 	static constexpr const TCHAR* SkillAutoName = TEXT("Auto");
@@ -153,6 +166,8 @@ namespace YJJData
 	YJJWAVE_API TConstArrayView<FYJJBoilStage> Boil();
 	YJJWAVE_API TConstArrayView<FYJJCardGrade> CardGrades();
 	YJJWAVE_API TConstArrayView<FYJJSynergy> Synergies();
+	/** 상성 피해 배율: 치는 유닛 종류 → 맞는 유닛 종류 (꼬리표 없으면 1) */
+	YJJWAVE_API float CounterScale(int32 AttackerType, int32 VictimType);
 	YJJWAVE_API TConstArrayView<FYJJTalk> Talks();
 	YJJWAVE_API TConstArrayView<FYJJSkillDef> Skills();
 	YJJWAVE_API const FYJJSkillDef& Skill(int32 Index);

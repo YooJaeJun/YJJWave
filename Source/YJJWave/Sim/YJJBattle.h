@@ -271,7 +271,20 @@ public:
 	float CampEdgeX = 0.f;
 
 	int32 NumWaves() const;
-	float LevelDuration() const;
+	/** 반격 남은 시간 (단계가 열린 직후) */
+	float CounterLeft = 0.f;
+	/** 늘어짐 단계 (방어선을 오래 못 깨면 오른다, 깨면 0) */
+	int32 StallLevel = 0;
+	/** 늘어짐 적 체력·생산 배율 */
+	float StallScale() const;
+	/** 세 길 합쳐 무너진 방어선 겹 수 */
+	int32 TotalBroken = 0;
+	/** 길 형세 (걸음 사이에 센다) */
+	FYJJLaneStats Lanes[YJJLane::Count];
+	/** 그 길에 아직 서 있는 방어선이 있나 */
+	bool LaneOpen(int32 Lane) const;
+	/** 영웅이 지키는 길 */
+	int32 HeroLane = 1;
 	const FYJJStageDef& StageDef() const;
 
 private:
@@ -283,8 +296,21 @@ private:
 	void CollectRewards();
 	void CheckVictory();
 	void StartLevel(int32 NewLevel);
-	void SpawnEnemy(int32 Unit);
-	int32 SpawnEnemyAt(int32 Unit, const FVector2f& Pos);
+	/** 그 길의 살아 있는 맨 앞 겹 뒤에서 (그 길이 비었으면 가까운 열린 길) */
+	void SpawnEnemy(int32 Unit, int32 Lane);
+	int32 SpawnEnemyAt(int32 Unit, const FVector2f& Pos, float HPScale = 1.f);
+	/** 지금 적 체력 배율 (웨이브·스테이지·곰탕·오늘의 적·늘어짐) */
+	float EnemyHPScale() const;
+	/** 스테이지 진지 표로 방어선을 세우고 길·겹을 매긴다 */
+	void SetupLines();
+	/** 진지 유닛이 쓰러진 자리 → 그 소품을 쓰러뜨리고, 겹이 다 무너졌으면 다음 일 */
+	void PropDown(const FVector2f& Where);
+	/** 가장 가까운 열린 길 (다 비었으면 그대로) */
+	int32 OpenLaneNear(int32 Lane) const;
+	/** 늘어짐·옆구리·영웅 길 (걸음 사이) */
+	void TickStall();
+	void TickFlank(float Dt);
+	void TickHeroLane(float Dt);
 	void OfferCards();
 	/** CardGrades.csv Weight 로 재료 등급 하나 */
 	int32 RollCardGrade();
@@ -323,7 +349,6 @@ private:
 	/** [능력치][0 = 공통, 1+ = 병영 번호+1] */
 	TArray<float> Mods;
 	TArray<float> EnemyCarry;   // 몬스터별 소수 생산 누적
-	float HordeCarry = 0.f;     // 물결 압박 소수 생산 누적
 	float HordeUnpaid = 0.f;    // 물결 압박으로 더 나온 적 수 (이만큼은 처치 보상을 HordeReward 배로)
 	float Cooldowns[static_cast<int32>(EYJJSpell::Count)] = {};
 	float RallyTime = 0.f;
@@ -355,17 +380,27 @@ private:
 	float OverflowTime = 0.f;
 	float LidAge = -1.f;
 	float OverflowAge = -1.f;
-	// 적 진지: 살아 있는 진지 자리 (적은 여기서 나온다, 비면 승리)
-	TArray<FVector2f> CampSpots;
+	// 방어선·진지 (적은 길마다 살아 있는 맨 앞 겹 뒤에서 나온다, 다 무너지면 승리)
+	TArray<FYJJLineProp> LineProps;
+	int32 LaneLayers[YJJLane::Count] = {};
+	int32 LaneBroken[YJJLane::Count] = {};
+	float LastBreakTime = 0.f;
+	float FlankTimer = 0.f;
+	float FlankCooldowns[YJJLane::Count] = {};
+	float HeroLaneTimer = 0.f;
+	/** 길마다 물결 압박 몫 (체력) */
+	float LaneHordeCarry[YJJLane::Count] = {};
 	// 영웅 돌격
 	float ChargeCooldown = 0.f;
+	/** 영웅 AI: 스킬·돌격을 하나 쓰면 이 시간 동안 다른 것도 안 쓴다 */
+	float HeroSkillGapLeft = 0.f;
 	bool bChargeQueued = false;
 	FVector2f ChargeTarget = FVector2f::ZeroVector;
 	// 영웅 큰 스킬
 	/** 영웅 AI: 적 수·강함을 보고 스킬·돌격을 고른다 (걸음 사이, 게임 스레드) */
 	void TickHeroAI();
 	/** 그 스킬을 지금 쓰면 좋은가 (Kind 별 판단) */
-	bool HeroSkillFits(const FYJJSkillDef& Skill, float Dir) const;
+	bool HeroSkillFits(const FYJJSkillDef& Skill, float Dir, int32 Need) const;
 	int32 HeroIndex = 0;
 	/** 스킬로 둘레에 졸개를 부른다 (내 편은 병영 능력치, 적 편은 그 판 적 능력치) */
 	void SummonAround(const FYJJSkillDef& Skill, const FVector2f& Center, EYJJTeam InTeam);
@@ -373,9 +408,6 @@ private:
 	void HandleSkillEvents();
 	// 맞붙은 전선 먼지
 	float ClashTimer = 0.f;
-	// 길목 줄 (바위 오른쪽 끝 x, 가까운 것끼리 묶음)과 넘었는지
-	TArray<float> ChokeXs;
-	TArray<uint8> ChokePassed;
 	int32 Served = 0;
 	float ServedHP = 0.f;
 	float ServedDamage = 0.f;
@@ -395,6 +427,9 @@ private:
 
 	static constexpr uint32 RandomSeed = 7742u;
 	static constexpr float BossEffectRadiusScale = 2.f;
+	/** 영웅 길 고르기 무게: 보스·미니 보스가 있는 길 > 엘리트 > 적 앞줄이 성벽에 가까운 길 (거리보다 훨씬 크게) */
+	static constexpr float HeroBossWeight = 100000.f;
+	static constexpr float HeroEliteWeight = 10000.f;
 	static constexpr float Half = 0.5f;
 	/** 별 수: 성벽 체력이 StarThreeHealth 이상 / StarTwoHealth 이상 / 그 밖 */
 	static constexpr int32 StarsBest = 3;

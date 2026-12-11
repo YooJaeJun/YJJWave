@@ -57,6 +57,10 @@ namespace YJJMeta
 	inline constexpr int32 DaySeedPrime = 7919;
 	/** 진지 칸 순서 점수: 같은 점수면 번호 순 (작은 수를 더해 가른다) */
 	inline constexpr float PlotOrderTieBreak = 0.001f;
+	/** 진지 칸 여는 순서: 열 > 길 안 줄 > 길 (가운데 0, 위 1, 아래 2) */
+	inline constexpr float PlotOrderColumnWeight = 100.f;
+	inline constexpr float PlotOrderRowWeight = 10.f;
+	inline constexpr float LaneOpenRank[] = { 1.f, 0.f, 2.f };
 	inline constexpr float Percent = 100.f;
 	inline constexpr float Half = 0.5f;
 }
