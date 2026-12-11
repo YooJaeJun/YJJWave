@@ -4,6 +4,8 @@
 
   python Tools/Check/check_sprites.py                 # Units.png / Big_*.png 에 들어간 유닛 전부
   python Tools/Check/check_sprites.py --draft a.png   # 넣기 전 시안 (1px = 도트 하나, 투명 배경)
+  python Tools/Check/check_sprites.py --anim          # 애니 수준: 동작마다 서로 다른 자세 수를 쫄병과 견준다
+  유닛 말고 솥·뚜껑(화면 UI 도트)·병영 건물(전장 도트)·UI·효과·바닥·월드맵 격자도 본다
 
 시안은 자홍(#FF00FF) 배경으로 생성한다. 흰 배경으로 받으면 흰 몸과 남은 배경을 숫자로 가를 수 없다
 (활·팔 사이에 갇힌 흰 배경이 그대로 남는다 — 옛 궁수). 자홍이면 남은 배경을 색으로 바로 잡는다.
@@ -55,6 +57,20 @@ PREVIEW_WIDTH = 2400            # 미리보기 한 줄 최대 너비
 PREVIEW_GROUND = "Ground_Graveyard.png"
 
 FAIL, WARN = "탈락", "경고"
+UILAYOUT_CSV = os.path.join(ROOT, "Content", "YJJWave", "Data", "UILayout.csv")
+BUILDINGS_CSV = os.path.join(ROOT, "Content", "YJJWave", "Data", "Buildings.csv")
+BUILDING_CELL, BUILDING_DOT = 256, 4      # generate_art BUILDING_DOT
+FX_CELL, FX_DOTS = 256, (4, 2)            # generate_art FX_DOT, FX_FINE_DOT (칸마다 둘 중 하나)
+UI_CELL = 128                             # UI.png 칸
+GROUND_FILES = ("Ground.png", "Ground_Graveyard.png", "Ground_Mountain.png", "Ground_Outer.png",
+                "Ground_Graveyard_Outer.png", "Ground_Mountain_Outer.png")
+WORLDMAP_FILE = "WorldMap.png"
+GRID_GUESS = range(2, 9)                  # 도트 크기를 모르는 그림: 이 중 맞는 격자가 있는지
+UI_SCREEN_HEIGHT = 1080                   # UI 크기(가상 px)는 이 높이에서 화면 px 와 같다
+ANIM_MAIN = ("walk", "attack")            # 이 동작이 '옮기기만'이면 애니 없음 (탈락)
+ANIM_SAME_POSE = 0.03                     # 도트 몇 칸 옮겨 겹쳤을 때 다른 칸 비율이 이보다 작으면 같은 자세
+ANIM_SHIFT = 3                            # 같은 자세인지 볼 때 옮겨 보는 범위 (도트)
+ANIM_FEW_RATIO = 0.5                      # 서로 다른 자세 수가 쫄병의 이 비율보다 적으면 경고
 
 
 def load_units():
@@ -279,12 +295,178 @@ def preview(items, ref_d, path):
     sheet.save(path)
 
 
+def layout():
+    with open(UILAYOUT_CSV, encoding="utf-8-sig", newline="") as f:
+        return {r["Name"]: r["Value"] for r in csv.DictReader(f)}
+
+
+def grid_only(name, cell, dots):
+    """도트 크기만 정해진 그림: 정해진 격자 중 하나에 맞는지(믹셀)·반투명"""
+    if not cell[..., 3].any():
+        return None
+    # 큰 그림(바닥·월드맵)은 격자가 몇 px 밀려 있을 수 있어 어긋남도 다 본다
+    shifts = lambda d: [(0, 0)] if cell.shape[0] <= FX_CELL else [(y, x) for y in range(d) for x in range(d)]
+    best = min((to_dots(cell[y:, x:], d)[1], d) for d in dots for y, x in shifts(d))
+    res = []
+    if best[0] > MIXEL_MAX_SHARE:
+        res.append((FAIL, "믹셀: %s px 격자에서 도트 칸 %.0f%% 의 색이 갈림" % ("·".join(map(str, dots)), best[0] * 100)))
+    return res
+
+
+def anim_source(name):
+    """그 유닛 애니를 만드는 방식: 그린 프레임(쫄병과 같은 방식) / 리그(원화 조각을 비틀어 움직임) / 코드 그림"""
+    ga = _gen()
+    if ga.has_drawn(name):
+        return "그린 프레임"
+    return "리그(원화 조각 비틀기)" if name in ga.rig.RIGS else "코드 그림"
+
+
+_gen_cache = []
+
+
+def _gen():
+    if not _gen_cache:
+        sys.path.insert(0, os.path.join(ROOT, "Tools", "Art"))
+        argv = sys.argv
+        sys.argv = [argv[0]]
+        try:
+            import generate_art
+            _gen_cache.append(generate_art)
+        finally:
+            sys.argv = argv
+    return _gen_cache[0]
+
+
+def poses(frames):
+    """프레임 목록에서 서로 다른 자세 수 (도트 몇 칸 옮겨 같으면 같은 자세)"""
+    kept = []
+    for f in frames:
+        if not f[..., 3].any():
+            continue
+        same = False
+        for k in kept:
+            for dy in range(-ANIM_SHIFT, ANIM_SHIFT + 1):
+                for dx in range(-ANIM_SHIFT, ANIM_SHIFT + 1):
+                    m = np.roll(np.roll(k, dy, 0), dx, 1)
+                    used = (m[..., 3] > 0) | (f[..., 3] > 0)
+                    diff = (np.abs(m.astype(int) - f.astype(int)).sum(-1) > 0) & used
+                    if used.any() and diff.sum() / used.sum() < ANIM_SAME_POSE:
+                        same = True
+                        break
+                if same:
+                    break
+            if same:
+                break
+        if not same:
+            kept.append(f)
+    return len(kept)
+
+
+def anim_report(units):
+    """유닛마다 동작별 서로 다른 자세 수를 쫄병과 견준다 (Units.png 작은 줄 기준)"""
+    ga = _gen()
+    A = _units_png()
+
+    def counts(name, r):
+        layout, _ = ga.anim_layout(name, True)
+        row = int(r["AtlasRow"])
+        dot = int(r["Dot"])
+        out = {}
+        for action, first, count in layout:
+            frames = [to_dots(A[row * UNIT_CELL:(row + 1) * UNIT_CELL, (first + i) * UNIT_CELL:(first + i + 1) * UNIT_CELL], dot)[0]
+                      for i in range(count)]
+            out[action] = (count, poses(frames))
+        return out
+
+    ref = counts(REFERENCE, units[REFERENCE])
+    res_all = []
+    seen_rows = set()
+    for name, r in units.items():
+        if r["AtlasRow"] in seen_rows:
+            continue
+        seen_rows.add(r["AtlasRow"])
+        c = counts(name, r)
+        res = [("정보", "만드는 방식: %s / %s" % (anim_source(name), "  ".join(
+            "%s %d칸 중 %d자세(쫄병 %d)" % (a, n, p, ref.get(a, (0, 0))[1]) for a, (n, p) in c.items())))]
+        flat = [a for a in ANIM_MAIN if c.get(a, (0, 0))[1] <= 1]
+        if flat:
+            res.append((FAIL, "애니 없음: %s 이(가) 한 자세를 옮기기만 한다" % ", ".join(flat)))
+        few = [a for a, (n, p) in c.items() if a in ref and p > 1 and p < ref[a][1] * ANIM_FEW_RATIO]
+        if few:
+            res.append((WARN, "자세가 쫄병의 절반도 안 됨: %s" % ", ".join(few)))
+        if anim_source(name) != "그린 프레임":
+            res.append((WARN, "쫄병처럼 그린 프레임이 아니다 (%s)" % anim_source(name)))
+        res_all.append(("애니 " + name, None, res, None))
+    return res_all
+
+
+def check_other_art(ref_world, pal, ref):
+    """유닛 말고: 솥·뚜껑·병영 건물·UI 아이콘·효과·바닥·월드맵"""
+    L = layout()
+    out = []
+    B = np.asarray(Image.open(os.path.join(ART, "Buildings.png")).convert("RGBA"))
+    ui_dot = float(L["UiDot"])
+
+    def bcell(col, row=0):
+        return B[row * BUILDING_CELL:(row + 1) * BUILDING_CELL, col * BUILDING_CELL:(col + 1) * BUILDING_CELL]
+
+    # 솥·뚜껑: 화면 UI 에 PotUiSize 가상 px 로 그린다 → 도트 하나가 정수 px 이고 UI 도트와 같아야
+    for label, col in (("솥", int(L["PotCell"])), ("솥 뚜껑", int(L["PotLidCell"]))):
+        cell = bcell(col)
+        d, mixel = to_dots(cell, BUILDING_DOT)
+        px = float(L["PotUiSize"]) / (BUILDING_CELL / BUILDING_DOT)
+        res, _ = judge(label, d, mixel, ref, pal)
+        if abs(px - round(px)) > 0.05 or abs(px - ui_dot) > 0.05:
+            res.insert(0, (FAIL, "화면에서 도트 한 칸 %.2f px (UI 도트 %g px, 정수 아니면 도트가 들쭉날쭉)" % (px, ui_dot)))
+        out.append((label, d, res, None))
+    # 병영 건물: 전장에 PlotDrawSize 로 → 전장 도트가 쫄병과 같아야
+    with open(BUILDINGS_CSV, encoding="utf-8-sig", newline="") as f:
+        cols = {r["Name"]: int(r["AtlasCol"]) for r in csv.DictReader(f)}
+    ratio = float(L["PlotDrawSize"]) * BUILDING_DOT / BUILDING_CELL / ref_world
+    for name, col in cols.items():
+        d, mixel = to_dots(bcell(col), BUILDING_DOT)
+        res, _ = judge(name, d, mixel, ref, pal, dot_ratio=ratio)
+        out.append(("건물 " + name, d, res, ratio))
+    # UI 아이콘·효과: 격자만
+    U = np.asarray(Image.open(os.path.join(ART, "UI.png")).convert("RGBA"))
+    bad = []
+    for k in range(U.shape[0] // UI_CELL * (U.shape[1] // UI_CELL)):
+        y, x = divmod(k, U.shape[1] // UI_CELL)
+        r = grid_only("UI %d" % k, U[y * UI_CELL:(y + 1) * UI_CELL, x * UI_CELL:(x + 1) * UI_CELL], (int(ui_dot),))
+        if r:
+            bad.append(k)
+    out.append(("UI.png 칸 %d개" % (U.shape[0] // UI_CELL * (U.shape[1] // UI_CELL)), None,
+                [(FAIL, "믹셀 칸: %s" % bad)] if bad else [], None))
+    F = np.asarray(Image.open(os.path.join(ART, "Fx.png")).convert("RGBA"))
+    bad = []
+    n = F.shape[1] // FX_CELL
+    for k in range(F.shape[0] // FX_CELL * n):
+        y, x = divmod(k, n)
+        if grid_only("Fx", F[y * FX_CELL:(y + 1) * FX_CELL, x * FX_CELL:(x + 1) * FX_CELL], FX_DOTS):
+            bad.append(k)
+    out.append(("Fx.png 효과 칸", None, [(FAIL, "믹셀 칸: %s" % bad)] if bad else [], None))
+    # 바닥: GroundDot 격자 / 월드맵: 어떤 격자에도 안 맞으면 탈락
+    for fname in GROUND_FILES + (WORLDMAP_FILE,):
+        path = os.path.join(ART, fname)
+        if not os.path.exists(path):
+            continue
+        a = np.asarray(Image.open(path).convert("RGBA"))
+        dots = (int(float(L["GroundDot"])),) if fname != WORLDMAP_FILE else tuple(GRID_GUESS)
+        r = grid_only(fname, a, dots)
+        if r and fname == WORLDMAP_FILE:
+            r = [(FAIL, "도트 격자가 없다 (2~8 px 어느 격자에도 안 맞음: 늘리거나 줄여 찍은 그림)")]
+        out.append((fname, None, r or [], None))
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--draft", help="넣기 전 시안 (1px = 도트 하나)")
     ap.add_argument("--units", nargs="*", help="이 유닛만")
     ap.add_argument("--art", help="다른 Art 폴더 (예전 그림과 비교할 때)")
     ap.add_argument("--csv", help="다른 Units.csv")
+    ap.add_argument("--units-only", action="store_true", help="유닛만 (솥·건물·UI·효과·바닥 빼고)")
+    ap.add_argument("--anim", action="store_true", help="애니 수준만 (쫄병 기준)")
     args = ap.parse_args()
     global ART, UNITS_CSV
     ART = args.art or ART
@@ -298,7 +480,9 @@ def main():
     ref_world = world_dot(units[REFERENCE])
     fails = 0
     items = []
-    if args.draft:
+    if args.anim:
+        targets = anim_report(units)
+    elif args.draft:
         d = np.asarray(Image.open(args.draft).convert("RGBA"))
         semi = int(((d[..., 3] > 0) & (d[..., 3] < 255)).sum())
         _, mixel = to_dots(d, 1)
@@ -320,6 +504,8 @@ def main():
             ratio = world_dot(r) / ref_world
             res, _ = judge(name, d, mixel, ref, pal, dot_ratio=ratio, semi=semi)
             targets.append((name, d, res, ratio))
+        if not args.units and not args.units_only:
+            targets += check_other_art(ref_world, pal, ref)
     for name, d, res, ratio in targets:
         bad = [x for x in res if x[0] == FAIL]
         verdict = "탈락" if bad else ("경고" if any(x[0] == WARN for x in res) else "통과")
@@ -327,10 +513,12 @@ def main():
         print("== %s: %s" % (name, verdict))
         for kind, text in res:
             print("   [%s] %s" % (kind, text))
-        items.append((name, d, verdict, ratio))
+        if d is not None and ratio is not None:
+            items.append((name, d, verdict, ratio))
     path = os.path.join(OUT_DIR, "preview.png")
-    preview(items, ref_d, path)
-    print("\n그림 검사: 탈락 %d / %d  미리보기 %s" % (fails, len(items), path))
+    if items:
+        preview(items, ref_d, path)
+    print("\n그림 검사: 탈락 %d / %d  미리보기 %s" % (fails, len(targets), path))
     sys.exit(1 if fails else 0)
 
 
