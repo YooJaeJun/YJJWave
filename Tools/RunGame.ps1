@@ -26,6 +26,9 @@ $Editor = Join-Path $EngineDir "Binaries\Win64\UnrealEditor.exe"
 $Log = Join-Path $ProjectDir "Saved\Logs\RunGame$Tag.log"
 
 Remove-Item (Join-Path $ProjectDir "Saved\Screenshots\Play_*.png") -ErrorAction SilentlyContinue
+# 같은 화면의 그리기 기록 (UI 검사용)과 지난 검사 표시 사진
+Remove-Item (Join-Path $ProjectDir "Saved\Screenshots\Play_*.json") -ErrorAction SilentlyContinue
+Remove-Item (Join-Path $ProjectDir "Saved\Screenshots\Audit") -Recurse -ErrorAction SilentlyContinue
 # 실제 진행(YJJWave.sav)은 건드리지 않고 전용 슬롯을 쓴다
 if ($Fresh) { Remove-Item (Join-Path $ProjectDir "Saved\SaveGames\AutoPilot.sav") -ErrorAction SilentlyContinue }
 
@@ -47,3 +50,6 @@ if (-not $Process.WaitForExit($Limit * 1000)) {
 
 Select-String -Path $Log -Encoding UTF8 -Pattern "\[Audio\]|\[AutoPilot\]|\[Save\]|\[Battle\] 스테이지|\[Bench\]|\[Run\] 시작|\[Data\]|\[Art\]|Error:|Ensure condition failed|Fatal|\[Battle\] 성벽" | ForEach-Object { $_.Line }
 Get-ChildItem (Join-Path $ProjectDir "Saved\Screenshots\Play_*.png") -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName }
+# 찍은 화면마다 튀어나옴·여백·간격·도트 배율 검사 (Tools/Check/audit_ui.py)
+$Python = Join-Path $ProjectDir "Tools\Art\.venv\Scripts\python.exe"
+if (Test-Path $Python) { & $Python (Join-Path $ProjectDir "Tools\Check\audit_ui.py") | Select-Object -Last 1 }

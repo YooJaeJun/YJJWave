@@ -13,6 +13,7 @@ compact 뒤에도 그대로 다시 읽히는 파일이다. 잃으면 안 되는 
   - `-Fresh` 전후로 `Saved/SaveGames/AutoPilot.sav` 를 백업·복구한다.
 - 엔진은 다른 YJJ 프로젝트와 공유한다. YJJWave 에디터가 열려 있으면 빌드하지 말고, 사용자 에디터를 묻지 않고 닫지 않는다.
 - 검증은 바뀐 부분만 짧게. 큰 변경 뒤 실제 실행 1회. UI는 check_ui 먼저.
+- 실제 화면 검사: RunGame 이 찍은 화면마다 그리기 기록(.json)을 남기고 끝에 `Tools/Check/audit_ui.py` 를 돌린다. 튀어나옴·화면 밖·글자 겹침·도트 정수배·찌그러짐·유닛 도트 크기·배경 도트 격자를 본다. 표시 사진은 Saved/Screenshots/Audit/. 깨짐 0 을 지킨다 (월드맵 그림만 남음).
 - `Tools/Data/gen_tables.py` 는 표와 어긋나 있다. **돌리지 말 것.** 표(CSV)는 직접 고친다.
 - check_ui 는 게임 함수를 지문으로 따라 한다. 따라 한 함수를 고치면 `--accept`.
 
