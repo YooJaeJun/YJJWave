@@ -754,6 +754,8 @@ void FYJJGameDatabase::LoadStages()
 		}
 		Def.MiniBoss = Row.MiniBoss.IsEmpty() ? INDEX_NONE : FindUnit(Row.MiniBoss, TEXT("Stages.csv MiniBoss"));
 		Def.MiniBossEvery = Row.MiniBossEvery;
+		Def.EnemyCap = Row.EnemyCap;
+		Def.AllyCap = Row.AllyCap;
 		Def.Region = Regions.IndexOfByPredicate([&Row](const FYJJRegionDef& Region) { return Region.Id == FName(*Row.Region); });
 		if (Def.Region == INDEX_NONE)
 		{
@@ -815,7 +817,7 @@ void FYJJGameDatabase::LoadStages()
 			return;
 		}
 		FYJJWaveLevel& Wave = Stages[StageIndex].Waves[Row.Wave - 1];
-		Wave.At = Row.At;
+		Wave.Duration = Row.Duration;
 		Wave.Counter = Row.Counter;
 		Wave.Calm = Row.Calm;
 		Wave.Push = Row.Push;

@@ -7,14 +7,14 @@ Me2_Top_Squirrel,Meadow,2,Top,Squirrel,0.2,0
 Me2_Mid_Boar,Meadow,2,Mid,Boar,0.75,0
 Me2_Bot_Boar,Meadow,2,Bot,Boar,0.65,0
 Me2_Bot_Squirrel,Meadow,2,Bot,Squirrel,0.2,0
-Me2_All_Boar,Meadow,2,All,Boar,0,60
+Me2_All_Boar,Meadow,2,All,Boar,0,20
 Me3_Top_Boar,Meadow,3,Top,Boar,0.9,0
 Me3_Top_Squirrel,Meadow,3,Top,Squirrel,0.3,0
 Me3_Mid_Boar,Meadow,3,Mid,Boar,1,0
 Me3_Bot_Boar,Meadow,3,Bot,Boar,0.9,0
 Me3_Bot_Squirrel,Meadow,3,Bot,Squirrel,0.3,0
 Me3_Mid_BoarElite,Meadow,3,Mid,BoarElite,0,1
-Me3_All_Boar,Meadow,3,All,Boar,0,80
+Me3_All_Boar,Meadow,3,All,Boar,0,27
 Me4_Top_Boar,Meadow,4,Top,Boar,1.2,0
 Me4_Mid_Boar,Meadow,4,Mid,Boar,1.3,0
 Me4_Mid_Squirrel,Meadow,4,Mid,Squirrel,0.4,0
@@ -22,7 +22,7 @@ Me4_Bot_Boar,Meadow,4,Bot,Boar,1.2,0
 Me4_Top_BoarElite,Meadow,4,Top,BoarElite,0,1
 Me4_Mid_BoarElite,Meadow,4,Mid,BoarElite,0,1
 Me4_Bot_BoarElite,Meadow,4,Bot,BoarElite,0,1
-Me4_All_Boar,Meadow,4,All,Boar,0,100
+Me4_All_Boar,Meadow,4,All,Boar,0,33
 Mo1_Top_Boar,Mountain,1,Top,Boar,0.65,6
 Mo1_Mid_Boar,Mountain,1,Mid,Boar,0.7,6
 Mo1_Bot_Squirrel,Mountain,1,Bot,Squirrel,0.8,8

@@ -152,6 +152,10 @@ struct FYJJStageRow : public FTableRowBase
 	/** 미니 보스 유닛과 몇 웨이브마다 나오는지 (비우면 없음) */
 	UPROPERTY() FString MiniBoss;
 	UPROPERTY() int32 MiniBossEvery = 0;
+	/** 전장에 한꺼번에 있을 수 있는 보통 적 수 (엘리트·보스는 빼고 센다, 0 = 끝없음) */
+	UPROPERTY() int32 EnemyCap = 0;
+	/** 병영에서 나와 있을 수 있는 아군 수 (꽉 차면 병영이 쉰다, 0 = 끝없음) */
+	UPROPERTY() int32 AllyCap = 0;
 	UPROPERTY() FString Note;
 };
 
@@ -424,7 +428,7 @@ struct FYJJModifierRow : public FTableRowBase
 	UPROPERTY() float Weight = 0.f;
 };
 
-/** Phases.csv: 웨이브(줄다리기 단계)가 열리는 조건과 압박 */
+/** Phases.csv: 웨이브 게이지 시간과 압박 */
 USTRUCT()
 struct FYJJPhaseRow : public FTableRowBase
 {
@@ -432,7 +436,7 @@ struct FYJJPhaseRow : public FTableRowBase
 
 	UPROPERTY() FString Stage;
 	UPROPERTY() int32 Wave = 0;
-	UPROPERTY() int32 At = 0;
+	UPROPERTY() float Duration = 0.f;
 	UPROPERTY() float Counter = 0.f;
 	UPROPERTY() float Calm = 0.f;
 	UPROPERTY() float Push = 0.f;

@@ -193,6 +193,16 @@ void FYJJBattle::PreStep(float Dt)
 
 	LevelTime += Dt;
 	CounterLeft = FMath::Max(CounterLeft - Dt, 0.f);
+	// 게이지가 다 차면 다음 웨이브. 길이 다 뚫렸으면 기다리지 않는다
+	bool bAnyOpen = LineProps.Num() == 0;
+	for (int32 Lane = 0; Lane < YJJLane::Count; ++Lane)
+	{
+		bAnyOpen |= LaneOpen(Lane);
+	}
+	if (Level < NumWaves() && (LevelTime >= WaveDuration() || !bAnyOpen))
+	{
+		StartLevel(Level + 1);
+	}
 
 	for (float& Cooldown : Cooldowns)
 	{
@@ -865,9 +875,8 @@ void FYJJBattle::StartLevel(int32 NewLevel)
 	{
 		return;
 	}
-	// 반격: 길마다 무리가 한꺼번에 쏟아지고, 한동안 물결 압박이 세진다
+	// 웨이브 시작: 길마다 무리가 한꺼번에 쏟아진다
 	const FYJJWaveLevel& Wave = StageDef().Waves[Level - 1];
-	CounterLeft = Wave.Counter;
 	for (const FYJJWaveSpawn& Spawn : Wave.Spawns)
 	{
 		for (int32 Lane = 0; Lane < YJJLane::Count; ++Lane)
@@ -908,6 +917,29 @@ int32 FYJJBattle::NumWaves() const
 bool FYJJBattle::LaneOpen(int32 Lane) const
 {
 	return LaneBroken[Lane] < LaneLayers[Lane];
+}
+
+float FYJJBattle::WaveDuration() const
+{
+	return Level >= 1 && Level < NumWaves() ? StageDef().Waves[Level - 1].Duration : 0.f;
+}
+
+bool FYJJBattle::CanCallWave() const
+{
+	return !bGameOver && !bEnding && Level >= 1 && Level < NumWaves() && LevelTime >= YJJData::Tune().WaveCallAfter;
+}
+
+void FYJJBattle::CallWave()
+{
+	if (!CanCallWave())
+	{
+		return;
+	}
+	const float Left = FMath::Max(WaveDuration() - LevelTime, 0.f);
+	const float Reward = FMath::RoundToFloat(Left * YJJData::Tune().WaveCallGold);
+	Gold += Reward;
+	UE_LOG(LogYJJWave, Display, TEXT("[Battle] 웨이브 일찍 부름: %.0f초 남기고 금화 %.0f"), Left, Reward);
+	StartLevel(Level + 1);
 }
 
 int32 FYJJBattle::OpenLaneNear(int32 Lane) const
@@ -1030,9 +1062,10 @@ void FYJJBattle::PropDown(const FVector2f& Where)
 			Horde.MoveLane(EYJJTeam::Player, Lane, Help, 1.f, FieldWidth);
 		}
 	}
-	while (Level < NumWaves() && TotalBroken >= StageDef().Waves[Level].At)
+	// 반격: 한동안 물결 압박이 세진다
+	if (NumWaves() > 0)
 	{
-		StartLevel(Level + 1);
+		CounterLeft = FMath::Max(CounterLeft, StageDef().Waves[Level - 1].Counter);
 	}
 }
 
@@ -1135,6 +1168,12 @@ void FYJJBattle::SpawnEnemy(int32 Unit, int32 Lane)
 	// 길의 살아 있는 맨 앞 겹 바로 뒤가 집결점 (겹이 무너지면 뒤로 물러난다). 길이 비었으면 가까운 열린 길
 	const FYJJTuning& T = YJJData::Tune();
 	Lane = LaneOpen(Lane) ? Lane : OpenLaneNear(Lane);
+	// 스테이지 상한: 보통 적이 꽉 차면 더 안 나온다 (엘리트·보스는 나온다)
+	const int32 Cap = StageDef().EnemyCap;
+	if (Cap > 0 && YJJData::Unit(Unit).Rank == EYJJRank::Normal && Horde.Num(EYJJTeam::Enemy) >= Cap)
+	{
+		return;
+	}
 	float FrontX = FieldWidth - T.EnemySpawnInset;
 	for (const FYJJLineProp& Prop : LineProps)
 	{
@@ -1340,9 +1379,8 @@ void FYJJBattle::TickEnemies(float Dt)
 	// 곰탕이 진할수록, 오늘의 적이 "떼거리"면, 늘어질수록 더 많이
 	const float RateScale = HeatScale(T.HeatEnemyRate) * ModifierScale(EYJJModifierKind::EnemyRate) * StallScale();
 	const int32 UnitCount = YJJData::Units().Num();
-	// 물결 압박: 길마다 아군 체력 합 × 압박 비율까지 적 체력을 채운다 (반격 중에는 Push)
+	// 물결 압박: 길마다 아군 수 × 압박 비율까지 적 수를 채운다 (반격 중에는 Push)
 	const float Ratio = CounterLeft > 0.f ? Wave.Push : Wave.Calm;
-	const float HPScale = EnemyHPScale();
 	for (int32 Lane = 0; Lane < YJJLane::Count; ++Lane)
 	{
 		if (!LaneOpen(Lane))
@@ -1365,15 +1403,15 @@ void FYJJBattle::TickEnemies(float Dt)
 				SpawnEnemy(Spawn.Unit, Lane);
 			}
 		}
-		const float Missing = Lanes[Lane].AllyHP * Ratio - Lanes[Lane].EnemyHP;
+		const float Missing = Lanes[Lane].Allies * Ratio - Lanes[Lane].Enemies;
 		if (Missing <= 0.f || RateSum <= 0.f)
 		{
 			LaneHordeCarry[Lane] = 0.f;
 			continue;
 		}
 		LaneHordeCarry[Lane] += Missing * T.HordeCatchUp * Dt;
-		// 이번 웨이브 이 길 생산 비율대로 하나씩, 그 체력만큼 몫에서 뺀다
-		while (true)
+		// 이번 웨이브 이 길 생산 비율대로 하나씩
+		while (LaneHordeCarry[Lane] >= 1.f)
 		{
 			float Pick = Random.FRand() * RateSum;
 			int32 Chosen = INDEX_NONE;
@@ -1389,12 +1427,11 @@ void FYJJBattle::TickEnemies(float Dt)
 					}
 				}
 			}
-			if (Chosen == INDEX_NONE || LaneHordeCarry[Lane] < YJJData::Unit(Chosen).HP * HPScale)
+			if (Chosen == INDEX_NONE)
 			{
 				break;
 			}
-			const float UnitHP = YJJData::Unit(Chosen).HP * HPScale;
-			LaneHordeCarry[Lane] -= UnitHP;
+			LaneHordeCarry[Lane] -= 1.f;
 			SpawnEnemy(Chosen, Lane);
 			HordeUnpaid += 1.f;
 		}
@@ -1532,7 +1569,8 @@ void FYJJBattle::TickPlots(float Dt)
 		const FYJJSpawnStats Stats = PlayerStats(Plot.Building, Plot.Level, PlotIndex);
 		Sounds.Add(YJJData::Unit(Def.Unit).VoiceKey);
 		const int32 Count = SpawnCount(PlotIndex);
-		for (int32 Index = 0; Index < Count && Horde.Num(EYJJTeam::Player) < T.MaxUnitsPerTeam; ++Index)
+		const int32 Cap = StageDef().AllyCap > 0 ? FMath::Min(StageDef().AllyCap, T.MaxUnitsPerTeam) : T.MaxUnitsPerTeam;
+		for (int32 Index = 0; Index < Count && Horde.Num(EYJJTeam::Player) < Cap; ++Index)
 		{
 			const FVector2f Offset(Random.FRandRange(0.f, T.SpawnScatter), Random.FRandRange(-T.SpawnScatter, T.SpawnScatter));
 			if (Horde.Spawn(Def.Unit, EYJJTeam::Player, Plot.Pos + Offset, Stats) != INDEX_NONE)

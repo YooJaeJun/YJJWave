@@ -1,13 +1,13 @@
-﻿Name,Stage,Wave,At,Counter,Calm,Push,Note
-Meadow1,Meadow,1,0,0,0.48,0.00,깬 겹 0개에서 열림
-Meadow2,Meadow,2,1,20,0.56,1.92,깬 겹 1개에서 열림
-Meadow3,Meadow,3,3,25,0.64,2.08,깬 겹 3개에서 열림
-Meadow4,Meadow,4,6,30,0.72,2.24,깬 겹 6개에서 열림
-Mountain1,Mountain,1,0,0,0.30,0.00,깬 겹 0개에서 열림
-Mountain2,Mountain,2,1,25,0.35,1.40,깬 겹 1개에서 열림
-Mountain3,Mountain,3,3,30,0.40,1.50,깬 겹 3개에서 열림
-Mountain4,Mountain,4,6,40,0.45,1.60,깬 겹 6개에서 열림
-SkullHill1,SkullHill,1,0,0,0.42,0.00,깬 겹 0개에서 열림
-SkullHill2,SkullHill,2,1,30,0.49,3.15,깬 겹 1개에서 열림
-SkullHill3,SkullHill,3,3,35,0.56,3.36,깬 겹 3개에서 열림
-SkullHill4,SkullHill,4,6,45,0.63,3.57,깬 겹 6개에서 열림
+﻿Name,Stage,Wave,Duration,Counter,Calm,Push,Note
+Meadow1,Meadow,1,50,15,0.48,1.44,게이지 50초
+Meadow2,Meadow,2,60,20,0.56,1.44,게이지 60초
+Meadow3,Meadow,3,70,25,0.64,1.56,게이지 70초
+Meadow4,Meadow,4,0,30,0.72,1.68,마지막 웨이브
+Mountain1,Mountain,1,60,20,0.30,1.05,게이지 60초
+Mountain2,Mountain,2,70,25,0.35,1.05,게이지 70초
+Mountain3,Mountain,3,80,30,0.40,1.12,게이지 80초
+Mountain4,Mountain,4,0,40,0.45,1.20,마지막 웨이브
+SkullHill1,SkullHill,1,60,25,0.42,2.36,게이지 60초
+SkullHill2,SkullHill,2,70,30,0.49,2.36,게이지 70초
+SkullHill3,SkullHill,3,80,35,0.56,2.52,게이지 80초
+SkullHill4,SkullHill,4,0,45,0.63,2.68,마지막 웨이브

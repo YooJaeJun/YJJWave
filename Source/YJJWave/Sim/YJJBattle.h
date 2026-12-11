@@ -271,7 +271,13 @@ public:
 	float CampEdgeX = 0.f;
 
 	int32 NumWaves() const;
-	/** 반격 남은 시간 (단계가 열린 직후) */
+	/** 지금 웨이브 게이지 길이 (마지막 웨이브면 0) */
+	float WaveDuration() const;
+	/** 다음 웨이브를 지금 부를 수 있나 */
+	bool CanCallWave() const;
+	/** 다음 웨이브를 일찍 부른다: 남은 게이지만큼 금화 */
+	void CallWave();
+	/** 반격 남은 시간 (방어선을 깬 직후) */
 	float CounterLeft = 0.f;
 	/** 늘어짐 단계 (방어선을 오래 못 깨면 오른다, 깨면 0) */
 	int32 StallLevel = 0;

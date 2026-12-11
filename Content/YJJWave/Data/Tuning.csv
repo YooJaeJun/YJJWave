@@ -170,7 +170,7 @@ BotScoopShotAt,0.8,봇: 국자가 도는 중 스크린샷을 찍는 때 (초)
 BenchDepth,0.25,벤치마크: 양 끝에서 전장 너비의 이 비율 안에 깐다
 BenchCameraZoom,0.85,벤치마크 카메라 확대 (전장 전체가 보이게 = 그리기 최악)
 LoadoutSlots,4,출전 병영 칸 수 (월드맵 병영 창)
-StartPlots,12,처음 열린 진지 칸 수 (전리품으로 늘린다)
+StartPlots,6,처음 열린 진지 칸 수 (전리품으로 늘린다)
 LootChoices,3,판이 끝나면 고르는 전리품 후보 수
 LootPicksWin,1,이긴 판 전리품 고르는 수
 LootPicksLose,0,진 판 전리품 고르는 수 (0 = 진 판은 뼈 육수만)
@@ -196,6 +196,8 @@ LaneChaseMargin,50,길: 띠 밖으로 이만큼까지는 적을 쫓는다 (경�
 LaneSpawnBand,0.6,길: 적이 나오는 띠 높이 (길 높이 비율)
 LineLayerMerge,0.04,방어선: 같은 길에서 x 차이가 전장 너비 × 이 값 안이면 한 겹
 LineSpawnBehind,120,방어선: 적은 살아 있는 맨 앞 겹 이만큼 뒤에서 나온다
+WaveCallAfter,15,웨이브가 열리고 이만큼 지나면 다음 웨이브를 일찍 부를 수 있다
+WaveCallGold,2,일찍 부르면 남은 게이지 1초마다 금화
 LineBreakGold,30,방어선: 한 겹이 무너지면 금화 = 이 값 × 몇 번째 겹
 StallTime,60,늘어짐: 이 시간 동안 방어선을 못 깨면 적이 독해진다
 StallStep,30,늘어짐: 그 뒤 이 시간마다 한 단계 더

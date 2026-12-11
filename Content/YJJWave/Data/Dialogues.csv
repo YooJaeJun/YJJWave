@@ -6,7 +6,6 @@ Overflow1,Overflow,1,,PotOverflow,0,0,,1,Grunt,Talk.Overflow1,,2.6,0
 Overflow2,Overflow,2,,PotOverflow,0,0,,1,Hero,Talk.Overflow2,,2.0,0.3
 Veteran1,Veteran,1,,Promote,0,0,Veteran,1,Veteran,Talk.Veteran1,,4.2,0
 General1,General,1,,Promote,0,0,General,1,General,Talk.General1,,2.8,0
-GruntHero1,GruntHero,1,,Promote,0,0,GruntHero,1,GruntHero,Talk.GruntHero1,,3.9,0
 Boss1,Boss,1,SkullHill,BossAppear,0,0,,1,BoneKing,Talk.Boss1,,2.6,0
 Boss2,Boss,2,SkullHill,BossAppear,0,0,,1,Hero,Talk.Boss2,,1.6,0.3
 Deep1,Deep,1,SkullHill,WaveStart,0,4,,1,Grunt,Talk.Deep1,,1.6,0

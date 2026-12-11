@@ -3,7 +3,6 @@ HeroWhirl,Hero,Skill.HeroWhirl,SkillDesc.HeroWhirl,2,Manual,22,0,0.6,3,0.28,240,
 HeroQuake,Hero,Skill.HeroQuake,SkillDesc.HeroQuake,16,Manual,60,0,1.1,1,0,300,0.75,7.2,6800,60,0.8,,0,Front,1,영웅 R 후보: 기를 모아 앞을 크게 내려찍는다
 HeroSummon,Hero,Skill.HeroSummon,SkillDesc.HeroSummon,9,Manual,32,0,0.7,1,0,160,0,0.5,1800,10,0.4,Grunt,14,Summon,0,영웅 R 후보: 냄비를 두드리면 졸병이 둘레에 튀어나온다
 BoneSweep,BoneKing,Skill.BoneSweep,,-1,Auto,13,5,1.2,1,0,320,0.6,4,4200,12,,,0,Front,0,해골 왕: 붉은 원으로 예고한 뒤 앞을 대검으로 한 번에 쓴다
-GruntWhirl,GruntHero,Skill.GruntWhirl,,-1,Auto,9,2,0.25,2,0.2,150,0,1.6,2400,8,,,0,Area,0,진급 영웅: 둘러싸이면 저절로 회전 베기
 CookSpin,HeroCook,Skill.CookSpin,SkillDesc.CookSpin,35,Manual,22,0,0.6,4,0.28,210,0,2.7,2600,25,0.5,,0,Area,0,요리사 Z: 국자를 휘휘 돌려 둘레를 네 번 친다
 CookSplash,HeroCook,Skill.CookSplash,SkillDesc.CookSplash,34,Manual,60,0,1.1,2,0.35,280,0.8,4.16,3900,60,0.8,,0,Front,1,요리사 X: 앞으로 끓는 국을 두 번 뿌린다
 CookServe,HeroCook,Skill.CookServe,SkillDesc.CookServe,11,Manual,32,0,0.7,1,0,170,0,0.5,1600,10,0.4,Shield,8,Summon,0,요리사 C: 방패병이 줄 서서 나온다

@@ -200,7 +200,6 @@ Cut.S5,나는 해골왕. 해골들의 왕이다.,I am the Bone King. King of the
 Cut.S6,"전군, 뚜껑 닫아라. 돌격은 앞으로 한다!","All troops, lids on. We charge forward!",
 Unit.Veteran,베테랑,Veteran,졸병 진급 1단계
 Unit.General,장군,General,진급 2단계
-Unit.GruntHero,영웅,Hero,진급 3단계 (내 영웅 '대장 졸병'과 다름)
 Broth.Thin,묽은 국,Thin Broth,냄비 단계
 Broth.Rich,진국,Hearty Stock,
 Broth.Gomtang,곰탕,Bone-Deep Broth,
@@ -218,7 +217,6 @@ Talk.Overflow1,"대장님, 국이 냄비 밖에 있습니다!","Captain, the bro
 Talk.Overflow2,"넘친 국은, 냄비에 없다.",Spilled broth is not in the pot.,
 Talk.Veteran1,나는 국자를 든 자. 국을 푸는 자다.,I hold the ladle. I am the one who ladles.,말풍선 (Dialogues.csv Veteran)
 Talk.General1,솥을 썼다. 이제 내 머리는 솥 안에 있다.,I wear the cauldron. My head is now inside the cauldron.,말풍선 (Dialogues.csv General)
-Talk.GruntHero1,나는 영웅. 어제까지는 아니었다.,"I am a hero. Until yesterday, I was not.",말풍선 (Dialogues.csv GruntHero)
 Talk.Boss1,왕이 왔다. 왕은 원래 나중에 온다.,The king has come. Kings always come last.,말풍선 (Dialogues.csv Boss)
 Talk.Boss2,끓여 보면 안다.,We'll find out.,
 Talk.Deep1,적이 계속 옵니다.,They keep coming.,말풍선 (Dialogues.csv Deep)
@@ -275,7 +273,10 @@ Option.Shake,카메라 진동,Screen shake,
 UI.Wall,성벽,Wall,좌측 패널
 UI.WallHP,{0} / {1},{0} / {1},성벽 체력
 UI.CoinPop,+{0},+{0},처치 금화
-UI.NextWave,다음 웨이브 {0}/{1} · 방어선을 깨면 몰려온다,Next wave {0}/{1} · comes when a line breaks,웨이브 예고
+UI.CallWave,다음 웨이브 {0}/{1},Next wave {0}/{1},다음 웨이브 버튼
+UI.CallWaveGold,지금 부르면 금화 +{0},Call now: +{0} gold,
+UI.WaveInfo,길마다 오는 적,Enemies per lane,다음 웨이브 버튼 정보
+UI.WaveBanner,웨이브 {0}/{1}! 적이 몰려온다,Wave {0}/{1}! Here they come,웨이브 시작 배너
 UI.LastWave,마지막 웨이브! 진지와 보스를 무너뜨려라,Final wave! Bring down the camps and the boss,
 UI.PreviewCount,×{0},×{0},
 Pot.Raw,맹물,Plain water,솥 판: 아직 국이 안 됨
@@ -289,7 +290,6 @@ UI.CampsAllDown,적 진지를 모두 무너뜨렸다!,All enemy camps destroyed!
 UI.Charge,영웅 돌격! (E),Hero Charge! (E),전장 아래 버튼
 Skill.HeroWhirl,대장 회오리,Captain's Whirl,영웅 R 스킬
 Skill.BoneSweep,뼈 대검 쓸기,Bone Sweep,해골 왕 스킬
-Skill.GruntWhirl,영웅 회전 베기,Hero Spin,진급 영웅 스킬
 UI.SkillKills,싹쓸이 ×{0}!,Swept ×{0}!,스킬 한 번에 쓰러뜨린 수
 Skill.HeroQuake,땅 내려찍기,Ground Slam,영웅 R 스킬 후보
 Skill.HeroSummon,졸병 떼 호출,Grunt Rush,영웅 R 스킬 후보

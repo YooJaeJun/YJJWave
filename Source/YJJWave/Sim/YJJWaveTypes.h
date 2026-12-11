@@ -469,9 +469,9 @@ struct FYJJLineProp
 /** 웨이브 = 줄다리기 단계 (Phases.csv): 깬 방어선 수로 열린다 */
 struct FYJJWaveLevel
 {
-	int32 At = 0;          // 세 길 합쳐 이만큼 방어선을 깨면 열린다
-	float Counter = 0.f;   // 열릴 때 반격 시간
-	float Calm = 0.f;      // 평소 물결 압박 (길마다 적 체력 합 / 아군 체력 합)
+	float Duration = 0.f;  // 이 웨이브 게이지 (다 차면 다음 웨이브, 일찍 부를 수 있다)
+	float Counter = 0.f;   // 방어선을 깨면 반격 시간
+	float Calm = 0.f;      // 평소 물결 압박 (길마다 적 수 / 아군 수)
 	float Push = 0.f;      // 반격 중 물결 압박
 	TArray<FYJJWaveSpawn> Spawns;
 };
@@ -520,6 +520,8 @@ struct FYJJStageDef
 	TArray<FYJJCampSpot> Camps;                  // 적 방어선·진지: 길(세로 자리)마다 x 순서로 1겹, 2겹, … 마지막 겹이 진지
 	int32 MiniBoss = INDEX_NONE;                 // 미니 보스 (없으면 INDEX_NONE)
 	int32 MiniBossEvery = 0;                     // 이 웨이브마다 하나
+	int32 EnemyCap = 0;                          // 전장에 한꺼번에 있을 수 있는 보통 적 수 (0 = 끝없음)
+	int32 AllyCap = 0;                           // 병영에서 나와 있을 수 있는 아군 수 (0 = 끝없음)
 	TArray<FVector4f> Blockers;                  // 길목 지형 타원 (가운데 x, y, 반너비, 반높이: 전장 비율)
 	TArray<FYJJWaveLevel> Waves;   // 0번 = 1웨이브
 	TArray<FYJJCutLine> Cutscene;  // 시작 컷씬 (Cutscenes.csv, Order 순서)
