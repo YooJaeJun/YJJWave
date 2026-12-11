@@ -419,6 +419,8 @@ Book.NoUnit,병사 없는 건물,No soldiers,
 Book.DexTitle,양념 도감,Seasoning Recipes,도감 창
 Book.DexHint,한 판에 두 양념을 같이 넣으면 요리를 찾는다. 찾은 요리 하나를 판 시작에 낸다,Take both seasonings in one run to find a dish. Serve one at the start of each run,
 Book.DexUnknown,???,???,
+Book.DexGrid,요리 도감 ({0}/{1}),Dishes ({0}/{1}),도감 창 가운데 제목: 찾은 수/전체
+Book.DexNoDish,아직 고른 요리가 없다,No dish yet,도감 창 왼쪽: 대표 요리 없음
 Book.Serve,대표 요리로,Serve,
 Book.Serving,대표 요리,Serving,
 Loot.Title,전리품 고르기 ({0}),Pick loot ({0}),결과 창

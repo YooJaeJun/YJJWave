@@ -158,64 +158,78 @@ void AYJJWaveHUD::DrawDexBook()
 	const float Pad = L.BookPad;
 	const TConstArrayView<FYJJPerkDef> Cards = YJJData::Cards();
 
-	// 왼쪽 목록: 찾은 요리는 첫 양념 그림, 못 찾은 요리는 어두운 냄비
+	// 요리 그림: 찾은 요리는 첫 양념, 못 찾은 요리는 냄비 (칸 발 위치에 맞춰 가운데)
+	const auto DishIcon = [this, &L, &Progress, Recipes, Cards](int32 Index, float Size)
+	{
+		const bool bFound = Progress.Recipes.Contains(Recipes[Index].Id);
+		const int32 Icon = bFound ? Cards[Recipes[Index].CardA].Icon : FMath::RoundToInt(L.UiPot);
+		return [this, Icon, Size](float X, float Foot, const FLinearColor& Tint)
+		{
+			DrawIcon(Icon, X - Size * Half, Foot - Size, Size, Tint);
+		};
+	};
+
+	// 왼쪽: 지금 내놓는 대표 요리 한 줄 (병영 창 출전 줄처럼)
 	const float ListX = Book.ListX;
 	DrawPanel(ListX, Top, Book.ListW, Bottom - Top, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanel));
-	DrawLabelCentered(YJJLoc::Get(TEXT("Book.DexTitle")), ListX + Book.ListW * Half, Top + Pad, L.BigText, YJJUI::Highlight, Book.ListW - Pad * Twice);
-	const float GridTop = Top + Pad * Twice + L.BigText;
-	int32 Cols = 1;
-	float Tile = L.BookTileSize;
-	FitBookTiles(Recipes.Num(), Bottom - Pad - GridTop, Cols, Tile);
-	const float GridW = Cols * Tile + (Cols - 1) * L.BookTileGap;
-	for (int32 Index = 0; Index < Recipes.Num(); ++Index)
-	{
-		const float X = ListX + (Book.ListW - GridW) * Half + (Index % Cols) * (Tile + L.BookTileGap);
-		const float Y = GridTop + (Index / Cols) * (Tile + L.BookTileGap);
-		const bool bFound = Progress.Recipes.Contains(Recipes[Index].Id);
-		DrawBookTile(Index, X, Y, bFound ? Cards[Recipes[Index].CardA].Icon : FMath::RoundToInt(L.UiPot), Index == BookView, Index == Serving, Tile);
-		if (!bFound)
-		{
-			DrawBox(X, Y, Tile, Tile, YJJUI::Shade);
-		}
-	}
-
-	// 가운데: 냄비 위에 두 양념 (찾은 요리만), 아래에 대표 요리 칸
-	const float InfoX = Book.InfoX;
-	const float CenterX = Book.CenterX;
-	const float Big = Book.HeroSize * Half;
-	DrawIcon(FMath::RoundToInt(L.UiPot), CenterX - Big * Half, Top + Pad + Book.SlotSize, Big, bKnown ? FLinearColor::White : YJJUI::Muted);
-	if (bKnown)
-	{
-		const float Icon = Book.SlotSize;
-		DrawIcon(Cards[Recipe.CardA].Icon, CenterX - Icon - L.BookTileGap, Top + Pad, Icon);
-		DrawLabelCentered(AddGlyph, CenterX, Top + Pad + Icon * Half, L.TitleText, YJJUI::Highlight);
-		DrawIcon(Cards[Recipe.CardB].Icon, CenterX + L.BookTileGap, Top + Pad, Icon);
-	}
-	const float SlotY = Bottom - Book.SlotSize - Pad;
-	DrawLabelCentered(YJJLoc::Get(TEXT("Book.Serving")), CenterX, SlotY - L.MidText, L.MidText, YJJUI::Highlight);
-	DrawPanel(CenterX - Book.SlotSize * Half, SlotY, Book.SlotSize, Book.SlotSize, Serving != INDEX_NONE ? YJJUI::Highlight : YJJUI::PanelTint, FMath::RoundToInt(L.UiCard));
+	DrawLabelCentered(YJJLoc::Get(TEXT("Book.Serving")), ListX + Book.ListW * Half, Top + Pad, L.BigText, YJJUI::Highlight, Book.ListW - Pad * Twice);
+	const float RowW = Book.ListW - Pad * Twice;
+	const float RowY = Top + Pad * Twice + L.BigText;
 	if (Serving != INDEX_NONE)
 	{
-		DrawIcon(Cards[Recipes[Serving].CardA].Icon, CenterX - Book.SlotSize * Half + L.PanelPad, SlotY + L.PanelPad, Book.SlotSize - L.PanelPad * Twice);
+		const float RowIcon = (L.PartyRowH - L.PanelPad * Twice) * L.DexIconShare;
+		DrawPartyRow(Serving, ListX + Pad, RowY, RowW, L.PartyRowH, YJJLoc::Get(Recipes[Serving].NameKey), YJJLoc::Get(Recipes[Serving].DescKey), Serving == BookView, DishIcon(Serving, RowIcon));
+	}
+	else
+	{
+		DrawPanel(ListX + Pad, RowY, RowW, L.PartyRowH, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanelDark));
+		DrawLabelCentered(YJJLoc::Get(TEXT("Book.DexNoDish")), ListX + Book.ListW * Half, RowY + L.PartyRowH * Half, L.SmallText, YJJUI::Muted, RowW - Pad * Twice);
 	}
 
-	// 오른쪽 설명
+	// 가운데: 요리 상자. 못 찾은 요리는 그림자
+	int32 Found = 0;
+	for (const FYJJRecipeDef& Each : Recipes)
+	{
+		Found += Progress.Recipes.Contains(Each.Id) ? 1 : 0;
+	}
+	const float CenterLeft = Book.CenterX - Book.CenterW * Half;
+	DrawPanel(CenterLeft, Top, Book.CenterW, Bottom - Top, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanel));
+	DrawLabelCentered(YJJLoc::Format(TEXT("Book.DexGrid"), { Found, Recipes.Num() }), Book.CenterX, Top + Pad, L.BigText, YJJUI::Highlight, Book.CenterW - Pad * Twice);
+	const float GridTop = Top + Pad * Twice + L.BigText;
+	int32 Cols = 1;
+	float Cell = L.BoxCell;
+	FitBoxGrid(Recipes.Num(), L.BoxCell, Bottom - Pad - GridTop, Cols, Cell);
+	const float GridLeft = Book.CenterX - (Cols * Cell + (Cols - 1) * L.BoxGap) * Half;
+	for (int32 Index = 0; Index < Recipes.Num(); ++Index)
+	{
+		const bool bFound = Progress.Recipes.Contains(Recipes[Index].Id);
+		DrawBoxCell(Index, GridLeft + (Index % Cols) * (Cell + L.BoxGap), GridTop + (Index / Cols) * (Cell + L.BoxGap), Cell, Index == BookView, Index == Serving, !bFound, DishIcon(Index, Cell * L.DexIconShare));
+	}
+
+	// 오른쪽 설명: 이름 · 효과 · 들어가는 양념 둘 · 찾는 법 · 대표 요리로
+	const float InfoX = Book.InfoX;
 	DrawPanel(InfoX, Top, Book.InfoW, Bottom - Top, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanel));
 	const float TextW = Book.InfoW - Pad * Twice;
-	float RowY = Top + Pad;
-	DrawLabel(bKnown ? YJJLoc::Get(Recipe.NameKey) : YJJLoc::Get(TEXT("Book.DexUnknown")), InfoX + Pad, RowY, L.TitleText, bKnown ? YJJUI::Highlight : YJJUI::Muted, 0.f, TextW);
-	RowY += L.TitleText + L.BookTitleGap;
+	float Y = Top + Pad;
+	DrawLabel(bKnown ? YJJLoc::Get(Recipe.NameKey) : YJJLoc::Get(TEXT("Book.DexUnknown")), InfoX + Pad, Y, L.TitleText, bKnown ? YJJUI::Highlight : YJJUI::Muted, 0.f, TextW);
+	Y += L.TitleText + L.BookTitleGap;
 	if (bKnown)
 	{
-		DrawLabel(YJJLoc::Get(Recipe.DescKey), InfoX + Pad, RowY, L.MidText, YJJUI::Good, 0.f, TextW);
-		RowY += L.MidText + Pad * Half;
-		DrawLabel(YJJLoc::Get(Cards[Recipe.CardA].NameKey) + TEXT(" + ") + YJJLoc::Get(Cards[Recipe.CardB].NameKey), InfoX + Pad, RowY, L.SmallText, YJJUI::Paper, 0.f, TextW);
-		RowY += L.TipLineH + Pad * Half;
+		DrawLabel(YJJLoc::Get(Recipe.DescKey), InfoX + Pad, Y, L.MidText, YJJUI::Good, 0.f, TextW);
+		Y += L.MidText + Pad;
+		// 양념 아이콘 + 이름 두 줄
+		for (const int32 CardIndex : { Recipe.CardA, Recipe.CardB })
+		{
+			DrawIcon(Cards[CardIndex].Icon, InfoX + Pad, Y, L.DexIngredientIcon);
+			DrawLabelLeftMiddle(YJJLoc::Get(Cards[CardIndex].NameKey), InfoX + Pad * Twice + L.DexIngredientIcon, Y + L.DexIngredientIcon * Half, L.SmallText, YJJUI::Paper, 0.f);
+			Y += L.DexIngredientIcon + L.BookTileGap;
+		}
+		Y += Pad * Half;
 	}
 	for (const FString& Line : WrapText(YJJLoc::Get(TEXT("Book.DexHint")), L.SmallText, TextW))
 	{
-		DrawLabel(Line, InfoX + Pad, RowY, L.SmallText, YJJUI::Muted);
-		RowY += L.TipLineH;
+		DrawLabel(Line, InfoX + Pad, Y, L.SmallText, YJJUI::Muted);
+		Y += L.TipLineH;
 	}
 	if (!bKnown)
 	{

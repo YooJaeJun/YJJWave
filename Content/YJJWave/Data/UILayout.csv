@@ -587,6 +587,8 @@ BoxFoot,0.86,상자 칸 안 발 높이 (칸 높이 비율)
 BoxMapScale,0.711,상자 그림 크기 = 전투 그림 크기 × 이것 (도트 하나는 가장 가까운 정수 px: 졸병 1 영웅 2)
 BoxLockedAlpha,0.85,잠긴 칸 그림자 진하기
 PartyRowH,130,왼쪽 출전 줄 한 칸 높이 (병영)
+DexIconShare,0.62,요리 도감 칸 안 요리 아이콘 크기 (그림 자리 비율)
+DexIngredientIcon,56,요리 도감 설명의 양념 아이콘 크기
 PartyHeroRowH,170,왼쪽 출전 줄 한 칸 높이 (영웅)
 BuildingDot,4,Buildings.png 도트 한 칸 px (generate_art BUILDING_DOT 과 같게)
 PartySpriteShare,0.34,출전 줄 그림 자리 최대 폭 (줄 폭 비율 나머지는 글자)

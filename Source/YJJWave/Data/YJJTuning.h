@@ -325,6 +325,8 @@ struct FYJJUILayout
 	UPROPERTY() float BoxFoot = 0.f;          // 상자 칸 안 발 높이 (칸 높이 비율)
 	UPROPERTY() float BoxMapScale = 0.f;      // 상자 그림 크기 = 전투 그림 크기(DrawSize) × 이것, 도트 하나는 가장 가까운 정수 px
 	UPROPERTY() float BoxLockedAlpha = 0.f;   // 잠긴 칸 그림자 진하기
+	UPROPERTY() float DexIconShare = 0.f;     // 요리 도감 칸 안 요리 아이콘 크기 (그림 자리 비율)
+	UPROPERTY() float DexIngredientIcon = 0.f; // 요리 도감 설명의 양념 아이콘 크기
 	UPROPERTY() float PartyRowH = 0.f;        // 왼쪽 출전 줄 한 칸 높이 (병영)
 	UPROPERTY() float PartyHeroRowH = 0.f;    // 왼쪽 출전 줄 한 칸 높이 (영웅)
 	UPROPERTY() float PartySpriteShare = 0.f; // 출전 줄 그림 자리 최대 폭 (줄 폭 비율, 나머지는 글자)
