@@ -14,6 +14,11 @@ void FYJJBattle::Reset(int32 InStage, const FYJJProgress& Progress)
 	const FYJJTuning& T = YJJData::Tune();
 	Random.Initialize(RandomSeed);
 	Stage = FMath::Clamp(InStage, 0, FMath::Max(YJJData::Stages().Num() - 1, 0));
+	// 진지 체력이 웨이브 배율을 쓰니 진지를 세우기 전에 1웨이브로 (다시 하기에서 지난 판 마지막 웨이브 배율이 붙던 것)
+	Level = 1;
+	ChargeCooldown = 0.f;
+	bChargeQueued = false;
+	HitStopLeft = 0.f;
 	// 곰탕·오늘의 적은 적 진지가 서기 전에 (진지 체력에도 붙는다)
 	Heat = YJJMeta::StageHeat(Progress, Stage);
 	Modifier = YJJMeta::TodayModifier(Stage, Heat);
@@ -52,6 +57,10 @@ void FYJJBattle::Reset(int32 InStage, const FYJJProgress& Progress)
 	CardOfferGrades.Reset();
 	// 영웅: 월드맵에서 고른 영웅 (없으면 첫 영웅), 액티브 스킬 셋
 	HeroIndex = YJJData::HeroIndex(Progress.Hero);
+	if (!YJJMeta::IsHeroOpen(Progress, HeroIndex))
+	{
+		HeroIndex = 0;
+	}
 	HeroSkillReadyNow.Init(-1.f, HeroDef().Skills.Num());
 	Sounds.Add(SoundCard);
 	CardsTaken.Reset();
@@ -1298,7 +1307,7 @@ bool FYJJBattle::ThrowSoup(int32 PlotIndex)
 	{
 		return false;
 	}
-	const float Damage = Def.ThrowDamage * (1.f + Def.StatPerLevel * (Plot.Level - 1)) * (1.f + Bonus(EYJJStat::Damage, Plot.Building) + SynergyBonus(PlotIndex, EYJJStat::Damage));
+	const float Damage = Def.ThrowDamage * (1.f + Def.StatPerLevel * (Plot.Level - 1)) * (1.f + Bonus(EYJJStat::Damage, Plot.Building) + SynergyBonus(PlotIndex, EYJJStat::Damage)) * StageDef().HPScale;
 	FYJJEffect& Fall = AddEffect(EYJJEffectKind::SoupFall, Best, T.ThrowFlightTime, Def.ThrowRadius, Damage);
 	Fall.From = Plot.Pos;
 	Fall.Side = static_cast<float>(Def.ThrowCap);

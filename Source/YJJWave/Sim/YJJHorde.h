@@ -173,6 +173,8 @@ struct FYJJHordeView
 	float BossMaxHP = 0.f;
 	float HeroHP = 0.f;
 	float HeroMaxHP = 0.f;
+	/** 영웅 자리 (화면은 시뮬을 기다리지 않으니 슬롯 대신 이것) */
+	FVector2f HeroPos = FVector2f::ZeroVector;
 	float StepMs = 0.f;
 	float PhaseMs[static_cast<int32>(EYJJHordePhase::Count)] = {};
 	float ReorderMs = 0.f;

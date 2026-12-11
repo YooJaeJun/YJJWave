@@ -220,7 +220,7 @@ int32 AYJJWaveHUD::SelectedSlot() const
 	// 고른 종류 중 마지막 자리에서 가장 가까운 것 (재배치로 슬롯 번호가 바뀌어도 따라간다). 없으면 영웅
 	const FYJJHordeView& Units = View();
 	const int32 Wanted = PickedType != INDEX_NONE ? PickedType : Battle()->HeroDef().Unit;
-	const FVector2f Near = PickedType != INDEX_NONE ? PickedPos : Battle()->HeroPos();
+	const FVector2f Near = PickedType != INDEX_NONE ? PickedPos : Units.HeroPos;
 	int32 Best = INDEX_NONE;
 	float BestSq = MAX_flt;
 	for (int32 Slot = 0; Slot < Units.HighWater; ++Slot)

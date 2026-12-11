@@ -86,6 +86,13 @@ void FYJJHorde::Reset(const FVector2f& FieldSize, int32 InCapacity)
 	SkillEvents.Reset();
 	Deaths.Reset();
 	Projectiles.Reset();
+	// 지난 판 돌진·한 틱짜리 연출이 남지 않게
+	ChargeLeft = 0.f;
+	ChargeDir = FVector2f::ZeroVector;
+	HitSparks.Reset();
+	BigHits.Reset();
+	Slashes.Reset();
+	HitCount = ShotCount = 0;
 	Rescued.Reset();
 	Promoted.Reset();
 	WallDamage = 0.f;
@@ -275,6 +282,8 @@ void FYJJHorde::Reorder()
 	HeroSlot = Moved(HeroSlot);
 	FreeSlots.Reset();
 	HighWaterMark = Count;
+	// 격자도 새 번호로 다시 (안 그러면 다음 틱까지 범위 피해·겨냥이 옛 번호로 엉뚱한 유닛, 아군까지 맞힌다)
+	BuildGrids();
 }
 
 void FYJJHorde::SetHero(int32 Slot, const FVector2f& Home, float Leash, float Arrive)
@@ -366,6 +375,7 @@ void FYJJHorde::CopyTo(FYJJHordeView& View) const
 	const bool bHero = HeroSlot != INDEX_NONE && Alive[HeroSlot];
 	View.HeroHP = bHero ? HP[HeroSlot] : 0.f;
 	View.HeroMaxHP = bHero ? MaxHP[HeroSlot] : 0.f;
+	View.HeroPos = bHero ? Pos[HeroSlot] : FVector2f::ZeroVector;
 	View.StepMs = StepMs;
 	FMemory::Memcpy(View.PhaseMs, PhaseMs, sizeof(PhaseMs));
 	View.ReorderMs = ReorderMs;
@@ -836,7 +846,7 @@ int32 FYJJHorde::DamageArea(const FVector2f& Center, float Radius, float Amount,
 			for (int32 Item = Grid.Start[Cell]; Item < Grid.Start[Cell + 1]; ++Item)
 			{
 				const int32 Other = Grid.Items[Item];
-				if (!Alive[Other] || FVector2f::DistSquared(Center, Pos[Other]) > RadiusSq)
+				if (!Alive[Other] || Team[Other] != static_cast<uint8>(Victims) || FVector2f::DistSquared(Center, Pos[Other]) > RadiusSq)
 				{
 					continue;
 				}
@@ -881,7 +891,7 @@ int32 FYJJHorde::CountNear(const FVector2f& Center, float Radius, EYJJTeam Victi
 			for (int32 Item = Grid.Start[Cell]; Item < Grid.Start[Cell + 1]; ++Item)
 			{
 				const int32 Other = Grid.Items[Item];
-				if (Alive[Other] && FVector2f::DistSquared(Center, Pos[Other]) <= RadiusSq && ++Count >= Cap)
+				if (Alive[Other] && Team[Other] == static_cast<uint8>(Victims) && FVector2f::DistSquared(Center, Pos[Other]) <= RadiusSq && ++Count >= Cap)
 				{
 					return Count;
 				}
