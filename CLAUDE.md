@@ -1,0 +1,45 @@
+# YJJWave 작업 안내 (Claude 용)
+
+compact 뒤에도 그대로 다시 읽히는 파일이다. 잃으면 안 되는 규칙만 둔다. 진행 상황은 `Docs/Now.md`.
+
+## 말
+- 사용자에게 보이는 모든 문장은 **한국어**. 진행 알림·요약·버튼·계획 항목까지. 영어 문장 금지.
+- 시킨 일은 구현 전에 기획안부터 보여 주고 허락받는다. 조사·측정은 허락 전에 해도 된다.
+
+## 빌드·실행
+- 빌드: `powershell -NoProfile -ExecutionPolicy Bypass -File Tools/Build.ps1` (check_ui 정적 검사 포함, 지금 기준 "깨짐 0").
+- 실행: `timeout N powershell -NoProfile -ExecutionPolicy Bypass -File Tools/RunGame.ps1 -Time N -Speed 2 [-Fresh]`
+  - 찍힌 화면 `Saved/Screenshots/Play_*.png`, 기록 `Saved/Logs/RunGame.log`.
+  - `-Fresh` 전후로 `Saved/SaveGames/AutoPilot.sav` 를 백업·복구한다.
+- 엔진은 다른 YJJ 프로젝트와 공유한다. YJJWave 에디터가 열려 있으면 빌드하지 말고, 사용자 에디터를 묻지 않고 닫지 않는다.
+- 검증은 바뀐 부분만 짧게. 큰 변경 뒤 실제 실행 1회. UI는 check_ui 먼저.
+- `Tools/Data/gen_tables.py` 는 표와 어긋나 있다. **돌리지 말 것.** 표(CSV)는 직접 고친다.
+- check_ui 는 게임 함수를 지문으로 따라 한다. 따라 한 함수를 고치면 `--accept`.
+
+## C++ 규칙
+- .cpp 에 namespace·변수·함수·구조체·템플릿 선언 금지. 선언은 헤더에만.
+- 상수는 CSV 표(Tuning.csv·UILayout.csv 등)나 이름 붙은 헤더 상수(Twice, Half…). 맨 숫자 금지.
+- 화면 글자는 `Localization.csv`. 코드에 글자 금지.
+- 접두사는 YJJ.
+
+## 커밋
+- master 에 바로. 커밋·푸시는 묻지 않고 한다. 강제 푸시 금지.
+- 제목: `[UI]·[아트]·[사운드]·[콘텐츠]·[문서]·[시스템]·[최적화]·[도구]·[정리]` + 짧은 사람 말. 본문은 "- …" 줄 몇 개. 괄호·내부 용어 금지.
+- **기능별로 묶는다.** 너무 잘게 쪼개지 말고, 다른 기능끼리 섞지도 않는다.
+- 끝줄: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
+
+## 그림
+- 시안부터 보여 주고 허락받은 뒤 적용한다. 어울림 판단은 사용자나 Gemini 가 한다. 생성 시도는 2번까지.
+- 도트 그림은 정수배로만 키운다. 1.8배 같은 확대는 도트가 깨지므로 다시 그려야 한다.
+- 확인용 녹화·스크린샷·시안은 쓰고 나서 지운다.
+
+## 비밀
+- HF_TOKEN 은 출력·커밋 금지. 사용자 이메일 비공개. 약관 동의·로그인·결제 금지.
+
+## compact 뒤
+- 먼저 `Docs/Now.md` 를 읽는다. 무엇을 남기고 무엇을 다시 볼지는 이전 대화 요약과 문서를 보고 스스로 판단한다. 옛 대화 기록 검색은 Now.md 와 문서로 모자랄 때만.
+- 큰 단계가 끝날 때마다 Now.md 를 고친다.
+
+## 문서
+- 설계 `Docs/Design.md`, 사양 `Docs/Specs/`, 기획안 `Docs/Plans/` (지금 줄기: `TugOfWar.md`, `CombatOverhaul.md`).
+- 밸런스 모델 `Tools/Check/tug_model.py`, 정적 밸런스 `Tools/Check/balance.py`.

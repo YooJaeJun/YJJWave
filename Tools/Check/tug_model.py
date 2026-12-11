@@ -129,6 +129,10 @@ BUILDS = {
 }
 
 
+MIX = 0.0  # 이웃 길 섞임 (초당 비율)
+MIX_EVENT = 0.0  # 반격 중에만 더 넘치는 섞임
+
+
 def counter(a_tag, d_tag, enemy_side):
     key = "원거리e" if enemy_side and a_tag == "원거리" else a_tag
     return COUNTER.get(key, {}).get(d_tag, 1.0)
@@ -292,6 +296,17 @@ def run(stage_name, build_name, hero_lane="mid", verbose=False, enemy_scale=None
                         left -= n
                         if left <= 0:
                             break
+        # 섞임: 이웃 길끼리 초당 MIX 비율만큼 아군·적이 넘나든다 (0 = 칼같은 길, 클수록 한 판 난전)
+        mix = MIX + (MIX_EVENT if counter_left > 0 else 0.0)
+        if mix > 0:
+            for a_name, b_name in (("top", "mid"), ("mid", "bot")):
+                for side in ("ally", "enemy"):
+                    A = getattr(lanes[a_name], side)
+                    B = getattr(lanes[b_name], side)
+                    for u in set(A) | set(B):
+                        flow = (A.get(u, 0) - B.get(u, 0)) * mix * DT
+                        A[u] = A.get(u, 0) - flow
+                        B[u] = B.get(u, 0) + flow
         # 싸움
         for lane_name in LANES:
             lane = lanes[lane_name]
