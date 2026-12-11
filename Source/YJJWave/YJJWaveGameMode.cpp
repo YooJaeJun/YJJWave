@@ -87,6 +87,14 @@ void AYJJWaveGameMode::WaitForSim()
 	bSimRunning = false;
 }
 
+void AYJJWaveGameMode::SetHero(const FName& Hero)
+{
+	if (YJJMeta::IsHeroOpen(Progress, YJJData::HeroIndex(Hero)))
+	{
+		Progress.Hero = Hero;
+	}
+}
+
 void AYJJWaveGameMode::Restart()
 {
 	StartStage(Battle.Stage);
@@ -109,12 +117,21 @@ void AYJJWaveGameMode::SettleResult()
 {
 	const FYJJTuning& T = YJJData::Tune();
 	HeatRaised = 0;
+	NewHero = INDEX_NONE;
 	// 랭킹: 곰탕이 진해지기 전, 이 판을 한 단계로 점수를 낸다
 	const FYJJRankEntry Entry = YJJRanking::MakeEntry(Battle, YJJMeta::StageHeat(Progress, Battle.Stage), Progress.Hero);
 	LastRankScore = Entry.Score;
 	LastRankPlace = YJJRanking::Service().Submit(Battle.Stage, Entry);
 	if (Battle.bVictory)
 	{
+		// 처음 깬 스테이지면 영웅이 하나 합류한다 (이미 있던 영웅이면 알리지 않는다)
+		for (int32 Hero = 0; Hero < YJJData::Heroes().Num(); ++Hero)
+		{
+			if (!YJJMeta::IsHeroOpen(Progress, Hero) && YJJMeta::HeroOpenStage(Hero) <= Battle.Stage + 1)
+			{
+				NewHero = Hero;
+			}
+		}
 		Progress.Cleared = FMath::Max(Progress.Cleared, Battle.Stage + 1);
 		if (Progress.Stars.Num() <= Battle.Stage)
 		{
@@ -183,6 +200,7 @@ void AYJJWaveGameMode::SaveProgress()
 void AYJJWaveGameMode::GoToTitle()
 {
 	WaitForSim();
+	ClaimPendingLoot();
 	Screen = EYJJScreen::Title;
 	bUserPaused = false;
 }
@@ -190,6 +208,7 @@ void AYJJWaveGameMode::GoToTitle()
 void AYJJWaveGameMode::GoToWorldMap()
 {
 	WaitForSim();
+	ClaimPendingLoot();
 	SaveProgress();
 	Screen = EYJJScreen::WorldMap;
 	bUserPaused = false;
@@ -202,16 +221,25 @@ void AYJJWaveGameMode::GiveUp()
 	GoToWorldMap();
 }
 
+void AYJJWaveGameMode::ClaimPendingLoot()
+{
+	while (LootPicks > 0 && Loot.Num() > 0)
+	{
+		PickLoot(0);
+	}
+}
+
 void AYJJWaveGameMode::StartStage(int32 Stage)
 {
 	WaitForSim();
+	ClaimPendingLoot();
 	SaveProgress();
 	Screen = EYJJScreen::Battle;
 	bUserPaused = false;
 	bResultSaved = false;
 	PendingPostDt = 0.f;
 	Battle.Reset(Stage, Progress);
-	// 뼈 육수는 이번 판 냄비에 부었다. 남은 전리품 고르기는 버린다
+	// 뼈 육수는 이번 판 냄비에 부었다 (남은 전리품은 위에서 받았다)
 	Progress.StockBones = 0.f;
 	Loot.Reset();
 	LootPicks = 0;

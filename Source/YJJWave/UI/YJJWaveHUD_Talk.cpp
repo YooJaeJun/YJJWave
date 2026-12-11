@@ -139,17 +139,20 @@ void AYJJWaveHUD::DrawTalks()
 	}
 	const FYJJUILayout& L = UI();
 	const FYJJTalkLine& Line = Talks[TalkNow.Talk].Lines[TalkNow.Line];
-	if (!YJJData::Units().IsValidIndex(Line.Speaker))
+	// 표의 "Hero" 대사는 이번 판에 나간 영웅이 한다 (대장이 아닌 영웅을 골라도 그 영웅 머리 위에)
+	const int32 HeroUnit = Battle() ? Battle()->HeroDef().Unit : YJJData::HeroUnit();
+	const int32 SpeakerUnit = Line.Speaker == YJJData::HeroUnit() ? HeroUnit : Line.Speaker;
+	if (!YJJData::Units().IsValidIndex(SpeakerUnit))
 	{
 		return;
 	}
-	const FYJJUnitDef& Speaker = YJJData::Unit(Line.Speaker);
+	const FYJJUnitDef& Speaker = YJJData::Unit(SpeakerUnit);
 
 	// 꼬리 끝: 화자 머리 위. 화자가 아직 없으면 (졸병이 나오기 전) 영웅 곁에서 이름만 달고
-	int32 Slot = FindSpeaker(Line.Speaker);
+	int32 Slot = FindSpeaker(SpeakerUnit);
 	if (Slot == INDEX_NONE)
 	{
-		Slot = FindSpeaker(YJJData::HeroUnit());
+		Slot = FindSpeaker(HeroUnit);
 	}
 	const float Left = L.SidePanelW + L.BubbleScreenMargin;
 	FVector2f Head(WorldCenterVirtualX(), L.BubbleScreenMargin * Twice + L.BubbleMaxW * Half);

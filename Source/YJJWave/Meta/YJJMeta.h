@@ -42,6 +42,10 @@ namespace YJJMeta
 	/** 출전 병영 번호 (저장된 Loadout 중 열린 것, 비면 열린 병영 앞에서부터 LoadoutSlots 개) */
 	YJJWAVE_API TArray<int32> LoadoutIndices(const FYJJProgress& Progress);
 	YJJWAVE_API bool IsBuildingOpen(const FYJJProgress& Progress, int32 Building);
+	/** 영웅은 스테이지를 하나 깰 때마다 하나씩 (Heroes.csv 순서). 첫 영웅은 처음부터 */
+	YJJWAVE_API bool IsHeroOpen(const FYJJProgress& Progress, int32 Hero);
+	/** 이 영웅이 오는 스테이지 (그 스테이지를 깨면, 1부터) */
+	inline int32 HeroOpenStage(int32 Hero) { return Hero; }
 	YJJWAVE_API bool IsCardOpen(const FYJJProgress& Progress, int32 Card);
 	/** 그 종류 전리품 Value 합 */
 	YJJWAVE_API float LootTotal(const FYJJProgress& Progress, EYJJLootKind Kind);

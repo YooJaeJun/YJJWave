@@ -68,7 +68,8 @@ public:
 	/** 영혼·특성·깬 스테이지 저장 (특성을 찍은 뒤에도 부른다) */
 	void SaveProgress();
 	/** 출전할 영웅 (월드맵 영웅 고르기) */
-	void SetHero(const FName& Hero) { Progress.Hero = Hero; }
+	/** 열린 영웅만 고를 수 있다 */
+	void SetHero(const FName& Hero);
 	/** 월드맵 병영 창: 출전 병영에 넣거나 뺀다 */
 	void ToggleLoadout(int32 Building);
 	/** 월드맵 도감: 판 시작에 낼 대표 요리 */
@@ -79,8 +80,12 @@ public:
 	int32 LootPicksLeft() const { return LootPicks; }
 	/** 후보 하나를 받는다 (저장까지) */
 	bool PickLoot(int32 Choice);
+	/** 고르지 않고 결과 창을 떠나면 남은 고르기는 첫 후보(스테이지 전리품 우선)로 받는다 (버려지지 않게) */
+	void ClaimPendingLoot();
 	/** 방금 이 판에서 곰탕이 진해졌다 (결과 창 글자, 아니면 0) */
 	int32 HeatRaisedTo() const { return HeatRaised; }
+	/** 방금 이 판을 깨서 합류한 영웅 (결과 창 글자, 없으면 INDEX_NONE) */
+	int32 NewHeroJoined() const { return NewHero; }
 	/** 방금 끝난 판의 랭킹 점수와 순위 (0부터, 순위 밖이면 INDEX_NONE) */
 	int64 RankScore() const { return LastRankScore; }
 	int32 RankPlace() const { return LastRankPlace; }
@@ -116,6 +121,7 @@ private:
 	TArray<FYJJLootOffer> Loot;
 	int32 LootPicks = 0;
 	int32 HeatRaised = 0;
+	int32 NewHero = INDEX_NONE;
 	int64 LastRankScore = 0;
 	int32 LastRankPlace = INDEX_NONE;
 	FRandomStream LootRandom;

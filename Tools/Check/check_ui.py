@@ -240,7 +240,7 @@ def check_box_books(s):
     pad = L["BookPad"]
     tune_slots = max(int(T.get("LoadoutSlots", 4)), 1)
     for name, count, cell, slots, row_h, title in (("병영", len(BUILDINGS), L["BoxCell"], tune_slots, L["PartyRowH"], "Book.BarracksTitle"),
-                                                    ("영웅", len(HEROES), L["BoxHeroCell"], 2, L["PartyHeroRowH"], "Book.Heroes")):
+                                                    ("영웅", len(HEROES), L["BoxHeroCell"], 1, L["PartyHeroRowH"], "Book.Heroes")):
         b = layout_book(s, slots)
         top = b["Top"] + pad * 2 + L["BigText"]
         avail = b["Bottom"] - pad - top
@@ -263,11 +263,11 @@ def check_box_books(s):
             s.fit_line(name + " 상자 제목", title, loc(title, lang), L["BigText"], b["CenterW"] - pad * 2, lang, True)
             head = {"병영": "Book.Loadout", "영웅": "Book.Equipped"}[name]
             s.fit_line(name + " 출전 줄 제목", head, loc(head, lang).replace("{0}", "4").replace("{1}", "4"), L["BigText"], b["ListW"] - pad * 2, lang, True)
-            keys = ["Building." + x["Name"] for x in BUILDINGS] if name == "병영" else [UNITS[h["Name"]]["NameKey"] for h in HEROES if h["Name"] in UNITS] + ["Book.Locked"]
+            keys = ["Building." + x["Name"] for x in BUILDINGS] if name == "병영" else [UNITS[h["Name"]]["NameKey"] for h in HEROES if h["Name"] in UNITS]
             for key in keys:
                 s.fit_line(name + " 출전 줄 이름", key, loc(key, lang), L["MidText"], text_w, lang, True)
             if name == "영웅":
-                s.fit_line("영웅 잠긴 줄", "UI.HeroSlotLocked", fmt(loc("UI.HeroSlotLocked", lang), int(T.get("HeroSlot2Stage", 3))), L["SmallText"], text_w, lang, True)
+                s.fit_line("영웅 합류 조건 버튼", "UI.HeroSlotLocked", fmt(loc("UI.HeroSlotLocked", lang), len(HEROES)), L["MidText"], b["InfoW"] - pad * 2 - L["PanelPad"], lang, True)
 
 
 def map_fit(s):
@@ -380,13 +380,6 @@ def check_info_columns(s):
                 s.fit_line("영웅 능력치 이름", key, loc(key, lang), L["SmallText"], text_w - bar - pad * QUARTER, lang, False)
         for key in ("Book.Equip", "Book.EquippedNow"):
             s.fit_line("영웅 출전 버튼", key, loc(key, lang), L["MidText"], text_w - L["PanelPad"], lang, True)
-        # 잠긴 출전 칸: 글이 칸에 안 들어가면 게임이 "잠김"만 남긴다 → 그 "잠김"은 들어가야
-        slot_inner = b["SlotSize"] - L["PanelPad"] * 2
-        s.fit_line("영웅 잠긴 칸", "Book.Locked", loc("Book.Locked", lang), L["SmallText"], slot_inner, lang, True)
-        lines = s.wrap(fmt(loc("UI.HeroSlotLocked", lang), int(T.get("HeroSlot2Stage", 3))), L["TinyText"], slot_inner, lang)
-        step = L["TinyText"] + L["PanelPad"] * QUARTER
-        if L["SmallText"] + L["PanelPad"] * HALF + len(lines) * step > b["SlotSize"] - L["PanelPad"]:
-            s.warn("[%s] 영웅 잠긴 칸이 작아 여는 조건 글을 숨김 (%d줄)" % (lang, len(lines)))
         # 주문
         b = layout_book(s, len(SPELLS))
         text_w = b["InfoW"] - pad * 2

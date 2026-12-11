@@ -22,6 +22,11 @@ int32 YJJMeta::LootTimes(const FYJJProgress& Progress, int32 Loot)
 	return YJJData::Loot().IsValidIndex(Loot) ? static_cast<int32>(Algo::Count(Progress.Loot, YJJData::Loot()[Loot].Id)) : 0;
 }
 
+bool YJJMeta::IsHeroOpen(const FYJJProgress& Progress, int32 Hero)
+{
+	return YJJData::Heroes().IsValidIndex(Hero) && (HeroOpenStage(Hero) <= Progress.Cleared || Progress.OpenHeroes.Contains(YJJData::Heroes()[Hero].Id));
+}
+
 bool YJJMeta::IsBuildingOpen(const FYJJProgress& Progress, int32 Building)
 {
 	return YJJData::Buildings().IsValidIndex(Building) && (!YJJData::Building(Building).bLocked || Progress.OpenBuildings.Contains(YJJData::Building(Building).Id));
@@ -164,11 +169,17 @@ void YJJMeta::ApplyLoot(FYJJProgress& Progress, const FYJJLootOffer& Offer)
 	else if (Def.Kind == EYJJLootKind::Barracks && YJJData::Buildings().IsValidIndex(Offer.Target))
 	{
 		const FName Id = YJJData::Building(Offer.Target).Id;
+		// 출전 칸이 비어 있으면 바로 넣는다. 열기 전 목록에 더한다 (빈 저장 목록은 "열린 것 앞에서부터"라 토글하면 오히려 빠진다)
+		TArray<int32> Before = LoadoutIndices(Progress);
 		Progress.OpenBuildings.AddUnique(Id);
-		// 출전 칸이 비어 있으면 바로 넣는다
-		if (LoadoutIndices(Progress).Num() < FMath::RoundToInt(YJJData::Tune().LoadoutSlots))
+		if (Before.Num() < FMath::RoundToInt(YJJData::Tune().LoadoutSlots) && !Before.Contains(Offer.Target))
 		{
-			ToggleLoadout(Progress, Offer.Target);
+			Before.Add(Offer.Target);
+			Progress.Loadout.Reset();
+			for (const int32 Index : Before)
+			{
+				Progress.Loadout.Add(YJJData::Building(Index).Id);
+			}
 		}
 	}
 }

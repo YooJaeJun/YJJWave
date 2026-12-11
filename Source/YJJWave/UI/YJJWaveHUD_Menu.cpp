@@ -407,6 +407,20 @@ void AYJJWaveHUD::DrawBoxBuilding(int32 Building, float CenterX, float FootY, co
 	AddQuad(Batch, TopLeft, FVector2f(Screen), BuildingAtlas.UV(YJJData::Building(Building).AtlasCol, 0), BuildingAtlas.CellUV, Tint, false);
 }
 
+void AYJJWaveHUD::DrawCheckMark(float Right, float Bottom)
+{
+	const FYJJUILayout& L = UI();
+	const FVector2f Origin(Right - L.CheckMarkSize, Bottom - L.CheckMarkSize);
+	for (const bool bInk : { true, false })
+	{
+		for (int32 Point = 1; Point < UE_ARRAY_COUNT(CheckMarkPoints); ++Point)
+		{
+			DrawLine(Origin + FVector2f(CheckMarkPoints[Point - 1][0], CheckMarkPoints[Point - 1][1]) * L.CheckMarkSize, Origin + FVector2f(CheckMarkPoints[Point][0], CheckMarkPoints[Point][1]) * L.CheckMarkSize,
+				bInk ? YJJUI::Ink : YJJUI::Good, L.CheckMarkThick + (bInk ? L.BarBorder * Twice : 0.f));
+		}
+	}
+}
+
 void AYJJWaveHUD::DrawBoxCell(int32 Index, float X, float Y, float Size, bool bPicked, bool bEquipped, bool bLocked, TFunctionRef<void(float, float, const FLinearColor&)> DrawSprite)
 {
 	const FYJJUILayout& L = UI();
@@ -416,7 +430,7 @@ void AYJJWaveHUD::DrawBoxCell(int32 Index, float X, float Y, float Size, bool bP
 	DrawSprite(X + Size * Half, Y + Size * L.BoxFoot, bLocked ? YJJUI::WithAlpha(YJJUI::Ink, L.BoxLockedAlpha) : FLinearColor::White);
 	if (bEquipped)
 	{
-		DrawLabel(CheckGlyph, X + Size - L.PanelPad, Y + Size - L.PanelPad - L.MidText, L.MidText, YJJUI::Good, 1.f);
+		DrawCheckMark(X + Size - L.PanelPad, Y + Size - L.PanelPad);
 	}
 	AddButton(EButton::BookPick, Index, X, Y, Size, Size);
 }
@@ -469,7 +483,7 @@ void AYJJWaveHUD::DrawBookTile(int32 Index, float X, float Y, int32 Icon, bool b
 	DrawIcon(Icon, X + L.PanelPad, Y + L.PanelPad, Inner);
 	if (bEquipped)
 	{
-		DrawLabel(CheckGlyph, X + Size - L.PanelPad, Y + Size - L.PanelPad - L.MidText, L.MidText, YJJUI::Good, 1.f);
+		DrawCheckMark(X + Size - L.PanelPad, Y + Size - L.PanelPad);
 	}
 	AddButton(EButton::BookPick, Index, X, Y, Size, Size);
 }
@@ -498,20 +512,10 @@ void AYJJWaveHUD::DrawHeroLineup()
 	DrawLabelCentered(YJJLoc::Get(TEXT("Book.Equipped")), ListX + Book.ListW * Half, Top + Pad, L.BigText, YJJUI::Highlight, Book.ListW - Pad * Twice);
 	const float RowW = Book.ListW - Pad * Twice;
 	float RowY = Top + Pad * Twice + L.BigText;
-	for (int32 Slot = 0; Slot < HeroSlotCount; ++Slot)
 	{
-		if (Slot == 0)
-		{
-			const int32 HeroUnit = Heroes[Equipped].Unit;
-			DrawPartyRow(Equipped, ListX + Pad, RowY, RowW, L.PartyHeroRowH, YJJLoc::Get(YJJData::Unit(HeroUnit).NameKey), YJJLoc::Get(TEXT("Book.EquippedNow")), Equipped == BookView,
-				[this, HeroUnit](float X, float Foot, const FLinearColor& Tint) { DrawBoxUnit(HeroUnit, X, Foot, Tint); });
-		}
-		else
-		{
-			DrawPartyRow(INDEX_NONE, ListX + Pad, RowY, RowW, L.PartyHeroRowH, YJJLoc::Get(TEXT("Book.Locked")), YJJLoc::Format(TEXT("UI.HeroSlotLocked"), { YJJData::Tune().HeroSlot2Stage }), false,
-				[](float, float, const FLinearColor&) {});
-		}
-		RowY += L.PartyHeroRowH + L.BookTileGap;
+		const int32 HeroUnit = Heroes[Equipped].Unit;
+		DrawPartyRow(Equipped, ListX + Pad, RowY, RowW, L.PartyHeroRowH, YJJLoc::Get(YJJData::Unit(HeroUnit).NameKey), YJJLoc::Get(TEXT("Book.EquippedNow")), Equipped == BookView,
+			[this, HeroUnit](float X, float Foot, const FLinearColor& Tint) { DrawBoxUnit(HeroUnit, X, Foot, Tint); });
 	}
 	// 가운데: 영웅 상자 (전투와 같은 비율 크기)
 	const float InfoX = Book.InfoX;
@@ -526,7 +530,7 @@ void AYJJWaveHUD::DrawHeroLineup()
 	for (int32 Index = 0; Index < Heroes.Num(); ++Index)
 	{
 		const int32 HeroUnit = Heroes[Index].Unit;
-		DrawBoxCell(Index, GridLeft + (Index % Cols) * (Cell + L.BoxGap), GridTop + (Index / Cols) * (Cell + L.BoxGap), Cell, Index == BookView, Index == Equipped, false,
+		DrawBoxCell(Index, GridLeft + (Index % Cols) * (Cell + L.BoxGap), GridTop + (Index / Cols) * (Cell + L.BoxGap), Cell, Index == BookView, Index == Equipped, !YJJMeta::IsHeroOpen(Mode->GetProgress(), Index),
 			[this, HeroUnit](float X, float Foot, const FLinearColor& Tint) { DrawBoxUnit(HeroUnit, X, Foot, Tint); });
 	}
 	// 오른쪽 설명
@@ -583,8 +587,11 @@ void AYJJWaveHUD::DrawHeroLineup()
 		RowY += Icon + Pad * Quarter;
 	}
 	// 출전 버튼
+	// 아직 안 온 영웅은 언제 오는지 (그 스테이지를 깨면 합류)
 	const bool bOn = BookView == Equipped;
-	DrawMenuButton(EButton::BookEquip, 0, InfoX + Pad, Bottom - Pad - L.ResultButtonH, Book.InfoW - Pad * Twice, L.ResultButtonH, YJJLoc::Get(bOn ? TEXT("Book.EquippedNow") : TEXT("Book.Equip")), !bOn);
+	const bool bOpen = YJJMeta::IsHeroOpen(Mode->GetProgress(), BookView);
+	const FString Label = !bOpen ? YJJLoc::Format(TEXT("UI.HeroSlotLocked"), { YJJMeta::HeroOpenStage(BookView) }) : YJJLoc::Get(bOn ? TEXT("Book.EquippedNow") : TEXT("Book.Equip"));
+	DrawMenuButton(EButton::BookEquip, 0, InfoX + Pad, Bottom - Pad - L.ResultButtonH, Book.InfoW - Pad * Twice, L.ResultButtonH, Label, bOpen && !bOn);
 }
 
 void AYJJWaveHUD::DrawHeroSkills()

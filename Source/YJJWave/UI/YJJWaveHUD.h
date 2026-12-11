@@ -466,6 +466,8 @@ private:
 	/** 칸 너비에 맞춰 띄어쓰기 단위로 줄을 나눈다 (글자를 줄이지 않고) */
 	TArray<FString> WrapText(const FString& Text, float Size, float MaxWidth);
 	void DrawLine(const FVector2f& A, const FVector2f& B, const FLinearColor& Color, float Thickness);
+	/** 출전 표시: 오른쪽 아래 모서리(Right, Bottom) 에 초록 체크 (먹선 테두리) */
+	void DrawCheckMark(float Right, float Bottom);
 	/** 두 진지 칸 병영 사이에 이웃 효과가 있는가 (어느 쪽이든) */
 	bool PlotsLinked(int32 A, int32 B) const;
 	void AddButton(EButton Kind, int32 Index, float X, float Y, float W, float H);
@@ -627,7 +629,8 @@ private:
 	/** 전장에서 고른 유닛: 종류와 마지막 자리 (슬롯은 재배치로 바뀌니 자리로 다시 찾는다), 없으면 영웅 */
 	int32 PickedType = INDEX_NONE;
 	FVector2f PickedPos = FVector2f::ZeroVector;
-	static constexpr int32 HeroSlotCount = 2;
+	/** 영웅 창 출전 자리 (영웅은 한 판에 하나) */
+	static constexpr int32 HeroSlotCount = 1;
 	/** 도감 가운데 아래 칸 수 (대표 요리 하나) */
 	static constexpr int32 DexCenterSlots = 1;
 	static constexpr int32 MapPanelCount = static_cast<int32>(EYJJMapPanel::None);   // 영웅·주문·특성·병영·도감·랭킹
@@ -721,7 +724,8 @@ private:
 	enum EVolumeRow : int32 { VolumeMusic, VolumeSfx, VolumeVoice, VolumeShake };
 	/** 말이 아닌 기호 (언어와 상관없다) */
 	static constexpr const TCHAR* BackGlyph = TEXT("<");
-	static constexpr const TCHAR* CheckGlyph = TEXT("✔");
+	/** 출전 체크 표시 꺾은선 (칸 안 비율). 글꼴에 ✔ 가 없어 선으로 그린다 */
+	static constexpr float CheckMarkPoints[][2] = { { 0.12f, 0.55f }, { 0.4f, 0.82f }, { 0.88f, 0.18f } };
 	static constexpr const TCHAR* AddGlyph = TEXT("+");
 	static constexpr const TCHAR* UnknownGlyph = TEXT("?");
 	static constexpr const TCHAR* ListSeparator = TEXT(" · ");

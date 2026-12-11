@@ -592,3 +592,5 @@ PartyRowH,130,왼쪽 출전 줄 한 칸 높이 (병영)
 PartyHeroRowH,170,왼쪽 출전 줄 한 칸 높이 (영웅)
 BuildingDot,4,Buildings.png 도트 한 칸 px (generate_art BUILDING_DOT 과 같게)
 PartySpriteShare,0.34,출전 줄 그림 자리 최대 폭 (줄 폭 비율 나머지는 글자)
+CheckMarkSize,26,출전 체크 표시 크기
+CheckMarkThick,5,체크 선 굵기 (먹선은 이것 + BarBorder 양쪽)

@@ -112,7 +112,6 @@ TUNING = [
     ("HeroChargeRange", 400, False, "영웅 AI: 적 앞줄이 영웅에서 이 거리 안이면 돌격"),
     ("HeroSummonSense", 3, False, "영웅 AI 소환 판단: 스킬 반경 × 이 배 안의 적·아군 수를 견준다"),
     ("TestBreachUnit", 8, True, "패배 시험: 성벽 앞에 부르는 유닛 번호 (Units.csv 줄, 8 = 해골 왕)"),
-    ("HeroSlot2Stage", 3, True, "영웅 2번 자리가 열리는 스테이지 (이 스테이지를 깨면)"),
     ("# 큰 범위 스킬 (Skills.csv): 영웅은 R, 보스·진급 영웅은 저절로", None, False, ""),
     ("SkillWarnMinTime", 0.3, False, "스킬 예고 원을 적어도 이만큼 보여 준다"),
     ("SkillBlastTime", 0.5, False, "스킬 쾅 고리 연출 시간"),

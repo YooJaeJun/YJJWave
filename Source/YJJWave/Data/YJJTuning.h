@@ -135,7 +135,6 @@ struct FYJJTuning
 	UPROPERTY() float HeroChargeRange = 0.f;   // 영웅 AI: 적 앞줄이 영웅에서 이 거리 안이면 돌격
 	UPROPERTY() float HeroSummonSense = 0.f;   // 영웅 AI 소환 판단: 스킬 반경 × 이 배 안의 적·아군 수를 견준다
 	UPROPERTY() int32 TestBreachUnit = 0;   // 패배 시험: 성벽 앞에 부르는 유닛 번호 (Units.csv 줄, 8 = 해골 왕)
-	UPROPERTY() int32 HeroSlot2Stage = 0;   // 영웅 2번 자리가 열리는 스테이지 (이 스테이지를 깨면)
 	// ---- 큰 범위 스킬 (Skills.csv): 영웅은 R, 보스·진급 영웅은 저절로 ----
 	UPROPERTY() float SkillWarnMinTime = 0.f;   // 스킬 예고 원을 적어도 이만큼 보여 준다
 	UPROPERTY() float SkillBlastTime = 0.f;   // 스킬 쾅 고리 연출 시간
@@ -311,6 +310,8 @@ struct FYJJUILayout
 	UPROPERTY() float PartyRowH = 0.f;        // 왼쪽 출전 줄 한 칸 높이 (병영)
 	UPROPERTY() float PartyHeroRowH = 0.f;    // 왼쪽 출전 줄 한 칸 높이 (영웅)
 	UPROPERTY() float PartySpriteShare = 0.f; // 출전 줄 그림 자리 최대 폭 (줄 폭 비율, 나머지는 글자)
+	UPROPERTY() float CheckMarkSize = 0.f;    // 출전 체크 표시 크기
+	UPROPERTY() float CheckMarkThick = 0.f;   // 체크 선 굵기 (먹선은 이것 + BarBorder 양쪽)
 	UPROPERTY() float BuildingDot = 0.f;      // Buildings.png 도트 한 칸 px (generate_art BUILDING_DOT 과 같게)
 	UPROPERTY() float BookCenterMin = 0.f;   // 전체 화면 창: 가운데(큰 그림·장착 칸) 최소 폭
 	UPROPERTY() float BookSideMin = 0.f;   // 전체 화면 창: 화면이 좁을 때 목록·설명 폭을 이 비율까지 줄인다

@@ -15,6 +15,8 @@ struct FYJJProgress
 	TArray<FName> Loot;
 	/** 전리품으로 연 병영·양념 (Buildings.csv·Cards.csv Unlock=1 인 것) */
 	TArray<FName> OpenBuildings;
+	/** 깬 스테이지 수와 상관없이 쓸 수 있는 영웅 (영웅 지급 도입 전 저장에서 이미 고른 영웅) */
+	TArray<FName> OpenHeroes;
 	TArray<FName> OpenCards;
 	/** 출전 병영 (월드맵 병영 창, 비면 열린 병영 앞에서부터) */
 	TArray<FName> Loadout;

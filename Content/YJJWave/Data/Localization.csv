@@ -343,7 +343,7 @@ Map.Skills,스킬,Skills,월드맵 버튼
 Map.Perks,특성,Perks,월드맵 버튼
 UI.Close,닫기,Close,
 UI.HeroSlot,{0}번 자리,Slot {0},
-UI.HeroSlotLocked,스테이지 {0} 돌파,Clear stage {0},
+UI.HeroSlotLocked,스테이지 {0} 돌파하면 합류,Joins after stage {0},영웅 창 아직 안 온 영웅
 UI.SkillsTitle,{0}의 스킬,{0}'s Skills,
 UI.SkillsSub,영웅이 적 수와 강함을 보고 알아서 씁니다,"The hero uses these on their own, reading enemy numbers and strength",
 UI.SkillCooldownShort,대기 {0}초,{0}s cooldown,
@@ -438,6 +438,7 @@ Loot.StartGoldDesc,판 시작 금화 +{0},+{0} starting gold,
 Loot.StartBones,묵은 육수,Old Stock,
 Loot.StartBonesDesc,판 시작 냄비 뼈 +{0},+{0} bones in the pot at start,
 Loot.Taken,{0} 받음!,Got {0}!,배너
+UI.HeroJoined,새 영웅 합류: {0},New hero joined: {0},이긴 판 결과 창
 UI.BoneStock,뼈 육수: 다음 판 냄비에 뼈 {0},Bone stock: {0} bones carried to the next pot,진 판 결과 창
 UI.HeatUp,곰탕 {0}단계로 진해졌다! 적 +{1}% · 보상 +{2}%,Broth heat {0}! Enemies +{1}% · rewards +{2}%,이긴 판 결과 창
 UI.Heat,곰탕 {0}단계,Heat {0},전투 화면 위

@@ -33,6 +33,9 @@ public:
 	/** 출전 병영·대표 요리 (서명 밖: 고르는 건 자유) */
 	UPROPERTY() TArray<FName> Loadout;
 	UPROPERTY() FName Dish;
+	/** 저장 형식 버전 (0 = 버전 도입 전). 서명에 들어간다 */
+	UPROPERTY() int32 Version = 0;
+	UPROPERTY() TArray<FName> OpenHeroes;
 
 	static FYJJProgress Load();
 	static void Store(const FYJJProgress& Progress);
@@ -46,4 +49,8 @@ private:
 	static constexpr int32 UserIndex = 0;
 	static constexpr const TCHAR* DefaultSlot = TEXT("YJJWave");
 	static constexpr const TCHAR* SlotSwitch = TEXT("YJJSave=");
+	/** 지금 저장 형식. 1 = 영웅 지급 (옛 저장에서 고른 영웅은 OpenHeroes 로 남긴다) */
+	static constexpr int32 SaveVersion = 1;
+	/** 서명이 안 맞아 못 읽은 저장을 지우지 않고 옮겨 두는 슬롯 꼬리 */
+	static constexpr const TCHAR* RejectedSuffix = TEXT("_Rejected");
 };

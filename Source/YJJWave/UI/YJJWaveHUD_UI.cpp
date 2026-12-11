@@ -411,7 +411,7 @@ void AYJJWaveHUD::DrawGameOver()
 	const bool bWon = Current->bVictory;
 	// 랭킹 점수 줄, 곰탕·뼈 육수 줄과 전리품 카드 줄만큼 창이 길어진다
 	const AYJJWaveGameMode* MetaMode = GetWorld()->GetAuthGameMode<AYJJWaveGameMode>();
-	const int32 MetaLines = MetaMode ? 1 + (MetaMode->HeatRaisedTo() > 0 ? 1 : 0) + (MetaMode->GetProgress().StockBones > 0.f ? 1 : 0) : 0;
+	const int32 MetaLines = MetaMode ? 1 + (MetaMode->HeatRaisedTo() > 0 ? 1 : 0) + (MetaMode->NewHeroJoined() != INDEX_NONE ? 1 : 0) + (MetaMode->GetProgress().StockBones > 0.f ? 1 : 0) : 0;
 	const float LootArea = MetaMode && MetaMode->LootPicksLeft() > 0 ? L.MidText + L.PanelPad * Twice + L.PanelPad * Half + L.LootCardH : 0.f;
 	const float W = L.GameOverW * Scale;
 	const float H = (L.ResultWinH + MetaLines * L.TipLineH + LootArea) * Scale;
@@ -499,6 +499,12 @@ float AYJJWaveHUD::DrawResultLoot(float X, float W, float RowY, float Alpha)
 	{
 		DrawValueLabel(YJJLoc::Format(TEXT("UI.HeatUp"), { Mode->HeatRaisedTo(), FMath::RoundToInt(T.HeatEnemyRate * Mode->HeatRaisedTo() * YJJMeta::Percent), FMath::RoundToInt(T.HeatReward * Mode->HeatRaisedTo() * YJJMeta::Percent) }),
 			X + Pad * Twice, RowY, L.SmallText, YJJUI::WithAlpha(YJJUI::Highlight, Alpha), W - Pad * Quadruple);
+		RowY += L.TipLineH;
+	}
+	if (YJJData::Heroes().IsValidIndex(Mode->NewHeroJoined()))
+	{
+		DrawValueLabel(YJJLoc::Format(TEXT("UI.HeroJoined"), { YJJLoc::Get(YJJData::Unit(YJJData::Heroes()[Mode->NewHeroJoined()].Unit).NameKey) }),
+			X + Pad * Twice, RowY, L.SmallText, YJJUI::WithAlpha(YJJUI::Good, Alpha), W - Pad * Quadruple);
 		RowY += L.TipLineH;
 	}
 	if (Mode->GetProgress().StockBones > 0.f)
@@ -691,7 +697,7 @@ FString AYJJWaveHUD::EffectText(const FYJJPerkDef& Def) const
 	if (Special.Kind != EYJJSpecial::None)
 	{
 		const FString Target = Special.Target == INDEX_NONE ? YJJLoc::Get(TEXT("Target.All"))
-			: Special.Target == FYJJPerkDef::HeroTarget ? YJJLoc::Get(YJJData::Unit(YJJData::HeroUnit()).NameKey)
+			: Special.Target == FYJJPerkDef::HeroTarget ? YJJLoc::Get(YJJData::Unit(Battle() ? Battle()->HeroDef().Unit : YJJData::HeroUnit()).NameKey)
 			: YJJLoc::Get(YJJData::Unit(YJJData::Building(Special.Target).Unit).NameKey);
 		const FString A = FString::Printf(TEXT("%d"), FMath::RoundToInt(Special.A * Percent));
 		const FString B = FString::Printf(TEXT("%d"), FMath::RoundToInt(Special.B * Percent));
@@ -1176,7 +1182,7 @@ void AYJJWaveHUD::HandleKey(const FKey& Key)
 	}
 	const int32 BuildingIndex = BuildingIndexForKey(Key);
 	// 카드를 고르는 중이면 1·2·3 은 카드
-	if (Current->bCardPending)
+	if (Current->bCardPending && BuildingIndex != INDEX_NONE)
 	{
 		PickSeasoning(BuildingIndex);
 		return;
@@ -1222,11 +1228,11 @@ void AYJJWaveHUD::HandleKey(const FKey& Key)
 	{
 		Mode->TogglePause();
 	}
-	else if (Key == EKeys::R && Current->bGameOver)
+	else if (Key == EKeys::R && Current->bGameOver && Mode->LootPicksLeft() == 0)
 	{
 		Mode->Restart();
 	}
-	else if (Key == EKeys::N && Current->bGameOver)
+	else if (Key == EKeys::N && Current->bGameOver && Mode->LootPicksLeft() == 0)
 	{
 		Mode->NextStage();
 	}
@@ -1237,7 +1243,7 @@ void AYJJWaveHUD::HandleKey(const FKey& Key)
 	else if (Key == EKeys::Home)
 	{
 		// 전선으로 시점 이동
-		const float Front = Current->Horde.FrontX(EYJJTeam::Enemy);
+		const float Front = View().Front[static_cast<int32>(EYJJTeam::Enemy)];
 		FocusWorld(FVector2f(Front > 0.f ? Front : Current->CampEdgeX, Current->FieldHeight * Half), Zoom);
 	}
 }
