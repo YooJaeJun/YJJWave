@@ -27,52 +27,57 @@ void AYJJWaveHUD::DrawBarracksBook()
 	const float Bottom = Book.Bottom;
 	const float Pad = L.BookPad;
 
-	// 왼쪽 목록: 잠긴 병영은 어둡게
+	// 병사가 있으면 병사, 없으면 건물 그림 (전투와 같은 비율 크기)
+	const auto SpriteFor = [this](int32 Building)
+	{
+		return [this, Building](float X, float Foot, const FLinearColor& Tint)
+		{
+			const FYJJBuildingDef& Shown = YJJData::Building(Building);
+			if (Shown.HasUnit())
+			{
+				DrawBoxUnit(Shown.Unit, X, Foot, Tint);
+			}
+			else
+			{
+				DrawBoxBuilding(Building, X, Foot, Tint);
+			}
+		};
+	};
+
+	// 왼쪽: 출전 병영 줄 (포켓몬 파티처럼 세로로, 위에서부터 짓기 키 1~4)
 	const float ListX = Book.ListX;
 	DrawPanel(ListX, Top, Book.ListW, Bottom - Top, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanel));
-	DrawLabelCentered(YJJLoc::Get(TEXT("Book.BarracksTitle")), ListX + Book.ListW * Half, Top + Pad, L.BigText, YJJUI::Highlight, Book.ListW - Pad * Twice);
-	const float GridTop = Top + Pad * Twice + L.BigText;
-	int32 Cols = 1;
-	float Tile = L.BookTileSize;
-	FitBookTiles(Defs.Num(), Bottom - Pad - GridTop, Cols, Tile);
-	const float GridW = Cols * Tile + (Cols - 1) * L.BookTileGap;
-	for (int32 Index = 0; Index < Defs.Num(); ++Index)
+	DrawLabelCentered(YJJLoc::Format(TEXT("Book.Loadout"), { Loadout.Num(), Slots }), ListX + Book.ListW * Half, Top + Pad, L.BigText, YJJUI::Highlight, Book.ListW - Pad * Twice);
+	const float RowW = Book.ListW - Pad * Twice;
+	const float RowsTop = Top + Pad * Twice + L.BigText;
+	const float RowH = FMath::Min(L.PartyRowH, (Bottom - Pad - RowsTop + L.BookTileGap) / Slots - L.BookTileGap);
+	for (int32 Slot = 0; Slot < Slots; ++Slot)
 	{
-		const float X = ListX + (Book.ListW - GridW) * Half + (Index % Cols) * (Tile + L.BookTileGap);
-		const float Y = GridTop + (Index / Cols) * (Tile + L.BookTileGap);
-		DrawBookTile(Index, X, Y, Defs[Index].IconCol, Index == BookView, Loadout.Contains(Index), Tile);
-		if (!YJJMeta::IsBuildingOpen(Progress, Index))
+		const float Y = RowsTop + Slot * (RowH + L.BookTileGap);
+		if (Loadout.IsValidIndex(Slot))
 		{
-			DrawBox(X, Y, Tile, Tile, YJJUI::Shade);
+			DrawPartyRow(Loadout[Slot], ListX + Pad, Y, RowW, RowH, YJJLoc::Get(Defs[Loadout[Slot]].NameKey), BuildingSummary(Loadout[Slot]), Loadout[Slot] == BookView, SpriteFor(Loadout[Slot]));
+			DrawLabel(FString::FromInt(Slot + 1), ListX + Pad + L.PanelPad * Half, Y + L.PanelPad * Half, L.SmallText, YJJUI::Paper);
+		}
+		else
+		{
+			DrawPanel(ListX + Pad, Y, RowW, RowH, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanelDark));
 		}
 	}
 
-	// 가운데: 그 병영 병사 (병사 없는 건물은 그림) + 출전 칸
+	// 가운데: 병영 상자. 잠긴 것은 그림자, 출전 중은 표시
 	const float InfoX = Book.InfoX;
-	const float CenterX = Book.CenterX;
-	if (Def.HasUnit())
+	const float CenterLeft = Book.CenterX - Book.CenterW * Half;
+	DrawPanel(CenterLeft, Top, Book.CenterW, Bottom - Top, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanel));
+	DrawLabelCentered(YJJLoc::Get(TEXT("Book.BarracksTitle")), Book.CenterX, Top + Pad, L.BigText, YJJUI::Highlight, Book.CenterW - Pad * Twice);
+	const float GridTop = Top + Pad * Twice + L.BigText;
+	int32 Cols = 1;
+	float Cell = L.BoxCell;
+	FitBoxGrid(Defs.Num(), L.BoxCell, Bottom - Pad - GridTop, Cols, Cell);
+	const float GridLeft = Book.CenterX - (Cols * Cell + (Cols - 1) * L.BoxGap) * Half;
+	for (int32 Index = 0; Index < Defs.Num(); ++Index)
 	{
-		DrawUnitSprite(Def.Unit, CenterX, Top + Book.HeroSize * L.FootAnchor, Book.HeroSize, false);
-	}
-	else
-	{
-		const float Big = Book.HeroSize * Half;
-		DrawIcon(Def.IconCol, CenterX - Big * Half, Top + Pad, Big);
-	}
-	const float SlotY = Bottom - Book.SlotSize - Pad;
-	DrawLabelCentered(YJJLoc::Format(TEXT("Book.Loadout"), { Loadout.Num(), Slots }), CenterX, SlotY - L.MidText, L.MidText, YJJUI::Highlight);
-	const float SlotsLeft = CenterX - (Slots * Book.SlotSize + (Slots - 1) * L.BookTileGap) * Half;
-	for (int32 Slot = 0; Slot < Slots; ++Slot)
-	{
-		const float X = SlotsLeft + Slot * (Book.SlotSize + L.BookTileGap);
-		const bool bFilled = Loadout.IsValidIndex(Slot);
-		DrawPanel(X, SlotY, Book.SlotSize, Book.SlotSize, bFilled && Loadout[Slot] == BookView ? YJJUI::Highlight : YJJUI::PanelTint, FMath::RoundToInt(L.UiCard));
-		if (bFilled)
-		{
-			DrawIcon(Defs[Loadout[Slot]].IconCol, X + L.PanelPad, SlotY + L.PanelPad, Book.SlotSize - L.PanelPad * Twice);
-			DrawLabel(FString::FromInt(Slot + 1), X + L.PanelPad * Half, SlotY + L.PanelPad * Half, L.SmallText, YJJUI::Paper);
-			AddButton(EButton::BookPick, Loadout[Slot], X, SlotY, Book.SlotSize, Book.SlotSize);
-		}
+		DrawBoxCell(Index, GridLeft + (Index % Cols) * (Cell + L.BoxGap), GridTop + (Index / Cols) * (Cell + L.BoxGap), Cell, Index == BookView, Loadout.Contains(Index), !YJJMeta::IsBuildingOpen(Progress, Index), SpriteFor(Index));
 	}
 
 	// 오른쪽 설명

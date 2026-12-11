@@ -402,6 +402,20 @@ private:
 	void DrawBookTile(int32 Index, float X, float Y, int32 Icon, bool bPicked, bool bEquipped, float Size = 0.f);
 	/** 왼쪽 목록 칸: Count 개가 판 높이 Avail 안에 들어가는 열 수와 칸 크기 (BookTileSize 보다 크지 않게) */
 	void FitBookTiles(int32 Count, float Avail, int32& OutCols, float& OutSize) const;
+	/** 포켓몬 상자식 창 가운데 칸 줄: 한 줄 칸 수와 칸 크기 (높이가 모자라면 칸을 줄인다) */
+	void FitBoxGrid(int32 Count, float Cell, float Avail, int32& OutCols, float& OutCell) const;
+	/** 상자 칸 하나 (판·고른 테두리·출전 표시·누르기). DrawSprite(가운데 x, 발 y, 색) 로 안의 그림을 그린다 */
+	void DrawBoxCell(int32 Index, float X, float Y, float Size, bool bPicked, bool bEquipped, bool bLocked, TFunctionRef<void(float, float, const FLinearColor&)> DrawSprite);
+	/** 왼쪽 출전 줄 한 칸: 그림 자리 + 이름 + 아래 한 줄. Index 가 INDEX_NONE 이면 누를 수 없다 */
+	void DrawPartyRow(int32 Index, float X, float Y, float W, float H, const FString& Name, const FString& Sub, bool bPicked, TFunctionRef<void(float, float, const FLinearColor&)> DrawSprite);
+	/** 전투와 같은 비율의 작은 유닛 그림 (Units.png, 숨쉬기). 도트 하나 = 정수 px */
+	void DrawBoxUnit(int32 Unit, float CenterX, float FootY, const FLinearColor& Tint);
+	/** 전투와 같은 비율의 병영 그림 (Buildings.png 1단계) */
+	void DrawBoxBuilding(int32 Building, float CenterX, float FootY, const FLinearColor& Tint);
+	/** 상자 그림 도트 하나의 화면 px: 전투 크기 × BoxMapScale 을 가장 가까운 정수로 (최소 1) */
+	float BoxDotPixels(float DrawSize, float CellDots) const;
+	/** 병영이 하는 일 한 줄 (몇 초마다 몇 명 / 금화 / 뼈 / 투척 / 이웃) */
+	FString BuildingSummary(int32 Building) const;
 	/** 싹쓸이 글자 (스킬 한 번에 많이 쓰러뜨렸을 때) */
 	void DrawSkillTexts();
 	/** 맞는 순간 찌그러짐·날아갈 때 떠오름을 넣은 유닛 사각형 (가운데, 반너비, 반높이) */

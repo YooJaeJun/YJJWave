@@ -58,6 +58,7 @@ RANK_HEADS = ("Rank.ColPlace", "Rank.ColScore", "Rank.ColKills", "Rank.ColStars"
 MIRRORED = {
     "LayoutBook": "1c432551573d",
     "FitBookTiles": "4fb1285f5750",
+    "FitBoxGrid": "a59413a6c73c",
     "MapFit": "02f0abb0760e",
     "TreeFitScale": "eadf6c629f54",
     "MakeFont": "e7bd379f7c18",
@@ -225,6 +226,50 @@ def fit_book_tiles(b, count, avail):
         cols += 1
 
 
+def fit_box_grid(b, count, cell, avail):
+    """FitBoxGrid 와 같다"""
+    width = b["CenterW"] - L["BookPad"] * 2
+    gap = L["BoxGap"]
+    cols = min(max(math.floor((width + gap) / (cell + gap)), 1), max(round(L["BoxCols"]), 1))
+    rows = math.ceil(max(count, 1) / cols)
+    return cols, min(cell, (width - (cols - 1) * gap) / cols, (avail + gap) / rows - gap)
+
+
+def check_box_books(s):
+    """병영·영웅 창: 왼쪽 출전 줄 + 가운데 상자 (포켓몬 상자식)"""
+    pad = L["BookPad"]
+    tune_slots = max(int(T.get("LoadoutSlots", 4)), 1)
+    for name, count, cell, slots, row_h, title in (("병영", len(BUILDINGS), L["BoxCell"], tune_slots, L["PartyRowH"], "Book.BarracksTitle"),
+                                                    ("영웅", len(HEROES), L["BoxHeroCell"], 2, L["PartyHeroRowH"], "Book.Heroes")):
+        b = layout_book(s, slots)
+        top = b["Top"] + pad * 2 + L["BigText"]
+        avail = b["Bottom"] - pad - top
+        cols, size = fit_box_grid(b, count, cell, avail)
+        if VERBOSE:
+            notes.append("[%s] %s 상자: %d열 칸 %.0f (디자인 %.0f)" % (s.tag, name, cols, size, cell))
+        if size < cell * HALF:
+            s.problem("%s 상자 칸이 %.0f 로 너무 작아짐 (디자인 %.0f)" % (name, size, cell))
+        if name == "병영":
+            row = min(row_h, (avail + L["BookTileGap"]) / slots - L["BookTileGap"])
+        else:
+            row = row_h
+            if slots * (row + L["BookTileGap"]) - L["BookTileGap"] > avail + 0.5:
+                s.problem("영웅 출전 줄 %d칸이 왼쪽 패널을 넘침" % slots)
+        if row < L["MidText"] + L["SmallText"] + L["PanelPad"] * 2:
+            s.problem("%s 출전 줄 높이 %.0f 가 글자 두 줄보다 작음" % (name, row))
+        row_w = b["ListW"] - pad * 2
+        text_w = row_w - L["PanelPad"] * 3 - min(row - L["PanelPad"] * 2, row_w * L["PartySpriteShare"])
+        for lang in LANGS:
+            s.fit_line(name + " 상자 제목", title, loc(title, lang), L["BigText"], b["CenterW"] - pad * 2, lang, True)
+            head = {"병영": "Book.Loadout", "영웅": "Book.Equipped"}[name]
+            s.fit_line(name + " 출전 줄 제목", head, loc(head, lang).replace("{0}", "4").replace("{1}", "4"), L["BigText"], b["ListW"] - pad * 2, lang, True)
+            keys = ["Building." + x["Name"] for x in BUILDINGS] if name == "병영" else [UNITS[h["Name"]]["NameKey"] for h in HEROES if h["Name"] in UNITS] + ["Book.Locked"]
+            for key in keys:
+                s.fit_line(name + " 출전 줄 이름", key, loc(key, lang), L["MidText"], text_w, lang, True)
+            if name == "영웅":
+                s.fit_line("영웅 잠긴 줄", "UI.HeroSlotLocked", fmt(loc("UI.HeroSlotLocked", lang), int(T.get("HeroSlot2Stage", 3))), L["SmallText"], text_w, lang, True)
+
+
 def map_fit(s):
     """MapFit 과 같다"""
     art_w, art_h = Image.open(os.path.join(ART, "WorldMap.png")).size
@@ -267,7 +312,8 @@ def num(value, default=0.0):
 def check_books(s):
     pad = L["BookPad"]
     tune_slots = int(T.get("LoadoutSlots", 4))
-    screens = (("영웅", len(HEROES), 2), ("주문", len(SPELLS), len(SPELLS)), ("병영", len(BUILDINGS), tune_slots), ("도감", len(RECIPES), 1))
+    # 영웅·병영 창은 상자식 (check_box_books)
+    screens = (("주문", len(SPELLS), len(SPELLS)), ("도감", len(RECIPES), 1))
     for name, count, slots in screens:
         b = layout_book(s, slots)
         grid_top = b["Top"] + pad * 2 + L["BigText"]
@@ -548,6 +594,7 @@ def main():
     for (w, h), strict in [(r, True) for r in RESOLUTIONS] + [(r, False) for r in SMALL_WINDOWS]:
         s = Screen(w, h, strict)
         check_books(s)
+        check_box_books(s)
         check_map(s)
         check_tree(s)
         check_readable(s)

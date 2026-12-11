@@ -359,6 +359,106 @@ void AYJJWaveHUD::FitBookTiles(int32 Count, float Avail, int32& OutCols, float& 
 	}
 }
 
+void AYJJWaveHUD::FitBoxGrid(int32 Count, float Cell, float Avail, int32& OutCols, float& OutCell) const
+{
+	const FYJJUILayout& L = UI();
+	const float Width = Book.CenterW - L.BookPad * Twice;
+	OutCols = FMath::Clamp(FMath::FloorToInt((Width + L.BoxGap) / (Cell + L.BoxGap)), 1, FMath::Max(FMath::RoundToInt(L.BoxCols), 1));
+	const int32 Rows = FMath::DivideAndRoundUp(FMath::Max(Count, 1), OutCols);
+	OutCell = FMath::Min3(Cell, (Width - (OutCols - 1) * L.BoxGap) / OutCols, (Avail + L.BoxGap) / Rows - L.BoxGap);
+}
+
+float AYJJWaveHUD::BoxDotPixels(float DrawSize, float CellDots) const
+{
+	// 전투에서 도트 하나가 차지하는 크기에 비례하되, 화면에서는 정수 px (점 샘플링으로 또렷하게)
+	const float Virtual = FMath::Max(FMath::RoundToFloat(DrawSize / FMath::Max(CellDots, 1.f) * UI().BoxMapScale), 1.f);
+	return FMath::Max(FMath::RoundToFloat(Virtual * ViewScale), 1.f);
+}
+
+void AYJJWaveHUD::DrawBoxUnit(int32 Unit, float CenterX, float FootY, const FLinearColor& Tint)
+{
+	if (!YJJData::Units().IsValidIndex(Unit) || !UnitAtlas.Texture || !UnitAtlas.Texture->GetResource())
+	{
+		return;
+	}
+	const FYJJUILayout& L = UI();
+	const FYJJUnitDef& Def = YJJData::Unit(Unit);
+	// 늘 Units.png 작은 그림 (큰 유닛도 그 줄은 공통 배치)
+	const FYJJAnimRange& Idle = Def.BigRow != INDEX_NONE ? FYJJGameDatabase::Get().DefaultAnims[static_cast<int32>(EYJJAnim::Idle)] : Def.Anim(EYJJAnim::Idle);
+	const int32 Frame = Idle.First + FMath::FloorToInt(AnimClock * L.AnimIdleFps + CenterX) % FMath::Max(Idle.Frames, 1);
+	const float CellDots = UnitAtlas.CellUV.X * UnitAtlas.Texture->GetSizeX() / FMath::Max(Def.Dot, 1);
+	const float Screen = CellDots * BoxDotPixels(Def.DrawSize, CellDots);
+	const FVector2f TopLeft = SnapToScreen(FVector2f(CenterX, FootY)) - FVector2f(FMath::RoundToFloat(Screen * Half), FMath::RoundToFloat(Screen * L.FootAnchor));
+	const FYJJQuadBatch Batch = BeginPointBatch(Canvas->Canvas, UnitAtlas.Texture, 1);
+	AddQuad(Batch, TopLeft, FVector2f(Screen), UnitAtlas.UV(Frame, Def.AtlasRow), UnitAtlas.CellUV, Tint, false);
+}
+
+void AYJJWaveHUD::DrawBoxBuilding(int32 Building, float CenterX, float FootY, const FLinearColor& Tint)
+{
+	if (!YJJData::Buildings().IsValidIndex(Building) || !BuildingAtlas.Texture || !BuildingAtlas.Texture->GetResource())
+	{
+		return;
+	}
+	const FYJJUILayout& L = UI();
+	const float CellDots = BuildingAtlas.CellUV.X * BuildingAtlas.Texture->GetSizeX() / FMath::Max(L.BuildingDot, 1.f);
+	const float Screen = CellDots * BoxDotPixels(L.PlotDrawSize, CellDots);
+	const FVector2f TopLeft = SnapToScreen(FVector2f(CenterX, FootY)) - FVector2f(FMath::RoundToFloat(Screen * Half), FMath::RoundToFloat(Screen * L.PlotAnchor));
+	const FYJJQuadBatch Batch = BeginPointBatch(Canvas->Canvas, BuildingAtlas.Texture, 1);
+	AddQuad(Batch, TopLeft, FVector2f(Screen), BuildingAtlas.UV(YJJData::Building(Building).AtlasCol, 0), BuildingAtlas.CellUV, Tint, false);
+}
+
+void AYJJWaveHUD::DrawBoxCell(int32 Index, float X, float Y, float Size, bool bPicked, bool bEquipped, bool bLocked, TFunctionRef<void(float, float, const FLinearColor&)> DrawSprite)
+{
+	const FYJJUILayout& L = UI();
+	const bool bHover = HoverButton(EButton::BookPick) && ButtonAt(ToVirtual(MouseScreen()))->Index == Index;
+	DrawPanel(X, Y, Size, Size, bPicked ? YJJUI::Highlight : (bHover ? FMath::Lerp(YJJUI::PanelTint, YJJUI::Highlight, Half) : YJJUI::PanelTint), FMath::RoundToInt(L.UiCard));
+	// 잠긴 것은 그림자만 (무엇이 있는지는 보이게)
+	DrawSprite(X + Size * Half, Y + Size * L.BoxFoot, bLocked ? YJJUI::WithAlpha(YJJUI::Ink, L.BoxLockedAlpha) : FLinearColor::White);
+	if (bEquipped)
+	{
+		DrawLabel(CheckGlyph, X + Size - L.PanelPad, Y + Size - L.PanelPad - L.MidText, L.MidText, YJJUI::Good, 1.f);
+	}
+	AddButton(EButton::BookPick, Index, X, Y, Size, Size);
+}
+
+void AYJJWaveHUD::DrawPartyRow(int32 Index, float X, float Y, float W, float H, const FString& Name, const FString& Sub, bool bPicked, TFunctionRef<void(float, float, const FLinearColor&)> DrawSprite)
+{
+	const FYJJUILayout& L = UI();
+	DrawPanel(X, Y, W, H, bPicked ? YJJUI::Highlight : YJJUI::PanelTint, FMath::RoundToInt(L.UiCard));
+	// 왼쪽 정사각 그림 자리, 오른쪽 이름 · 한 줄
+	const float Pad = L.PanelPad;
+	const float Box = FMath::Min(H - Pad * Twice, W * L.PartySpriteShare);
+	DrawPanel(X + Pad, Y + Pad, Box, H - Pad * Twice, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanelDark));
+	DrawSprite(X + Pad + Box * Half, Y + Pad + (H - Pad * Twice) * L.BoxFoot, FLinearColor::White);
+	const float TextX = X + Pad * Twice + Box;
+	const float TextW = W - (TextX - X) - Pad;
+	DrawLabel(Name, TextX, Y + H * Half - L.MidText, L.MidText, YJJUI::Paper, 0.f, TextW);
+	DrawLabel(Sub, TextX, Y + H * Half + Pad * Quarter, L.SmallText, YJJUI::Muted, 0.f, TextW);
+	if (Index != INDEX_NONE)
+	{
+		AddButton(EButton::BookPick, Index, X, Y, W, H);
+	}
+}
+
+FString AYJJWaveHUD::BuildingSummary(int32 Building) const
+{
+	const FYJJBuildingDef& Def = YJJData::Building(Building);
+	const FString Every = FString::Printf(TEXT("%.1f"), Def.SpawnInterval);
+	if (Def.HasUnit())
+	{
+		return YJJLoc::Format(TEXT("UI.PlotSpawn"), { Def.SpawnCount, Every });
+	}
+	if (Def.Throws())
+	{
+		return YJJLoc::Format(TEXT("UI.PlotThrow"), { FMath::RoundToInt(Def.ThrowDamage), Def.ThrowCap, Every });
+	}
+	if (Def.Yield != EYJJYield::None)
+	{
+		return YJJLoc::Format(Def.Yield == EYJJYield::Gold ? TEXT("UI.PlotYieldGold") : TEXT("UI.PlotYieldBones"), { FMath::RoundToInt(Def.YieldAmount), Every });
+	}
+	return YJJLoc::Get(TEXT("UI.PlotAura"));
+}
+
 void AYJJWaveHUD::DrawBookTile(int32 Index, float X, float Y, int32 Icon, bool bPicked, bool bEquipped, float InSize)
 {
 	const FYJJUILayout& L = UI();
@@ -391,59 +491,47 @@ void AYJJWaveHUD::DrawHeroLineup()
 	const FYJJUnitDef& Unit = YJJData::Unit(Hero.Unit);
 	const float Top = Book.Top;
 	const float Bottom = Book.Bottom;
-	// 왼쪽 목록
+	// 왼쪽: 출전 영웅 줄 (포켓몬 파티처럼 세로로). 두 번째 자리는 스테이지를 깨야 열린다
 	const float ListX = Book.ListX;
+	const float Pad = L.BookPad;
 	DrawPanel(ListX, Top, Book.ListW, Bottom - Top, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanel));
-	DrawLabelCentered(YJJLoc::Get(TEXT("Book.Heroes")), ListX + Book.ListW * Half, Top + L.BookPad, L.BigText, YJJUI::Highlight, Book.ListW - L.BookPad * Twice);
-	const float GridTop = Top + L.BookPad * Twice + L.BigText;
-	int32 Cols = 1;
-	float Tile = L.BookTileSize;
-	FitBookTiles(Heroes.Num(), Bottom - L.BookPad - GridTop, Cols, Tile);
-	const float GridW = Cols * Tile + (Cols - 1) * L.BookTileGap;
-	for (int32 Index = 0; Index < Heroes.Num(); ++Index)
-	{
-		const float X = ListX + (Book.ListW - GridW) * Half + (Index % Cols) * (Tile + L.BookTileGap);
-		const float Y = GridTop + (Index / Cols) * (Tile + L.BookTileGap);
-		DrawBookTile(Index, X, Y, Heroes[Index].Portrait, Index == BookView, Index == Equipped, Tile);
-	}
-	// 가운데 큰 영웅 + 출전 자리
-	const float InfoX = Book.InfoX;
-	const float CenterX = Book.CenterX;
-	const float FootY = Top + Book.HeroSize * L.FootAnchor;
-	DrawUnitSprite(Hero.Unit, CenterX, FootY, Book.HeroSize, false);
-	const float SlotY = Bottom - Book.SlotSize - L.BookPad;
-	DrawLabelCentered(YJJLoc::Get(TEXT("Book.Equipped")), CenterX, SlotY - L.MidText, L.MidText, YJJUI::Highlight);
+	DrawLabelCentered(YJJLoc::Get(TEXT("Book.Equipped")), ListX + Book.ListW * Half, Top + Pad, L.BigText, YJJUI::Highlight, Book.ListW - Pad * Twice);
+	const float RowW = Book.ListW - Pad * Twice;
+	float RowY = Top + Pad * Twice + L.BigText;
 	for (int32 Slot = 0; Slot < HeroSlotCount; ++Slot)
 	{
-		const float X = CenterX - (HeroSlotCount * Book.SlotSize + (HeroSlotCount - 1) * L.BookTileGap) * Half + Slot * (Book.SlotSize + L.BookTileGap);
-		DrawPanel(X, SlotY, Book.SlotSize, Book.SlotSize, Slot == 0 ? YJJUI::Highlight : YJJUI::PanelTint, FMath::RoundToInt(L.UiCard));
 		if (Slot == 0)
 		{
-			DrawIcon(Heroes[Equipped].Portrait, X + L.PanelPad, SlotY + L.PanelPad, Book.SlotSize - L.PanelPad * Twice);
+			const int32 HeroUnit = Heroes[Equipped].Unit;
+			DrawPartyRow(Equipped, ListX + Pad, RowY, RowW, L.PartyHeroRowH, YJJLoc::Get(YJJData::Unit(HeroUnit).NameKey), YJJLoc::Get(TEXT("Book.EquippedNow")), Equipped == BookView,
+				[this, HeroUnit](float X, float Foot, const FLinearColor& Tint) { DrawBoxUnit(HeroUnit, X, Foot, Tint); });
 		}
 		else
 		{
-			// "잠김" + 여는 조건 (칸 안에서 줄바꿈)
-			TArray<FString> Lines = WrapText(YJJLoc::Format(TEXT("UI.HeroSlotLocked"), { YJJData::Tune().HeroSlot2Stage }), L.TinyText, Book.SlotSize - L.PanelPad * Twice);
-			const float Step = L.TinyText + L.PanelPad * Quarter;
-			if (L.SmallText + L.PanelPad * Half + Lines.Num() * Step > Book.SlotSize - L.PanelPad)
-			{
-				Lines.Reset();
-			}
-			float LineY = SlotY + (Book.SlotSize - L.SmallText - L.PanelPad * Half - Lines.Num() * Step) * Half + L.SmallText * Half;
-			DrawLabelCentered(YJJLoc::Get(TEXT("Book.Locked")), X + Book.SlotSize * Half, LineY, L.SmallText, YJJUI::Muted, Book.SlotSize - L.PanelPad * Twice);
-			LineY += L.SmallText * Half + L.PanelPad * Half + Step * Half;
-			for (const FString& Line : Lines)
-			{
-				DrawLabelCentered(Line, X + Book.SlotSize * Half, LineY, L.TinyText, YJJUI::Muted);
-				LineY += Step;
-			}
+			DrawPartyRow(INDEX_NONE, ListX + Pad, RowY, RowW, L.PartyHeroRowH, YJJLoc::Get(TEXT("Book.Locked")), YJJLoc::Format(TEXT("UI.HeroSlotLocked"), { YJJData::Tune().HeroSlot2Stage }), false,
+				[](float, float, const FLinearColor&) {});
 		}
+		RowY += L.PartyHeroRowH + L.BookTileGap;
+	}
+	// 가운데: 영웅 상자 (전투와 같은 비율 크기)
+	const float InfoX = Book.InfoX;
+	const float CenterLeft = Book.CenterX - Book.CenterW * Half;
+	DrawPanel(CenterLeft, Top, Book.CenterW, Bottom - Top, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanel));
+	DrawLabelCentered(YJJLoc::Get(TEXT("Book.Heroes")), Book.CenterX, Top + Pad, L.BigText, YJJUI::Highlight, Book.CenterW - Pad * Twice);
+	const float GridTop = Top + Pad * Twice + L.BigText;
+	int32 Cols = 1;
+	float Cell = L.BoxHeroCell;
+	FitBoxGrid(Heroes.Num(), L.BoxHeroCell, Bottom - Pad - GridTop, Cols, Cell);
+	const float GridLeft = Book.CenterX - (Cols * Cell + (Cols - 1) * L.BoxGap) * Half;
+	for (int32 Index = 0; Index < Heroes.Num(); ++Index)
+	{
+		const int32 HeroUnit = Heroes[Index].Unit;
+		DrawBoxCell(Index, GridLeft + (Index % Cols) * (Cell + L.BoxGap), GridTop + (Index / Cols) * (Cell + L.BoxGap), Cell, Index == BookView, Index == Equipped, false,
+			[this, HeroUnit](float X, float Foot, const FLinearColor& Tint) { DrawBoxUnit(HeroUnit, X, Foot, Tint); });
 	}
 	// 오른쪽 설명
 	DrawPanel(InfoX, Top, Book.InfoW, Bottom - Top, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanel));
-	const float Pad = L.BookPad;
-	float RowY = Top + Pad;
+	RowY = Top + Pad;
 	DrawLabel(YJJLoc::Get(Unit.NameKey), InfoX + Pad, RowY, L.TitleText, YJJUI::Highlight, 0.f, Book.InfoW - Pad * Twice);
 	RowY += L.TitleText + L.BookTitleGap;
 	for (const FString& Line : WrapText(YJJLoc::Get(Hero.DescKey), L.SmallText, Book.InfoW - Pad * Twice))

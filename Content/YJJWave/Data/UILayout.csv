@@ -581,3 +581,14 @@ FxSoup,19,Fx 칸: 날아가는 국물
 SoupDrawSize,70,날아가는 국물 그림 크기 (월드)
 SoupArcHeight,0.3,국물 포물선 높이 (거리 비율)
 SoupSpin,1.5,날아가며 도는 바퀴 수
+BoxCell,112,병영 창 가운데 상자 칸 크기
+BoxHeroCell,160,영웅 창 가운데 상자 칸 크기
+BoxCols,6,상자 한 줄 최대 칸 수
+BoxGap,16,상자 칸 사이
+BoxFoot,0.86,상자 칸 안 발 높이 (칸 높이 비율)
+BoxMapScale,0.711,상자 그림 크기 = 전투 그림 크기 × 이것 (도트 하나는 가장 가까운 정수 px: 졸병 1 영웅 2)
+BoxLockedAlpha,0.85,잠긴 칸 그림자 진하기
+PartyRowH,130,왼쪽 출전 줄 한 칸 높이 (병영)
+PartyHeroRowH,170,왼쪽 출전 줄 한 칸 높이 (영웅)
+BuildingDot,4,Buildings.png 도트 한 칸 px (generate_art BUILDING_DOT 과 같게)
+PartySpriteShare,0.34,출전 줄 그림 자리 최대 폭 (줄 폭 비율 나머지는 글자)

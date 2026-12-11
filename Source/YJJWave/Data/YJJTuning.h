@@ -301,6 +301,17 @@ struct FYJJUILayout
 	UPROPERTY() float BookCloseSize = 0.f;   // 왼쪽 위 닫기 버튼 크기
 	UPROPERTY() float BookTitleGap = 0.f;   // 오른쪽 설명: 큰 제목과 설명 사이
 	UPROPERTY() float BookTileMin = 0.f;   // 왼쪽 목록 칸 최소 크기 (더 작아지면 한 줄에 하나 더)
+	UPROPERTY() float BoxCell = 0.f;          // 병영 창 가운데 상자 칸 크기
+	UPROPERTY() float BoxHeroCell = 0.f;      // 영웅 창 가운데 상자 칸 크기
+	UPROPERTY() float BoxCols = 0.f;          // 상자 한 줄 최대 칸 수
+	UPROPERTY() float BoxGap = 0.f;           // 상자 칸 사이
+	UPROPERTY() float BoxFoot = 0.f;          // 상자 칸 안 발 높이 (칸 높이 비율)
+	UPROPERTY() float BoxMapScale = 0.f;      // 상자 그림 크기 = 전투 그림 크기(DrawSize) × 이것, 도트 하나는 가장 가까운 정수 px
+	UPROPERTY() float BoxLockedAlpha = 0.f;   // 잠긴 칸 그림자 진하기
+	UPROPERTY() float PartyRowH = 0.f;        // 왼쪽 출전 줄 한 칸 높이 (병영)
+	UPROPERTY() float PartyHeroRowH = 0.f;    // 왼쪽 출전 줄 한 칸 높이 (영웅)
+	UPROPERTY() float PartySpriteShare = 0.f; // 출전 줄 그림 자리 최대 폭 (줄 폭 비율, 나머지는 글자)
+	UPROPERTY() float BuildingDot = 0.f;      // Buildings.png 도트 한 칸 px (generate_art BUILDING_DOT 과 같게)
 	UPROPERTY() float BookCenterMin = 0.f;   // 전체 화면 창: 가운데(큰 그림·장착 칸) 최소 폭
 	UPROPERTY() float BookSideMin = 0.f;   // 전체 화면 창: 화면이 좁을 때 목록·설명 폭을 이 비율까지 줄인다
 	UPROPERTY() float MapSafeX = 0.f;   // 월드맵: 지역·스테이지 자리 바깥으로 잘리면 안 되는 여백 (그림 너비 비율)
