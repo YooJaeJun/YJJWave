@@ -96,36 +96,6 @@ struct FYJJQuadBatch
 {
 	FBatchedElements* Elements = nullptr;
 	const FTexture* Texture = nullptr;
-	/** UI 검사 프레임에 화면에 그리는 배치면 그린 것을 기록한다 */
-	bool bAudit = false;
-	bool bPoint = false;
-	FName Name;
-	FVector2f TexSize = FVector2f::ZeroVector;
-};
-
-/** UI 검사에서 기록하는 것의 종류 */
-enum class EYJJAuditKind : uint8 { Panel, Box, Quad, Text, Unit };
-
-/** UI 검사: 스크린샷 프레임에 그린 것 하나 (화면 픽셀) */
-struct FYJJAuditItem
-{
-	EYJJAuditKind Kind = EYJJAuditKind::Quad;
-	FVector2f Min = FVector2f::ZeroVector;
-	FVector2f Max = FVector2f::ZeroVector;
-	/** 그림 이름 (Units·UI·Buildings… 또는 유닛 Id) */
-	FName Name;
-	/** 텍스처 한 칸(텍셀)이 화면 몇 px */
-	FVector2f TexelPx = FVector2f::ZeroVector;
-	/** 도트 한 칸이 화면 몇 px (알 때만, 모르면 0) */
-	float DotPx = 0.f;
-	/** 텍스처 안 위치 (아틀라스 줄·칸을 알아내려고) */
-	FVector2f UV0 = FVector2f::ZeroVector;
-	bool bPoint = false;
-	bool bWorld = false;
-	/** 글자 정렬 (0 왼쪽, 0.5 가운데, 1 오른쪽, 모르면 음수) */
-	float AlignX = -1.f;
-	int32 Cell = INDEX_NONE;
-	FString Text;
 };
 
 /** 화면 위쪽 큰 글자 (물량 돌파·학살·보스 처치) */
@@ -243,8 +213,6 @@ public:
 	bool IsScoopDone() const;
 	/** 국자 뜨기가 시작된 지 (실제 시간) */
 	float GetScoopAge() const { return ScoopAge; }
-	/** 다음 프레임에 그린 칸·글자·그림을 기록해 JsonPath 로 쓴다 (스크린샷과 같이) */
-	void RequestAudit(const FString& JsonPath) { AuditPending = JsonPath; }
 	void OpenMapPanel(EYJJMapPanel Panel) { MapPanel = Panel; bTreeOpen = Panel == EYJJMapPanel::Perks; BookView = Panel == EYJJMapPanel::Ranking ? INDEX_NONE : 0; }
 	/** 오토파일럿 스크린샷용: 마우스 대신 이 별의 설명창을 띄운다 (INDEX_NONE이면 마우스) */
 	void SetForcedHoverPerk(int32 Perk) { ForcedHoverPerk = Perk; }
@@ -848,20 +816,4 @@ private:
 	/** 큰 유닛 그림 파일: 앞 + 유닛 Id + 뒤 */
 	static constexpr const TCHAR* BigArtPrefix = TEXT("Big_");
 	static constexpr const TCHAR* BigArtSuffix = TEXT(".png");
-
-	// ---- UI 검사 (yjj 스크린샷과 같은 프레임의 그린 것 목록) ----
-	void AuditAdd(EYJJAuditKind Kind, const FVector2f& TopLeft, const FVector2f& Size) const;
-	void AuditUnit(const FYJJUnitDef& Def, const FVector4f& Rect, float CellPixels, float Dot, bool bWorld) const;
-	void WriteAudit();
-	FString AuditPending;
-	FString AuditPath;
-	bool bAuditFrame = false;
-	/** 지금 전장을 그리는 중 (전장 그림과 UI 를 나눈다) */
-	bool bAuditWorld = false;
-	/** 9칸 판 조각은 판 하나로만 기록한다 */
-	bool bAuditInPanel = false;
-	float AuditAlignX = -1.f;
-	mutable TArray<FYJJAuditItem> AuditItems;
-	/** 이번 검사 프레임에 이미 기록한 전장 유닛 종류 (종류마다 하나만) */
-	mutable TSet<FName> AuditUnitsSeen;
 };

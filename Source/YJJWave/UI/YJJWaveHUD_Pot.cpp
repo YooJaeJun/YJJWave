@@ -187,15 +187,12 @@ float AYJJWaveHUD::DrawPotPanel(float X, float Y, float W)
 	{
 		DrawLabelLeftMiddle(YJJLoc::Format(TEXT("Pot.Next"), { FMath::RoundToInt(Next) }), NumX + CountW + L.PotUiNextGap, RowMid, L.SmallText, YJJUI::Muted, 0.f);
 	}
-	// +뼈: 솥 위에서 떠오르며 사라진다 (오른쪽 숫자·단계 글자와 겹치지 않게). 잠깐 떴다 지는 글자라 UI 검사에서는 효과로 친다
-	const bool bWasWorld = bAuditWorld;
-	bAuditWorld = true;
+	// +뼈: 솥 위에서 떠오르며 사라진다 (오른쪽 숫자·단계 글자와 겹치지 않게).
 	for (const FYJJPotPop& Pop : PotPops)
 	{
 		const float PopT = Pop.Age / FMath::Max(L.PotPlusTime, KINDA_SMALL_NUMBER);
 		DrawLabelCentered(YJJLoc::Format(TEXT("Pot.Plus"), { Pop.Value }), Feet.X, RowMid - L.PotPlusRise * PopT, L.MidText, YJJUI::WithAlpha(YJJUI::Highlight, 1.f - PopT * PopT), 0.f);
 	}
-	bAuditWorld = bWasWorld;
 
 	const float MaxBones = FMath::Max(Broth.Last().Bones, KINDA_SMALL_NUMBER);
 	const float BarY = Y + H - Pad - L.BarH;

@@ -820,15 +820,6 @@ void AYJJWaveHUD::DrawSmallUnits(int32 Begin, int32 End)
 			Sprite.Color = Color;
 		}
 	});
-	if (bAuditFrame)
-	{
-		const float CellPixels = UnitAtlas.CellUV.X * UnitAtlas.Texture->GetSizeX();
-		for (int32 Index = Begin; Index < End; ++Index)
-		{
-			const FYJJUnitDef& Def = Defs[Horde.Type[Sorted[Index]]];
-			AuditUnit(Def, Sprites[Index - Begin].Rect, CellPixels, Def.Dot, true);
-		}
-	}
 }
 
 void AYJJWaveHUD::DrawBigUnit(int32 Slot)
@@ -850,10 +841,6 @@ void AYJJWaveHUD::DrawBigUnit(int32 Slot)
 		: FVector4f(UV0.X, UV0.Y, BigAtlas.CellUV.X, BigAtlas.CellUV.Y);
 	// AI 원화는 쨍해서 땅 위에 붙여 놓은 듯 뜬다 → 땅 빛(조금 어둡고 따뜻하게)을 곱한다
 	Sprite.Color = Horde.Flash[Slot] > 0.f ? YJJUI::HitTint : FLinearColor(L.ArtTintR, L.ArtTintG, L.ArtTintB, 1.f);
-	if (bAuditFrame)
-	{
-		AuditUnit(Def, Sprite.Rect, BigAtlas.CellUV.X * BigAtlas.Texture->GetSizeX(), Def.BigDot, true);
-	}
 }
 
 FVector4f AYJJWaveHUD::UnitRect(const FYJJHordeView& Horde, int32 Slot, float Size, const FVector2f& Feet) const

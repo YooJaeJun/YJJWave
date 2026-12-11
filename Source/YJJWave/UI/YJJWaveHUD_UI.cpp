@@ -23,10 +23,6 @@ void AYJJWaveHUD::DrawBox(float X, float Y, float W, float H, const FLinearColor
 	FCanvasTileItem Item(FVector2D(ViewOffset.X + X * ViewScale, ViewOffset.Y + Y * ViewScale), FVector2D(W * ViewScale, H * ViewScale), Color);
 	Item.BlendMode = SE_BLEND_Translucent;
 	Canvas->DrawItem(Item);
-	if (bAuditFrame && Color.A > 0.f)
-	{
-		AuditAdd(EYJJAuditKind::Box, ViewOffset + FVector2f(X, Y) * ViewScale, FVector2f(W, H) * ViewScale);
-	}
 }
 
 void AYJJWaveHUD::DrawPanel(float X, float Y, float W, float H, const FLinearColor& Color, int32 Cell)
@@ -55,7 +51,6 @@ void AYJJWaveHUD::DrawPanel(float X, float Y, float W, float H, const FLinearCol
 	const float VHs[NineSlice] = { CornerV, UiAtlas.CellUV.Y - CornerV * Twice, CornerV };
 
 	const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, UiAtlas.Texture, NineSlice * NineSlice);
-	bAuditInPanel = true;
 	for (int32 Row = 0; Row < NineSlice; ++Row)
 	{
 		for (int32 Column = 0; Column < NineSlice; ++Column)
@@ -69,14 +64,6 @@ void AYJJWaveHUD::DrawPanel(float X, float Y, float W, float H, const FLinearCol
 			const FVector2f P1(FMath::RoundToFloat(ViewOffset.X + (Xs[Column] + Ws[Column]) * ViewScale), FMath::RoundToFloat(ViewOffset.Y + (Ys[Row] + Hs[Row]) * ViewScale));
 			AddQuad(Batch, P0, P1 - P0, UV0 + FVector2f(Us[Column], Vs[Row]), FVector2f(UWs[Column], VHs[Row]), Color, false);
 		}
-	}
-	bAuditInPanel = false;
-	if (bAuditFrame)
-	{
-		AuditAdd(EYJJAuditKind::Panel, ViewOffset + FVector2f(X, Y) * ViewScale, FVector2f(W, H) * ViewScale);
-		AuditItems.Last().Cell = Cell;
-		// 모서리 도트가 화면 몇 px 인지 (모서리를 줄이면 도트가 찌그러진다)
-		AuditItems.Last().TexelPx = FVector2f(Corner * ViewScale / (CornerU * UiAtlas.Texture->GetSizeX()), Corner * ViewScale / (CornerV * UiAtlas.Texture->GetSizeY()));
 	}
 }
 
@@ -141,14 +128,6 @@ void AYJJWaveHUD::DrawText(const FString& Text, const FSlateFontInfo& Font, floa
 	Item.Font = BaseFont;
 	Item.SlateFontInfo = Font;
 	Canvas->DrawItem(Item);
-	if (bAuditFrame && Color.A > 0.f)
-	{
-		const FVector2D Measured = FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Text, Font);
-		AuditAdd(EYJJAuditKind::Text, ViewOffset + FVector2f(Left, Top) * ViewScale, FVector2f(Measured));
-		AuditItems.Last().Text = Text;
-		AuditItems.Last().AlignX = AuditAlignX;
-	}
-	AuditAlignX = -1.f;
 }
 
 TArray<FString> AYJJWaveHUD::WrapText(const FString& Text, float Size, float MaxWidth)
@@ -192,7 +171,6 @@ void AYJJWaveHUD::DrawLabel(const FString& Text, float X, float Y, float Size, c
 	}
 	float Width = 0.f;
 	const FSlateFontInfo Font = MakeFont(Text, Size, Color.A, MaxWidth, Width);
-	AuditAlignX = AlignX;
 	DrawText(Text, Font, X - Width * AlignX, Y, Color);
 }
 
@@ -268,7 +246,6 @@ void AYJJWaveHUD::DrawLabelLeftMiddle(const FString& Text, float X, float Center
 		return;
 	}
 	MakeFont(Text, Size, Color.A, 0.f, Width);
-	AuditAlignX = AlignX;
 	DrawLabelCentered(Text, X - Width * AlignX + Width * Half, CenterY, Size, Color, 0.f);
 }
 
@@ -285,7 +262,6 @@ void AYJJWaveHUD::DrawLabelCentered(const FString& Text, float CenterX, float Ce
 	const float BaselinePx = static_cast<float>(Measure->GetMaxCharacterHeight(Font) + Measure->GetBaseline(Font));
 	const float GlyphPx = Font.Size * UI().TextCapPerPoint;
 	const float Top = CenterY - (BaselinePx - GlyphPx * Half) / ViewScale;
-	AuditAlignX = AuditAlignX < 0.f ? Half : AuditAlignX;
 	DrawText(Text, Font, CenterX - Width * Half, Top, Color);
 }
 
