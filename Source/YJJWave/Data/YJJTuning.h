@@ -517,7 +517,6 @@ struct FYJJUILayout
 	UPROPERTY() float PotPlusMax = 0.f;   // 한꺼번에 떠 있는 +뼈 수
 	UPROPERTY() float PotPlusTime = 0.f;   // +뼈가 떠올라 사라지는 시간
 	UPROPERTY() float PotPlusRise = 0.f;   // +뼈가 떠오르는 높이
-	UPROPERTY() float PotPlusW = 0.f;   // +뼈 글자 자리 (칸 오른쪽 끝에서)
 	UPROPERTY() float PotTickW = 0.f;   // 단계 눈금 두께
 	UPROPERTY() float PotTickOver = 0.f;   // 눈금이 게이지 위아래로 삐져나오는 길이
 	UPROPERTY() float PotPromptSpeed = 0.f;   // 냄비 위 '뚜껑 열기!' 튀는 빠르기
@@ -725,6 +724,9 @@ struct FYJJUILayout
 	UPROPERTY() float CardBuildingX = 0.f;   // 병영 카드: 막사 그림 가운데 (카드 너비 비율)
 	UPROPERTY() float CardUnitX = 0.f;
 	UPROPERTY() float CardDotScale = 0.f;   // 병영 카드: 막사 도트를 상자 창 그림의 몇 배로 (정수)
+	UPROPERTY() float BoxMaxDot = 0.f;   // 상자 창 그림 도트 하나 최대 크기 (가상 px, 큰 유닛이 칸을 넘지 않게)
+	UPROPERTY() float GroundDot = 0.f;   // 땅 그림 도트 한 칸 px (타이틀 바닥을 정수 배로)
+	UPROPERTY() float CardBuildingArtH = 0.f;   // 병영 카드: 막사 그림 칸 중 발 위로 보이는 높이 비율 (카드에 들어가는 배율 고르기)
 	UPROPERTY() float CardBuildingLift = 0.f;   // 병영 카드: 막사 밑동을 병사 발보다 이만큼 위에 (뒤에 있는 듯)   // 병영 카드: 막사 앞 병사 가운데 (카드 너비 비율)
 	UPROPERTY() float TipW = 0.f;   // 설명창 너비
 	UPROPERTY() float TipLineH = 0.f;   // 설명창 줄 높이

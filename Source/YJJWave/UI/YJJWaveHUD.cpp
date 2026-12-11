@@ -474,6 +474,20 @@ void AYJJWaveHUD::Tick(float DeltaSeconds)
 void AYJJWaveHUD::DrawHUD()
 {
 	Super::DrawHUD();
+	// UI 검사: 지난 프레임에 기록했으면 쓰고, 요청이 있으면 이번 프레임을 기록한다
+	if (bAuditFrame)
+	{
+		WriteAudit();
+		bAuditFrame = false;
+	}
+	if (!AuditPending.IsEmpty())
+	{
+		AuditPath = MoveTemp(AuditPending);
+		AuditPending.Reset();
+		AuditItems.Reset();
+		AuditUnitsSeen.Reset();
+		bAuditFrame = true;
+	}
 	FinishPendingArt();
 	if (!Canvas || !Battle())
 	{
@@ -534,13 +548,17 @@ void AYJJWaveHUD::DrawHUD()
 		}
 		return;
 	}
+	// 전장과 전장 위에 뜨는 숫자는 UI 검사에서 전장으로 친다
+	bAuditWorld = true;
 	DrawWorld();
 	DrawCoinPops();
-	DrawWavePreview();
+	bAuditWorld = false;
+	DrawWaveButton();
 	DrawTalks();
 	DrawBanners();
-	DrawBoil();
+	bAuditWorld = true;
 	DrawSkillTexts();
+	bAuditWorld = false;
 	DrawUnitInfo();
 	if (Battle()->bCardPending && !Battle()->bGameOver)
 	{
@@ -837,6 +855,9 @@ FYJJQuadBatch AYJJWaveHUD::BeginBatch(FCanvas* Target, UTexture2D* Texture, int3
 	Batch.Elements = Target->GetBatchedElements(FCanvas::ET_Triangle, nullptr, Batch.Texture, SE_BLEND_Translucent);
 	Batch.Elements->AddReserveVertices(ExpectedQuads * QuadVertices);
 	Batch.Elements->AddReserveTriangles(ExpectedQuads * QuadTriangles, Batch.Texture, SE_BLEND_Translucent);
+	Batch.bAudit = bAuditFrame && Canvas && Target == Canvas->Canvas;
+	Batch.Name = Texture->GetFName();
+	Batch.TexSize = FVector2f(Texture->GetSizeX(), Texture->GetSizeY());
 	return Batch;
 }
 
@@ -852,6 +873,10 @@ FYJJQuadBatch AYJJWaveHUD::BeginPointBatch(FCanvas* Target, UTexture2D* Texture,
 	Batch.Elements = Target->GetBatchedElements(FCanvas::ET_Triangle, nullptr, Batch.Texture, SE_BLEND_Translucent);
 	Batch.Elements->AddReserveVertices(ExpectedQuads * QuadVertices);
 	Batch.Elements->AddReserveTriangles(ExpectedQuads * QuadTriangles, Batch.Texture, SE_BLEND_Translucent);
+	Batch.bAudit = bAuditFrame && Canvas && Target == Canvas->Canvas;
+	Batch.bPoint = true;
+	Batch.Name = Texture->GetFName();
+	Batch.TexSize = FVector2f(Texture->GetSizeX(), Texture->GetSizeY());
 	return Batch;
 }
 
@@ -900,6 +925,15 @@ void AYJJWaveHUD::AddQuad(const FYJJQuadBatch& Batch, const FVector2f& TopLeft, 
 	const int32 V3 = Batch.Elements->AddVertexf(FVector4f(TopLeft.X, BR.Y, 0.f, 1.f), FVector2f(U0, UV0.Y + UVSize.Y), Color, Proxy);
 	Batch.Elements->AddTriangle(V0, V1, V2, Batch.Texture, SE_BLEND_Translucent);
 	Batch.Elements->AddTriangle(V0, V2, V3, Batch.Texture, SE_BLEND_Translucent);
+	if (Batch.bAudit && !bAuditInPanel && Color.A > 0.f)
+	{
+		AuditAdd(EYJJAuditKind::Quad, TopLeft, Size);
+		FYJJAuditItem& Item = AuditItems.Last();
+		Item.Name = Batch.Name;
+		Item.TexelPx = Size / (UVSize * Batch.TexSize).ComponentMax(FVector2f(KINDA_SMALL_NUMBER));
+		Item.UV0 = UV0;
+		Item.bPoint = Batch.bPoint;
+	}
 }
 
 void AYJJWaveHUD::AddQuadRotated(const FYJJQuadBatch& Batch, const FVector2f& Center, const FVector2f& Size, float Angle, const FVector2f& UV0, const FVector2f& UVSize, const FLinearColor& Color, bool bFlipX) const

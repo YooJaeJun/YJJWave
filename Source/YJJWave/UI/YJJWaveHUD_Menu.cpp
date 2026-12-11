@@ -61,8 +61,17 @@ void AYJJWaveHUD::DrawTitle()
 	const FYJJUILayout& L = UI();
 	const float CenterX = VirtualW * Half;
 
-	// 바닥: 첫 스테이지 땅을 화면 가득, 살짝 어둡게
-	DrawTexture(GroundFor(0), 0.f, 0.f, VirtualW, VirtualHeight, FLinearColor::White);
+	// 바닥: 첫 스테이지 땅을 화면 가득 (가로세로 비율 그대로 가운데를 잘라, 도트 하나 = 화면 정수 px), 살짝 어둡게
+	UTexture2D* Ground = GroundFor(0);
+	if (Ground && Ground->GetResource())
+	{
+		const FVector2f Tex(Ground->GetSizeX(), Ground->GetSizeY());
+		const FVector2f Dots = Tex / FMath::Max(L.GroundDot, 1.f);
+		const float PerDot = FMath::Max(FMath::Max(FMath::CeilToFloat(ScreenSize.Y / Dots.Y), FMath::CeilToFloat(ScreenSize.X / Dots.X)), 1.f);
+		const FVector2f UVSize = ScreenSize / PerDot / Dots;
+		const FYJJQuadBatch Batch = BeginPointBatch(Canvas->Canvas, Ground, 1);
+		AddQuad(Batch, ViewOffset, ScreenSize, (FVector2f::UnitVector - UVSize) * Half, UVSize, FLinearColor::White, false);
+	}
 	DrawBox(0.f, 0.f, VirtualW, VirtualHeight, YJJUI::WithAlpha(YJJUI::Ink, L.TitleShade));
 
 	// 가운데 아래 마지막 냄비 (김이 오른다), 양옆에 졸병 무리와 해골 무리가 노려본다
@@ -371,11 +380,12 @@ void AYJJWaveHUD::FitBoxGrid(int32 Count, float Cell, float Avail, int32& OutCol
 float AYJJWaveHUD::BoxDotPixels(float DrawSize, float CellDots) const
 {
 	// 전투에서 도트 하나가 차지하는 크기에 비례하되, 화면에서는 정수 px (점 샘플링으로 또렷하게)
-	const float Virtual = FMath::Max(FMath::RoundToFloat(DrawSize / FMath::Max(CellDots, 1.f) * UI().BoxMapScale), 1.f);
+	// 큰 유닛(영웅)도 상자 칸을 넘지 않게 BoxMaxDot 까지만
+	const float Virtual = FMath::Clamp(FMath::RoundToFloat(DrawSize / FMath::Max(CellDots, 1.f) * UI().BoxMapScale), 1.f, FMath::Max(UI().BoxMaxDot, 1.f));
 	return FMath::Max(FMath::RoundToFloat(Virtual * ViewScale), 1.f);
 }
 
-void AYJJWaveHUD::DrawBoxUnit(int32 Unit, float CenterX, float FootY, const FLinearColor& Tint)
+void AYJJWaveHUD::DrawBoxUnit(int32 Unit, float CenterX, float FootY, const FLinearColor& Tint, int32 DotScale)
 {
 	if (!YJJData::Units().IsValidIndex(Unit) || !UnitAtlas.Texture || !UnitAtlas.Texture->GetResource())
 	{
@@ -387,13 +397,13 @@ void AYJJWaveHUD::DrawBoxUnit(int32 Unit, float CenterX, float FootY, const FLin
 	const FYJJAnimRange& Idle = Def.BigRow != INDEX_NONE ? FYJJGameDatabase::Get().DefaultAnims[static_cast<int32>(EYJJAnim::Idle)] : Def.Anim(EYJJAnim::Idle);
 	const int32 Frame = Idle.First + FMath::FloorToInt(AnimClock * L.AnimIdleFps + CenterX) % FMath::Max(Idle.Frames, 1);
 	const float CellDots = UnitAtlas.CellUV.X * UnitAtlas.Texture->GetSizeX() / FMath::Max(Def.Dot, 1);
-	const float Screen = CellDots * BoxDotPixels(Def.DrawSize, CellDots);
+	const float Screen = CellDots * BoxDotPixels(Def.DrawSize, CellDots) * DotScale;
 	const FVector2f TopLeft = SnapToScreen(FVector2f(CenterX, FootY)) - FVector2f(FMath::RoundToFloat(Screen * Half), FMath::RoundToFloat(Screen * L.FootAnchor));
 	const FYJJQuadBatch Batch = BeginPointBatch(Canvas->Canvas, UnitAtlas.Texture, 1);
 	AddQuad(Batch, TopLeft, FVector2f(Screen), UnitAtlas.UV(Frame, Def.AtlasRow), UnitAtlas.CellUV, Tint, false);
 }
 
-void AYJJWaveHUD::DrawBoxBuilding(int32 Building, float CenterX, float FootY, const FLinearColor& Tint)
+void AYJJWaveHUD::DrawBoxBuilding(int32 Building, float CenterX, float FootY, const FLinearColor& Tint, int32 DotScale)
 {
 	if (!YJJData::Buildings().IsValidIndex(Building) || !BuildingAtlas.Texture || !BuildingAtlas.Texture->GetResource())
 	{
@@ -401,7 +411,7 @@ void AYJJWaveHUD::DrawBoxBuilding(int32 Building, float CenterX, float FootY, co
 	}
 	const FYJJUILayout& L = UI();
 	const float CellDots = BuildingAtlas.CellUV.X * BuildingAtlas.Texture->GetSizeX() / FMath::Max(L.BuildingDot, 1.f);
-	const float Screen = CellDots * BoxDotPixels(L.PlotDrawSize, CellDots);
+	const float Screen = CellDots * BoxDotPixels(L.PlotDrawSize, CellDots) * DotScale;
 	const FVector2f TopLeft = SnapToScreen(FVector2f(CenterX, FootY)) - FVector2f(FMath::RoundToFloat(Screen * Half), FMath::RoundToFloat(Screen * L.PlotAnchor));
 	const FYJJQuadBatch Batch = BeginPointBatch(Canvas->Canvas, BuildingAtlas.Texture, 1);
 	AddQuad(Batch, TopLeft, FVector2f(Screen), BuildingAtlas.UV(YJJData::Building(Building).AtlasCol, 0), BuildingAtlas.CellUV, Tint, false);

@@ -23,6 +23,10 @@ void AYJJWaveHUD::DrawBox(float X, float Y, float W, float H, const FLinearColor
 	FCanvasTileItem Item(FVector2D(ViewOffset.X + X * ViewScale, ViewOffset.Y + Y * ViewScale), FVector2D(W * ViewScale, H * ViewScale), Color);
 	Item.BlendMode = SE_BLEND_Translucent;
 	Canvas->DrawItem(Item);
+	if (bAuditFrame && Color.A > 0.f)
+	{
+		AuditAdd(EYJJAuditKind::Box, ViewOffset + FVector2f(X, Y) * ViewScale, FVector2f(W, H) * ViewScale);
+	}
 }
 
 void AYJJWaveHUD::DrawPanel(float X, float Y, float W, float H, const FLinearColor& Color, int32 Cell)
@@ -37,7 +41,10 @@ void AYJJWaveHUD::DrawPanel(float X, float Y, float W, float H, const FLinearCol
 	// 아틀라스가 정사각이 아니므로(1024x256) 가로·세로 UV를 따로 계산한다
 	const float CornerU = UiAtlas.CellUV.X * UI().PanelCornerFraction;
 	const float CornerV = UiAtlas.CellUV.Y * UI().PanelCornerFraction;
-	const float Corner = FMath::Min(UI().PanelCorner, FMath::Min(W, H) * Half);
+	// 모서리 도트 하나가 화면 정수 px 이 되게 (아니면 테두리 도트 굵기가 들쭉날쭉)
+	const float CornerDots = CornerU * UiAtlas.Texture->GetSizeX() / FMath::Max(UI().UiDot, 1.f);
+	const float CornerPx = CornerDots * FMath::Max(FMath::RoundToFloat(UI().PanelCorner * ViewScale / FMath::Max(CornerDots, 1.f)), 1.f);
+	const float Corner = FMath::Min(CornerPx / ViewScale, FMath::Min(W, H) * Half);
 	const float Xs[NineSlice] = { X, X + Corner, X + W - Corner };
 	const float Ws[NineSlice] = { Corner, W - Corner * Twice, Corner };
 	const float Ys[NineSlice] = { Y, Y + Corner, Y + H - Corner };
@@ -48,6 +55,7 @@ void AYJJWaveHUD::DrawPanel(float X, float Y, float W, float H, const FLinearCol
 	const float VHs[NineSlice] = { CornerV, UiAtlas.CellUV.Y - CornerV * Twice, CornerV };
 
 	const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, UiAtlas.Texture, NineSlice * NineSlice);
+	bAuditInPanel = true;
 	for (int32 Row = 0; Row < NineSlice; ++Row)
 	{
 		for (int32 Column = 0; Column < NineSlice; ++Column)
@@ -61,6 +69,14 @@ void AYJJWaveHUD::DrawPanel(float X, float Y, float W, float H, const FLinearCol
 			const FVector2f P1(FMath::RoundToFloat(ViewOffset.X + (Xs[Column] + Ws[Column]) * ViewScale), FMath::RoundToFloat(ViewOffset.Y + (Ys[Row] + Hs[Row]) * ViewScale));
 			AddQuad(Batch, P0, P1 - P0, UV0 + FVector2f(Us[Column], Vs[Row]), FVector2f(UWs[Column], VHs[Row]), Color, false);
 		}
+	}
+	bAuditInPanel = false;
+	if (bAuditFrame)
+	{
+		AuditAdd(EYJJAuditKind::Panel, ViewOffset + FVector2f(X, Y) * ViewScale, FVector2f(W, H) * ViewScale);
+		AuditItems.Last().Cell = Cell;
+		// 모서리 도트가 화면 몇 px 인지 (모서리를 줄이면 도트가 찌그러진다)
+		AuditItems.Last().TexelPx = FVector2f(Corner * ViewScale / (CornerU * UiAtlas.Texture->GetSizeX()), Corner * ViewScale / (CornerV * UiAtlas.Texture->GetSizeY()));
 	}
 }
 
@@ -125,6 +141,14 @@ void AYJJWaveHUD::DrawText(const FString& Text, const FSlateFontInfo& Font, floa
 	Item.Font = BaseFont;
 	Item.SlateFontInfo = Font;
 	Canvas->DrawItem(Item);
+	if (bAuditFrame && Color.A > 0.f)
+	{
+		const FVector2D Measured = FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Text, Font);
+		AuditAdd(EYJJAuditKind::Text, ViewOffset + FVector2f(Left, Top) * ViewScale, FVector2f(Measured));
+		AuditItems.Last().Text = Text;
+		AuditItems.Last().AlignX = AuditAlignX;
+	}
+	AuditAlignX = -1.f;
 }
 
 TArray<FString> AYJJWaveHUD::WrapText(const FString& Text, float Size, float MaxWidth)
@@ -168,6 +192,7 @@ void AYJJWaveHUD::DrawLabel(const FString& Text, float X, float Y, float Size, c
 	}
 	float Width = 0.f;
 	const FSlateFontInfo Font = MakeFont(Text, Size, Color.A, MaxWidth, Width);
+	AuditAlignX = AlignX;
 	DrawText(Text, Font, X - Width * AlignX, Y, Color);
 }
 
@@ -243,6 +268,7 @@ void AYJJWaveHUD::DrawLabelLeftMiddle(const FString& Text, float X, float Center
 		return;
 	}
 	MakeFont(Text, Size, Color.A, 0.f, Width);
+	AuditAlignX = AlignX;
 	DrawLabelCentered(Text, X - Width * AlignX + Width * Half, CenterY, Size, Color, 0.f);
 }
 
@@ -259,6 +285,7 @@ void AYJJWaveHUD::DrawLabelCentered(const FString& Text, float CenterX, float Ce
 	const float BaselinePx = static_cast<float>(Measure->GetMaxCharacterHeight(Font) + Measure->GetBaseline(Font));
 	const float GlyphPx = Font.Size * UI().TextCapPerPoint;
 	const float Top = CenterY - (BaselinePx - GlyphPx * Half) / ViewScale;
+	AuditAlignX = AuditAlignX < 0.f ? Half : AuditAlignX;
 	DrawText(Text, Font, CenterX - Width * Half, Top, Color);
 }
 
@@ -883,6 +910,11 @@ void AYJJWaveHUD::HandleMouseDown(bool bRight)
 		case EButton::Spell:
 			PressSpell(static_cast<EYJJSpell>(Button->Index));
 			break;
+		case EButton::CallWave:
+			// 떼는 순간 부른다 (손가락으로 꾹 누르고 있으면 정보만 보고 뗀다)
+			bWaveCallHeld = true;
+			WaveCallPressTime = AnimClock;
+			break;
 		case EButton::Tree:
 			bTreeOpen = true;
 			break;
@@ -1026,6 +1058,15 @@ void AYJJWaveHUD::HandleMouseUp(bool bRight)
 		bDragging = false;
 		return;
 	}
+	if (bWaveCallHeld)
+	{
+		bWaveCallHeld = false;
+		const bool bShort = !bTouchPointer || AnimClock - WaveCallPressTime < UI().LongPressTime;
+		if (bShort && HoverButton(EButton::CallWave))
+		{
+			EditBattle()->CallWave();
+		}
+	}
 	// 끌지 않고 뗐으면 전장 클릭 (짓기·강화·냄비·주문 조준)
 	const bool bClick = bLeftDown && !bLeftDragged;
 	bLeftDown = bLeftDragged = false;
@@ -1099,7 +1140,9 @@ void AYJJWaveHUD::ClickWorld()
 			Nearest = Slot;
 		}
 	}
-	if (Nearest != INDEX_NONE && Plot == INDEX_NONE)
+	// 아래 유닛 정보: 유닛을 누르면 열고, 빈 곳을 누르면 닫는다
+	bUnitInfoOpen = Nearest != INDEX_NONE && Plot == INDEX_NONE;
+	if (bUnitInfoOpen)
 	{
 		PickedType = Units.Type[Nearest];
 		PickedPos = Units.Pos[Nearest];
@@ -1751,7 +1794,7 @@ float AYJJWaveHUD::DrawSeasonings(float X, float Y, float W)
 	const int32 Taken = Current->CardsTaken.Num();
 	if (Taken == 0)
 	{
-		DrawLabelLeftMiddle(YJJLoc::Get(TEXT("UI.SeasoningsNone")), IconsX, MidY, L.TinyText, YJJUI::Muted, 0.f);
+		DrawLabel(YJJLoc::Get(TEXT("UI.SeasoningsNone")), IconsX, MidY - L.TinyText * Half, L.TinyText, YJJUI::Muted, 0.f, IconsW);
 		return H;
 	}
 	const int32 Fit = FMath::Max(FMath::FloorToInt((IconsW + L.SeasoningGap) / (Icon + L.SeasoningGap)), 1);

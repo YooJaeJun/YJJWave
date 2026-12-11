@@ -62,7 +62,9 @@ float AYJJWaveHUD::DrawPotPanel(float X, float Y, float W)
 	const FYJJUILayout& L = UI();
 	const FYJJTuning& T = YJJData::Tune();
 	const float Pad = L.PotUiPad;
+	// 위는 솥, 아래 한 줄은 끓기
 	const float H = L.PotUiH;
+	const float Total = H + L.PotBoilH;
 	const int32 Stage = Current->PotStage();
 	const float OverflowLeft = Current->PotOverflowLeft();
 	const bool bCan = Current->CanOpenPot();
@@ -75,7 +77,7 @@ float AYJJWaveHUD::DrawPotPanel(float X, float Y, float W)
 	const bool bHover = HoverButton(EButton::Pot);
 
 	const float Glow = bCan ? Half + Half * FMath::Sin(AnimClock * L.GlowSpeed) : 0.f;
-	DrawPanel(X, Y, W, H, FMath::Lerp(YJJUI::PanelTint, YJJUI::Highlight, Glow * L.PotUiGlow), FMath::RoundToInt(L.UiPanelDark));
+	DrawPanel(X, Y, W, Total, FMath::Lerp(YJJUI::PanelTint, YJJUI::Highlight, Glow * L.PotUiGlow), FMath::RoundToInt(L.UiPanelDark));
 
 	// 여기부터 솥 그림은 화면 픽셀로 (가상 좌표 × ViewScale)
 	const float Scale = ViewScale;
@@ -176,7 +178,8 @@ float AYJJWaveHUD::DrawPotPanel(float X, float Y, float W)
 	const float NumX = TextX + L.PotUiBoneIcon + L.IconGap;
 	const FString Count = FString::FromInt(FMath::FloorToInt(Current->PotBones()));
 	float CountW = 0.f;
-	MakeFont(Count, L.PotNumberText, 1.f, 0.f, CountW);
+	// 숫자가 커졌다 작아져도 옆 글자가 밀리거나 겹치지 않게 가장 클 때 너비로 자리를 잡는다
+	MakeFont(Count, L.PotNumberText * (1.f + L.PotNumberPopScale), 1.f, 0.f, CountW);
 	const float NumSize = L.PotNumberText * (1.f + PotNumberPop * L.PotNumberPopScale);
 	DrawLabelLeftMiddle(Count, NumX, RowMid, NumSize, FMath::Lerp(YJJUI::Paper, YJJUI::Highlight, PotNumberPop), 0.f);
 	const float Next = Current->PotNextBones();
@@ -184,12 +187,15 @@ float AYJJWaveHUD::DrawPotPanel(float X, float Y, float W)
 	{
 		DrawLabelLeftMiddle(YJJLoc::Format(TEXT("Pot.Next"), { FMath::RoundToInt(Next) }), NumX + CountW + L.PotUiNextGap, RowMid, L.SmallText, YJJUI::Muted, 0.f);
 	}
-	// +뼈: 칸 오른쪽 끝에서 떠오르며 사라진다 (단계 이름과 겹치지 않게 조금만)
+	// +뼈: 솥 위에서 떠오르며 사라진다 (오른쪽 숫자·단계 글자와 겹치지 않게). 잠깐 떴다 지는 글자라 UI 검사에서는 효과로 친다
+	const bool bWasWorld = bAuditWorld;
+	bAuditWorld = true;
 	for (const FYJJPotPop& Pop : PotPops)
 	{
 		const float PopT = Pop.Age / FMath::Max(L.PotPlusTime, KINDA_SMALL_NUMBER);
-		DrawLabelLeftMiddle(YJJLoc::Format(TEXT("Pot.Plus"), { Pop.Value }), TextX + TextW - L.PotPlusW, RowMid - L.PotPlusRise * PopT, L.MidText, YJJUI::WithAlpha(YJJUI::Highlight, 1.f - PopT * PopT), 0.f);
+		DrawLabelCentered(YJJLoc::Format(TEXT("Pot.Plus"), { Pop.Value }), Feet.X, RowMid - L.PotPlusRise * PopT, L.MidText, YJJUI::WithAlpha(YJJUI::Highlight, 1.f - PopT * PopT), 0.f);
 	}
+	bAuditWorld = bWasWorld;
 
 	const float MaxBones = FMath::Max(Broth.Last().Bones, KINDA_SMALL_NUMBER);
 	const float BarY = Y + H - Pad - L.BarH;
@@ -198,8 +204,8 @@ float AYJJWaveHUD::DrawPotPanel(float X, float Y, float W)
 	{
 		DrawBox(TextX + TextW * Mark.Bones / MaxBones - L.PotTickW * Half, BarY - L.PotTickOver, L.PotTickW, L.BarH + L.PotTickOver * Twice, YJJUI::Ink);
 	}
-
-	return H;
+	DrawBoilRow(X + Pad, Y + H, W - Pad * Twice);
+	return Total;
 }
 
 void AYJJWaveHUD::TryHeroCharge()
@@ -246,15 +252,15 @@ void AYJJWaveHUD::DrawUnitInfo()
 	{
 		return;
 	}
-	int32 Slot = SelectedSlot();
-	if (Slot == INDEX_NONE && PickedType != INDEX_NONE)
+	if (!bUnitInfoOpen)
 	{
-		// 고른 유닛이 쓰러졌다: 영웅으로 돌아간다
-		PickedType = INDEX_NONE;
-		Slot = SelectedSlot();
+		return;
 	}
+	const int32 Slot = SelectedSlot();
 	if (Slot == INDEX_NONE)
 	{
+		// 고른 유닛이 쓰러졌다: 닫는다
+		bUnitInfoOpen = false;
 		return;
 	}
 	const FYJJHordeView& Units = View();

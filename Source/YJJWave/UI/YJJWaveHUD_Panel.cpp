@@ -68,13 +68,16 @@ void AYJJWaveHUD::DrawSidePanel()
 		// 스테이지 이름 / 웨이브 a/b, 남은 시간
 		DrawLabel(YJJLoc::Get(Current->StageDef().NameKey), X + Pad, Y + Pad, L.SmallText, YJJUI::Muted);
 		const float WaveY = Y + Pad + L.SmallText;
-		// 웨이브는 방어선을 깨야 열린다 (남은 시간 없음). 오른쪽은 판 시간
+		// 다음 웨이브는 화면 위 버튼과 게이지. 오른쪽은 판 시간
 		DrawLabel(YJJLoc::Format(TEXT("UI.Level"), { Current->Level, Current->NumWaves() }), X + Pad, WaveY, L.BigText, YJJUI::Paper);
 		const int32 Seconds = FMath::FloorToInt(Current->Time);
 		DrawLabel(YJJLoc::Format(TEXT("UI.Timer"), { Seconds / SecondsPerMinute, FString::Printf(TEXT("%02d"), Seconds % SecondsPerMinute) }), X + W - Pad, WaveY, L.BigText, YJJUI::Muted, 1.f);
+		// 오늘의 적·대표 요리·곰탕 단계는 이 칸에 마우스를 올리면 오른쪽에 (왼쪽 판이 화면 아래로 넘치지 않게)
+		const FVector2f Mouse = ToVirtual(MouseScreen());
+		bHeaderHover = Mouse.X >= X && Mouse.X <= X + W && Mouse.Y >= Y && Mouse.Y <= Y + H;
+		HeaderY = Y;
 		Y += H + L.SectionGap;
 	}
-	Y = DrawMetaLines(X, Y, W);
 
 	// ---- 아군 VS 적 (영웅·보스 체력은 머리 위) ----
 	{
@@ -89,27 +92,21 @@ void AYJJWaveHUD::DrawSidePanel()
 		Y += H + L.SectionGap;
 	}
 
-	// ---- 성벽 체력 (0이 되면 패배) ----
+	// ---- 성벽 체력 (0이 되면 패배) + 아래 줄에 금화 · 영혼 ----
 	{
-		const float H = L.TextBarH + Pad * Twice;
+		const float H = L.TextBarH + L.IconGap + L.ResRowH + Pad * Twice;
 		DrawPanel(X, Y, W, H, YJJUI::PanelTint, DarkCell);
-		DrawLabelLeftMiddle(YJJLoc::Get(TEXT("UI.Wall")), X + Pad, Y + H * Half, L.SmallText, YJJUI::Paper, 0.f);
+		DrawLabelLeftMiddle(YJJLoc::Get(TEXT("UI.Wall")), X + Pad, Y + Pad + L.TextBarH * Half, L.SmallText, YJJUI::Paper, 0.f);
 		const float BarX = X + Pad + L.WallLabelW;
 		const float BarW = X + W - Pad - BarX;
 		DrawBar(BarX, Y + Pad, BarW, L.TextBarH, Current->WallHP / FMath::Max(Current->WallMaxHP, KINDA_SMALL_NUMBER), YJJUI::Ally);
 		DrawBarLabel(YJJLoc::Format(TEXT("UI.WallHP"), { FormatCount(FMath::CeilToFloat(Current->WallHP)), FormatCount(Current->WallMaxHP) }), BarX, Y + Pad, BarW, L.TextBarH);
-		Y += H + L.SectionGap;
-	}
-
-	// ---- 금화 · 영혼 (한 줄에 나란히) ----
-	{
-		const float H = L.ResRowH + Pad * Twice;
-		DrawPanel(X, Y, W, H, YJJUI::PanelTint, DarkCell);
 		const float Icon = L.ResRowH;
-		const float CY = Y + Pad + Icon * Half;
-		DrawIcon(FMath::RoundToInt(L.UiCoin), X + Pad, Y + Pad, Icon);
+		const float RowY = Y + Pad + L.TextBarH + L.IconGap;
+		const float CY = RowY + Icon * Half;
+		DrawIcon(FMath::RoundToInt(L.UiCoin), X + Pad, RowY, Icon);
 		DrawLabelLeftMiddle(FormatCount(Current->Gold), X + Pad + Icon + L.IconGap, CY, L.MidText, YJJUI::Gold, 0.f);
-		DrawIcon(FMath::RoundToInt(L.UiSoul), X + W * Half + Pad, Y + Pad, Icon);
+		DrawIcon(FMath::RoundToInt(L.UiSoul), X + W * Half + Pad, RowY, Icon);
 		DrawLabelLeftMiddle(FormatCount(Current->Souls), X + W * Half + Pad + Icon + L.IconGap, CY, L.MidText, YJJUI::Soul, 0.f);
 		Y += H + L.SectionGap;
 	}
@@ -118,34 +115,58 @@ void AYJJWaveHUD::DrawSidePanel()
 	{
 		const TArray<int32>& Slots = Current->Loadout;
 		const float CardW = (W - L.CardGap) * Half;
+		// 카드 아래 (주문·솥·양념) 자리를 남기고 화면 안에 들어오게 카드 높이를 줄인다
+		const int32 CardRows = FMath::Max(FMath::DivideAndRoundUp(Slots.Num(), SideCardColumns), 1);
+		const float Below = L.SpellH + L.CardGap + L.PotUiH + L.PotBoilH + L.SectionGap + L.SeasoningIcon + Pad + Pad * Half;
+		const float CardH = FMath::Min(L.CardH, (VirtualHeight - Y - Below - L.SectionGap - (CardRows - 1) * L.CardGap) / CardRows);
+		// 막사는 카드 안에 들어가는 가장 큰 정수 배 (보이는 그림 높이 = 칸 × CardBuildingArtH)
+		const float BuildingCellDots = BuildingAtlas.Texture ? BuildingAtlas.CellUV.X * BuildingAtlas.Texture->GetSizeX() / FMath::Max(L.BuildingDot, 1.f) : 0.f;
+		const float BuildingCell = BuildingCellDots * BoxDotPixels(L.PlotDrawSize, BuildingCellDots) / ViewScale;
 		for (int32 Slot = 0; Slot < Slots.Num(); ++Slot)
 		{
 			const int32 Index = Slots[Slot];
 			const FYJJBuildingDef& Def = YJJData::Building(Index);
 			const float CX = X + (Slot % SideCardColumns) * (CardW + L.CardGap);
-			const float CY = Y + (Slot / SideCardColumns) * (L.CardH + L.CardGap);
+			const float CY = Y + (Slot / SideCardColumns) * (CardH + L.CardGap);
 			const int32 Cost = Current->BuildCost(Index);
-			DrawPanel(CX, CY, CardW, L.CardH, Index == SelectedBuilding ? YJJUI::Highlight : YJJUI::PanelTint, FMath::RoundToInt(L.UiCard));
-			DrawIcon(Def.IconCol, CX + (CardW - L.CardIcon) * Half, CY + Pad, L.CardIcon);
+			DrawPanel(CX, CY, CardW, CardH, Index == SelectedBuilding ? YJJUI::Highlight : YJJUI::PanelTint, FMath::RoundToInt(L.UiCard));
+			// 막사 그림과 그 앞에 서 있는 병사 (병사 없는 건물은 건물만)
+			// 막사는 상자 창의 정수배로 크게 뒤에, 병사는 그 앞(조금 아래)에 상자 창 크기로
+			const float FootY = CY + CardH - Pad - L.SmallText - L.CardLineGap;
+			int32 BuildingScale = FMath::Max(FMath::RoundToInt(L.CardDotScale), 1);
+			const float BuildingRoom = FootY - L.CardBuildingLift - CY - Pad * Half;
+			while (BuildingScale > 1 && BuildingCell * BuildingScale * L.CardBuildingArtH > BuildingRoom)
+			{
+				--BuildingScale;
+			}
+			DrawBoxBuilding(Index, CX + CardW * (Def.HasUnit() ? L.CardBuildingX : Half), FootY - L.CardBuildingLift, FLinearColor::White, BuildingScale);
+			if (Def.HasUnit())
+			{
+				DrawBoxUnit(Def.Unit, CX + CardW * L.CardUnitX, FootY, FLinearColor::White);
+			}
 			DrawLabel(FString::FromInt(Slot + 1), CX + Pad, CY + Pad * Half, L.SmallText, YJJUI::Paper);
 			const int32 Owned = Current->BuildingCount(Index);
 			if (Owned > 0)
 			{
 				DrawLabel(YJJLoc::Format(TEXT("UI.Owned"), { Owned }), CX + CardW - Pad, CY + Pad * Half, L.SmallText, YJJUI::Highlight, 1.f);
 			}
-			DrawLabelCentered(YJJLoc::Get(Def.NameKey), CX + CardW * Half, CY + Pad + L.CardIcon + L.SmallText * Half, L.SmallText, YJJUI::Paper, CardW - Pad);
-			// 금화 아이콘과 비용 숫자를 같은 높이 가운데로
-			const float CostCY = CY + L.CardH - Pad - L.SmallText * Half;
-			DrawIcon(FMath::RoundToInt(L.UiCoin), CX + Pad, CostCY - L.SmallText * Half, L.SmallText);
-			DrawLabelLeftMiddle(Cost == 0 ? YJJLoc::Get(TEXT("UI.FreeBuild")) : FormatCount(Cost), CX + CardW - Pad, CostCY, L.SmallText, Current->Gold >= Cost ? YJJUI::Gold : YJJUI::Bad, 1.f);
-			AddButton(EButton::BuildCard, Index, CX, CY, CardW, L.CardH);
+			// 아래 줄: 이름 (왼쪽) · 금화 아이콘과 비용 (오른쪽)
+			const float CostCY = CY + CardH - Pad * Half - L.SmallText * Half;
+			const FString CostText = Cost == 0 ? YJJLoc::Get(TEXT("UI.FreeBuild")) : FormatCount(Cost);
+			float CostW = 0.f;
+			MakeFont(CostText, L.SmallText, 1.f, 0.f, CostW);
+			const float CoinX = CX + CardW - Pad * Half - CostW - L.IconGap - L.SmallText;
+			DrawLabelLeftMiddle(YJJLoc::Get(Def.NameKey), CX + Pad * Half, CostCY, L.SmallText, YJJUI::Paper, 0.f);
+			DrawIcon(FMath::RoundToInt(L.UiCoin), CoinX, CostCY - L.SmallText * Half, L.SmallText);
+			DrawLabelLeftMiddle(CostText, CX + CardW - Pad * Half, CostCY, L.SmallText, Current->Gold >= Cost ? YJJUI::Gold : YJJUI::Bad, 1.f);
+			AddButton(EButton::BuildCard, Index, CX, CY, CardW, CardH);
 			if (Index == BuyPopupFor)
 			{
-				BuyPopupY = CY + L.CardH;
+				BuyPopupY = CY + CardH;
 			}
 		}
 		const int32 Rows = FMath::DivideAndRoundUp(Slots.Num(), SideCardColumns);
-		Y += Rows * (L.CardH + L.CardGap) - L.CardGap + L.SectionGap;
+		Y += Rows * (CardH + L.CardGap) - L.CardGap + L.SectionGap;
 
 	}
 
@@ -199,6 +220,10 @@ void AYJJWaveHUD::DrawSidePanel()
 
 	DrawBuyPopup(X, W);
 	DrawSpeedButton();
+	if (bHeaderHover)
+	{
+		DrawMetaLines(L.SidePanelW + Pad, HeaderY, W);
+	}
 }
 
 void AYJJWaveHUD::DrawSpeedButton()

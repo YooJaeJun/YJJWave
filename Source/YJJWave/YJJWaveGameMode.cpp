@@ -300,6 +300,12 @@ void AYJJWaveGameMode::TakeShot(const FString& Name) const
 	const FString Path = FPaths::ProjectSavedDir() / TEXT("Screenshots") / (Name + TEXT(".png"));
 	FScreenshotRequest::RequestScreenshot(Path, true, false);
 	UE_LOG(LogYJJWave, Display, TEXT("[Run] 스크린샷 %s"), *Path);
+	// 같은 화면의 판·글자·그림 목록 (Tools/Check/audit_ui.py 가 검사)
+	const APlayerController* Controller = GetWorld()->GetFirstPlayerController();
+	if (AYJJWaveHUD* HUD = Controller ? Cast<AYJJWaveHUD>(Controller->GetHUD()) : nullptr)
+	{
+		HUD->RequestAudit(FPaths::ChangeExtension(Path, TEXT(".json")));
+	}
 }
 
 void AYJJWaveGameMode::SpawnBenchmark(int32 PerTeam)

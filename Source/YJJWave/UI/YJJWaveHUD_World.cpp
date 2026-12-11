@@ -318,60 +318,115 @@ void AYJJWaveHUD::DrawCoinPops()
 	}
 }
 
-void AYJJWaveHUD::DrawWavePreview()
+void AYJJWaveHUD::DrawWaveButton()
 {
-	// 화면 위 가운데 판: "다음 웨이브 2/3 · 12초" + 올 적 그림과 마리 수 (보스는 붉게)
+	// 화면 위 가운데: 때가 되면 "다음 웨이브" 버튼이 뜬다. 누르면 바로, 안 누르면 게이지가 다 찰 때 저절로
 	const FYJJBattle* Current = Battle();
 	const AYJJWaveGameMode* Mode = GetWorld()->GetAuthGameMode<AYJJWaveGameMode>();
-	if (Current->bGameOver || bTreeOpen || (Mode && Mode->CutsceneLine()))
+	if (Current->bGameOver || bTreeOpen || (Mode && Mode->CutsceneLine()) || !Current->CanCallWave())
 	{
+		bWaveCallHeld = false;
 		return;
 	}
 	const FYJJUILayout& L = UI();
-	const int32 Next = Current->Level;   // 0부터: 다음 웨이브 번호
-	const bool bLast = !Current->StageDef().Waves.IsValidIndex(Next);
+	const FYJJTuning& T = YJJData::Tune();
 	const float Pad = L.TextPad;
-	const FString Title = bLast ? YJJLoc::Get(TEXT("UI.LastWave")) : YJJLoc::Format(TEXT("UI.NextWave"), { Next + 1, Current->NumWaves() });
-	TArray<TPair<int32, int32>> Comers;
-	if (!bLast)
-	{
-		for (const FYJJWaveSpawn& Spawn : Current->StageDef().Waves[Next].Spawns)
-		{
-			// 반격 무리 + 반격 동안 나오는 수 (길마다면 세 길)
-			const int32 Lanes = Spawn.Lane == INDEX_NONE ? YJJLane::Count : 1;
-			const int32 Count = FMath::RoundToInt((Spawn.Rate * Current->StageDef().Waves[Next].Counter + Spawn.Burst) * Lanes);
-			if (Count > 0)
-			{
-				Comers.Emplace(Spawn.Unit, Count);
-			}
-		}
-	}
-	float TitleW = 0.f;
-	MakeFont(Title, L.SmallText, 1.f, 0.f, TitleW);
-	const float Item = L.PreviewIcon + L.PreviewCountW;
-	const float W = FMath::Max(TitleW, Comers.Num() * Item) + Pad * Twice;
-	const float H = Pad * Twice + L.SmallText + (Comers.Num() > 0 ? L.PreviewIcon + L.PreviewGap : 0.f);
+	const float W = L.WaveCallW;
+	const float H = L.WaveCallH;
 	const float X = WorldCenterVirtualX() - W * Half;
 	const float Y = L.PreviewY;
-	DrawPanel(X, Y, W, H, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanelDark));
-	DrawLabel(Title, X + W * Half, Y + Pad, L.SmallText, bLast ? YJJUI::Bad : YJJUI::Paper, Half);
-	const float RowY = Y + Pad + L.SmallText + L.PreviewGap;
-	const float Left = X + (W - Comers.Num() * Item) * Half;
-	for (int32 Index = 0; Index < Comers.Num(); ++Index)
+	const bool bHover = HoverButton(EButton::CallWave);
+	const float Glow = Half + Half * FMath::Sin(AnimClock * L.GlowSpeed);
+	DrawPanel(X, Y, W, H, FMath::Lerp(YJJUI::PanelTint, YJJUI::Highlight, bHover ? 1.f : Glow * Half), FMath::RoundToInt(L.UiCard));
+	const float Icon = L.IconSize;
+	DrawIcon(FMath::RoundToInt(L.UiSkull), X + Pad, Y + (H - L.WaveCallBarH - Pad - Icon) * Half, Icon);
+	const float TX = X + Pad + Icon + L.IconGap;
+	const float TextH = H - L.WaveCallBarH - Pad;
+	DrawLabelLeftMiddle(YJJLoc::Format(TEXT("UI.CallWave"), { Current->Level + 1, Current->NumWaves() }), TX, Y + TextH * L.WaveCallTitleY, L.MidText, YJJUI::Paper, 0.f);
+	const float Left = FMath::Max(Current->WaveDuration() - Current->LevelTime, 0.f);
+	DrawLabelLeftMiddle(YJJLoc::Format(TEXT("UI.CallWaveGold"), { FMath::RoundToInt(Left * T.WaveCallGold) }), TX, Y + TextH * L.WaveCallGoldY, L.SmallText, YJJUI::Gold, 0.f);
+	// 아래 게이지: 다 차면 저절로 시작
+	const float Fill = Current->LevelTime / FMath::Max(Current->WaveDuration(), KINDA_SMALL_NUMBER);
+	DrawBar(X + Pad, Y + H - Pad * Half - L.WaveCallBarH, W - Pad * Twice, L.WaveCallBarH, Fill, YJJUI::Bad);
+	AddButton(EButton::CallWave, 0, X, Y, W, H);
+	// 마우스를 올리면, 손가락이면 꾹 누르고 있으면 길별 적
+	const bool bTouchHold = bTouchPointer && bWaveCallHeld && AnimClock - WaveCallPressTime >= L.LongPressTime;
+	if (bHover && (!bTouchPointer || bTouchHold))
 	{
-		const FYJJUnitDef& Def = YJJData::Unit(Comers[Index].Key);
-		const float IX = Left + Index * Item;
-		DrawUnitSprite(Comers[Index].Key, IX + L.PreviewIcon * Half, RowY + L.PreviewIcon * L.FootAnchor, L.PreviewIcon, true);
-		DrawLabelLeftMiddle(YJJLoc::Format(TEXT("UI.PreviewCount"), { Comers[Index].Value }), IX + L.PreviewIcon, RowY + L.PreviewIcon * Half, L.SmallText, Def.bBoss ? YJJUI::BossText : YJJUI::Paper, 0.f);
+		DrawWaveInfo(X + W * Half, Y + H + L.CardGap);
 	}
 }
 
-void AYJJWaveHUD::DrawBoil()
+void AYJJWaveHUD::DrawWaveInfo(float CenterX, float Top)
 {
-	// 적을 몰아 잡으면 냄비가 끓는다: 냄비 → 보글보글 → 팔팔 끓음 → Fever. 단계마다 아군이 빨라지고 보상이 는다
+	// 길마다 한 줄: 길 이름 + 적 그림 × 마리 수 (한꺼번에 오는 무리 + 게이지 동안 나오는 수)
+	const FYJJBattle* Current = Battle();
+	const FYJJUILayout& L = UI();
+	const int32 Next = Current->Level;
+	if (!Current->StageDef().Waves.IsValidIndex(Next))
+	{
+		return;
+	}
+	const FYJJWaveLevel& Wave = Current->StageDef().Waves[Next];
+	const float Span = Wave.Duration > 0.f ? Wave.Duration : L.WaveInfoSpan;
+	TArray<TPair<int32, int32>> Rows[YJJLane::Count];
+	int32 MostItems = 0;
+	for (int32 Lane = 0; Lane < YJJLane::Count; ++Lane)
+	{
+		for (const FYJJWaveSpawn& Spawn : Wave.Spawns)
+		{
+			if (Spawn.Lane != INDEX_NONE && Spawn.Lane != Lane)
+			{
+				continue;
+			}
+			const int32 Count = FMath::RoundToInt(Spawn.Rate * Span + Spawn.Burst);
+			if (Count <= 0)
+			{
+				continue;
+			}
+			TPair<int32, int32>* Same = Rows[Lane].FindByPredicate([&Spawn](const TPair<int32, int32>& Item) { return Item.Key == Spawn.Unit; });
+			if (Same)
+			{
+				Same->Value += Count;
+			}
+			else
+			{
+				Rows[Lane].Emplace(Spawn.Unit, Count);
+			}
+		}
+		MostItems = FMath::Max(MostItems, Rows[Lane].Num());
+	}
+	const float Pad = L.TextPad;
+	const FString Title = YJJLoc::Get(TEXT("UI.WaveInfo"));
+	float TitleW = 0.f;
+	MakeFont(Title, L.SmallText, 1.f, 0.f, TitleW);
+	const float Item = L.PreviewIcon + L.PreviewCountW;
+	const float NameW = L.WaveInfoLaneW;
+	const float W = FMath::Max(TitleW, NameW + MostItems * Item) + Pad * Twice;
+	const float H = Pad * Twice + L.SmallText + L.PreviewGap + YJJLane::Count * L.PreviewIcon;
+	const float X = CenterX - W * Half;
+	DrawPanel(X, Top, W, H, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanelDark));
+	DrawLabel(Title, X + W * Half, Top + Pad, L.SmallText, YJJUI::Highlight, Half);
+	for (int32 Lane = 0; Lane < YJJLane::Count; ++Lane)
+	{
+		const float RowY = Top + Pad + L.SmallText + L.PreviewGap + Lane * L.PreviewIcon;
+		DrawLabelLeftMiddle(YJJLoc::Get(LaneKeys[Lane]), X + Pad, RowY + L.PreviewIcon * Half, L.SmallText, YJJUI::Muted, 0.f);
+		for (int32 Index = 0; Index < Rows[Lane].Num(); ++Index)
+		{
+			const FYJJUnitDef& Def = YJJData::Unit(Rows[Lane][Index].Key);
+			const float IX = X + Pad + NameW + Index * Item;
+			DrawUnitSprite(Rows[Lane][Index].Key, IX + L.PreviewIcon * Half, RowY + L.PreviewIcon * L.FootAnchor, L.PreviewIcon, true);
+			DrawLabelLeftMiddle(YJJLoc::Format(TEXT("UI.PreviewCount"), { Rows[Lane][Index].Value }), IX + L.PreviewIcon, RowY + L.PreviewIcon * Half, L.SmallText, Def.bBoss || Def.Rank != EYJJRank::Normal ? YJJUI::BossText : YJJUI::Paper, 0.f);
+		}
+	}
+}
+
+void AYJJWaveHUD::DrawBoilRow(float X, float Y, float W)
+{
+	// 솥 판 아래 한 줄: 적을 몰아 잡으면 불이 세진다 (보글보글 → 팔팔 → Fever). 단계 이름 · 끓기 막대 / 지금 받는 효과
 	const FYJJBattle* Current = Battle();
 	const TConstArrayView<FYJJBoilStage> Stages = YJJData::Boil();
-	if (!Current || Current->bGameOver || !Stages.IsValidIndex(Current->BoilStage))
+	if (!Current || !Stages.IsValidIndex(Current->BoilStage))
 	{
 		return;
 	}
@@ -379,62 +434,25 @@ void AYJJWaveHUD::DrawBoil()
 	const FYJJTuning& T = YJJData::Tune();
 	const FYJJBoilStage& Stage = Stages[Current->BoilStage];
 	const bool bFever = Current->FeverLeft > 0.f;
-	const float Heat = Stages.Num() > 1 ? static_cast<float>(Current->BoilStage) / (Stages.Num() - 1) : 0.f;
-	const float X = VirtualW - L.BoilRight - L.BoilW;
-	const float Y = L.BoilTop;
-	DrawPanel(X, Y, L.BoilW, L.BoilH, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanelDark));
-
-	const float PotX = X + L.BoilPad;
-	const float PotY = Y + (L.BoilH - L.BoilPotSize) * Half;
-	const float Scale = ViewScale;
-	DrawIcon(FMath::RoundToInt(L.UiPot), PotX, PotY, L.BoilPotSize);
-	// 냄비 밑 장작불 (냄비 앞에): 단계가 오를수록 크고 많이 일렁인다 (Fx 그림은 화면 픽셀로)
-	{
-		const int32 Flames = Current->BoilStage + 1;
-		const FYJJQuadBatch Batch = BeginPointBatch(Canvas->Canvas, FxAtlas.Texture, Flames);
-		for (int32 Index = 0; Index < Flames; ++Index)
-		{
-			const float Flicker = 1.f + L.BoilFlameFlicker * FMath::Sin(UE_TWO_PI * L.BoilFlameHz * AnimClock + Index);
-			const float Size = L.BoilFlameSize * (1.f + L.BoilFlameGrow * Current->BoilStage) * Flicker;
-			const FVector2f Bottom(PotX + L.BoilPotSize * (Index + 1) / (Flames + 1), PotY + L.BoilPotSize * L.BoilFlameY);
-			AddQuad(Batch, ViewOffset + (Bottom - FVector2f(Size * Half, Size)) * Scale, FVector2f(Size * Scale), FxAtlas.UV(FMath::RoundToInt(L.FxFlame)), FxAtlas.CellUV, FLinearColor::White, false);
-		}
-	}
-	// 거품: 끓을수록 많이, 단계 색으로 떠올라 터진다
-	const int32 Bubbles = FMath::RoundToInt(L.BoilBubbleMax * Heat);
-	if (Bubbles > 0)
-	{
-		const FYJJQuadBatch Batch = BeginPointBatch(Canvas->Canvas, FxAtlas.Texture, Bubbles);
-		const FLinearColor BubbleColor = FMath::Lerp(Stage.Color, FLinearColor::White, Half);
-		for (int32 Index = 0; Index < Bubbles; ++Index)
-		{
-			const float Phase = FMath::Frac(AnimClock * L.BoilBubbleHz + static_cast<float>(Index) / Bubbles);
-			const float BX = PotX + L.BoilPotSize * (Half + L.BoilRimW * (FMath::Frac(Index * BoilBubbleSpread) - Half));
-			const float BY = PotY + L.BoilPotSize * L.BoilRimY - L.BoilBubbleRise * Phase;
-			const float Size = L.BoilBubbleSize * FMath::Sin(Phase * UE_PI);
-			AddQuad(Batch, ViewOffset + FVector2f(BX - Size * Half, BY - Size * Half) * Scale, FVector2f(Size * Scale), FxAtlas.UV(FMath::RoundToInt(L.FxBroth)), FxAtlas.CellUV, BubbleColor, false);
-		}
-	}
-
-	// 단계 이름 (Fever 중엔 툭툭 뛴다) · 끓기 막대 (Fever 중엔 남은 시간) · 지금 받는 효과
-	const float TX = PotX + L.BoilPotSize + L.BoilPad;
-	const float TW = X + L.BoilW - L.BoilPad - TX;
-	float RowY = Y + L.BoilPad;
 	const float Pulse = bFever ? 1.f + L.BoilFeverPulse * FMath::Abs(FMath::Sin(UE_PI * L.BoilFeverHz * AnimClock)) : 1.f;
-	DrawLabel(YJJLoc::Get(Stage.NameKey), TX, RowY, L.MidText * Pulse, Stage.Color);
-	RowY += L.MidText + L.BoilBarGap;
+	const FString Name = YJJLoc::Get(Stage.NameKey);
+	float NameW = 0.f;
+	MakeFont(Name, L.SmallText, 1.f, 0.f, NameW);
+	DrawLabelLeftMiddle(Name, X, Y + L.SmallText * Half, L.SmallText * Pulse, Stage.Color, 0.f);
+	const float BarX = X + NameW + L.IconGap;
+	const float BarW = X + W - BarX;
+	const float BarY = Y + (L.SmallText - L.BoilBarH) * Half;
 	const float Fill = bFever ? Current->FeverLeft / FMath::Max(T.FeverTime, KINDA_SMALL_NUMBER) : Current->Boil / FMath::Max(T.BoilMax, KINDA_SMALL_NUMBER);
-	DrawBar(TX, RowY, TW, L.BoilBarH, Fill, Stage.Color);
+	DrawBar(BarX, BarY, BarW, L.BoilBarH, Fill, Stage.Color);
 	if (!bFever)
 	{
 		// 다음 단계 눈금
 		for (int32 Index = 1; Index + 1 < Stages.Num(); ++Index)
 		{
-			const float TickX = TX + TW * Stages[Index].Threshold / FMath::Max(T.BoilMax, KINDA_SMALL_NUMBER);
-			DrawBox(TickX - L.BoilTickW * Half, RowY, L.BoilTickW, L.BoilBarH, YJJUI::WithAlpha(YJJUI::Paper, L.BoilTickAlpha));
+			const float TickX = BarX + BarW * Stages[Index].Threshold / FMath::Max(T.BoilMax, KINDA_SMALL_NUMBER);
+			DrawBox(TickX - L.BoilTickW * Half, BarY, L.BoilTickW, L.BoilBarH, YJJUI::WithAlpha(YJJUI::Paper, L.BoilTickAlpha));
 		}
 	}
-	RowY += L.BoilBarH + L.BoilBarGap;
 	TArray<FString> Parts;
 	const TPair<const TCHAR*, float> Effects[] = {
 		{ TEXT("Boil.Atk"), Stage.AttackSpeed }, { TEXT("Boil.Move"), Stage.MoveSpeed }, { TEXT("Boil.Gold"), Stage.Gold }, { TEXT("Boil.Bones"), Stage.Bones } };
@@ -445,22 +463,8 @@ void AYJJWaveHUD::DrawBoil()
 			Parts.Add(YJJLoc::Format(Effect.Key, { FMath::RoundToInt((Effect.Value - 1.f) * Percent) }));
 		}
 	}
-	// 한 줄에 BoilEffectsPerLine 개씩 (줄 끝에 점이 남지 않게 효과 단위로 끊는다)
-	TArray<FString> Lines;
-	for (int32 Index = 0; Index < Parts.Num(); Index += BoilEffectsPerLine)
-	{
-		const int32 Count = FMath::Min(BoilEffectsPerLine, Parts.Num() - Index);
-		Lines.Add(FString::Join(TArrayView<const FString>(Parts.GetData() + Index, Count), ListSeparator));
-	}
-	if (Lines.Num() == 0)
-	{
-		Lines = WrapText(YJJLoc::Get(TEXT("Boil.Hint")), L.TinyText, TW);
-	}
-	for (const FString& Line : Lines)
-	{
-		DrawLabel(Line, TX, RowY, L.TinyText, YJJUI::Paper, 0.f, TW);
-		RowY += L.TinyText + L.CardLineGap;
-	}
+	const FString Line = Parts.Num() > 0 ? FString::Join(Parts, ListSeparator) : YJJLoc::Get(TEXT("Boil.Hint"));
+	DrawLabel(Line, X, Y + L.SmallText + L.BoilBarGap, L.TinyText, Parts.Num() > 0 ? YJJUI::Paper : YJJUI::Muted, 0.f, W);
 }
 
 void AYJJWaveHUD::DrawSkillTexts()
@@ -816,6 +820,15 @@ void AYJJWaveHUD::DrawSmallUnits(int32 Begin, int32 End)
 			Sprite.Color = Color;
 		}
 	});
+	if (bAuditFrame)
+	{
+		const float CellPixels = UnitAtlas.CellUV.X * UnitAtlas.Texture->GetSizeX();
+		for (int32 Index = Begin; Index < End; ++Index)
+		{
+			const FYJJUnitDef& Def = Defs[Horde.Type[Sorted[Index]]];
+			AuditUnit(Def, Sprites[Index - Begin].Rect, CellPixels, Def.Dot, true);
+		}
+	}
 }
 
 void AYJJWaveHUD::DrawBigUnit(int32 Slot)
@@ -837,6 +850,10 @@ void AYJJWaveHUD::DrawBigUnit(int32 Slot)
 		: FVector4f(UV0.X, UV0.Y, BigAtlas.CellUV.X, BigAtlas.CellUV.Y);
 	// AI 원화는 쨍해서 땅 위에 붙여 놓은 듯 뜬다 → 땅 빛(조금 어둡고 따뜻하게)을 곱한다
 	Sprite.Color = Horde.Flash[Slot] > 0.f ? YJJUI::HitTint : FLinearColor(L.ArtTintR, L.ArtTintG, L.ArtTintB, 1.f);
+	if (bAuditFrame)
+	{
+		AuditUnit(Def, Sprite.Rect, BigAtlas.CellUV.X * BigAtlas.Texture->GetSizeX(), Def.BigDot, true);
+	}
 }
 
 FVector4f AYJJWaveHUD::UnitRect(const FYJJHordeView& Horde, int32 Slot, float Size, const FVector2f& Feet) const

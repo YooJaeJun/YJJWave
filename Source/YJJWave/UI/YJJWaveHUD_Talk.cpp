@@ -34,6 +34,11 @@ void AYJJWaveHUD::TakeEvents()
 		{
 			AddBanner(Event.Unit > 0 ? YJJLoc::Format(TEXT("UI.CampDown"), { Event.Unit }) : YJJLoc::Get(TEXT("UI.CampsAllDown")), YJJUI::Highlight);
 		}
+		else if (Event.Trigger == EYJJTalkTrigger::WaveStart && Current->Level > 1)
+		{
+			// 웨이브마다 한 줄 (마지막은 진지와 보스를 부수라고)
+			AddBanner(Current->Level >= Current->NumWaves() ? YJJLoc::Get(TEXT("UI.LastWave")) : YJJLoc::Format(TEXT("UI.WaveBanner"), { Current->Level, Current->NumWaves() }), Current->Level >= Current->NumWaves() ? YJJUI::Bad : YJJUI::Highlight);
+		}
 		else if (Event.Trigger == EYJJTalkTrigger::Stall)
 		{
 			// 늘어짐은 하늘색·북소리와 함께 글로도 알린다

@@ -153,6 +153,15 @@ CoinPopFade,0.4,끝에서 흐려지는 비율
 CoinPopSize,22,튀는 금화 그림 크기
 CoinPopGap,4,금화와 숫자 사이
 PreviewY,16,웨이브 예고 판 높이
+WaveCallW,330,다음 웨이브 버튼 너비
+WaveCallH,96,다음 웨이브 버튼 높이
+WaveCallBarH,8,다음 웨이브 버튼 아래 게이지 높이
+WaveCallTitleY,0.38,다음 웨이브 버튼: 제목 줄 가운데 (글자 칸 높이 비율)
+WaveCallGoldY,0.85,다음 웨이브 버튼: 금화 줄 가운데
+WaveInfoSpan,60,마지막 웨이브 정보: 이 초 동안 나오는 수로 센다
+WaveInfoLaneW,90,길별 적 정보: 길 이름 칸 너비
+LongPressTime,0.4,꾹 누르기로 보는 시간 (짧게 떼면 누르기)
+PotBoilH,56,솥 판 아래 끓기 줄 높이
 PreviewIcon,44,웨이브 예고 적 그림 크기
 PreviewCountW,64,웨이브 예고 마리 수 칸
 PreviewGap,6,예고 제목과 그림 사이
@@ -229,7 +238,6 @@ PotPlusInterval,0.15,+뼈를 이만큼 모아서 한 번에 튀긴다 (초)
 PotPlusMax,8,한꺼번에 떠 있는 +뼈 수
 PotPlusTime,0.8,+뼈가 떠올라 사라지는 시간
 PotPlusRise,22,+뼈가 떠오르는 높이
-PotPlusW,44,+뼈 글자 자리 (칸 오른쪽 끝에서)
 PotTickW,3,단계 눈금 두께
 PotTickOver,3,눈금이 게이지 위아래로 삐져나오는 길이
 PotPromptSpeed,6,냄비 위 '뚜껑 열기!' 튀는 빠르기
@@ -387,10 +395,10 @@ TinyText,16,아주 작은 글자
 PanelPad,20,패널 안쪽 여백 (배치용)
 TextPad,24,"글 상자 안쪽 여백: 카드 고르기·설명창 (테두리 두께 포함, 글자가 테두리에 붙지 않게)"
 SidePanelW,420,좌측 패널 너비 (모든 UI가 여기. 전장은 나머지 전부)
-SectionGap,12,패널 칸 사이 간격
-HeaderH,134,스테이지·웨이브 칸 높이
+SectionGap,10,패널 칸 사이 간격
+HeaderH,100,스테이지·웨이브 칸 높이
 ResRowH,34,금화·영혼 줄 아이콘 높이
-SpellH,120,스펠·특성 칸 높이
+SpellH,108,스펠·특성 칸 높이
 BuyH,72,병사 즉시 구매 버튼 높이
 BuyPopupGap,10,구매 팝업: 카드 아래 간격
 BuyCountA,3,구매 버튼 1: 마리 수
@@ -418,9 +426,16 @@ UnitBarWidth,0.55,머리 위 체력 게이지 너비 (그림 크기 비율)
 UnitBarMinW,70,머리 위 체력 게이지 최소 너비 (화면)
 UnitBarH,9,머리 위 체력 게이지 두께
 UnitBarNameGap,20,보스 이름과 게이지 사이
-CardH,142,카드 높이
+CardH,170,카드 높이
 CardGap,10,카드 간격
 CardIcon,60,카드 아이콘 크기
+CardBuildingX,0.42,병영 카드: 막사 그림 가운데 (카드 너비 비율)
+CardUnitX,0.76,병영 카드: 막사 앞 병사 가운데 (카드 너비 비율)
+CardDotScale,2,병영 카드: 막사 도트를 상자 창 그림의 몇 배로 (정수)
+BoxMaxDot,2,상자 창 그림 도트 하나 최대 크기 (가상 px · 큰 유닛이 칸을 넘지 않게)
+GroundDot,3,땅 그림 도트 한 칸 px (타이틀 바닥을 정수 배로)
+CardBuildingArtH,0.87,병영 카드: 막사 그림 칸 중 발 위로 보이는 높이 비율 (카드에 들어가는 배율 고르기)
+CardBuildingLift,10,병영 카드: 막사 밑동을 병사 발보다 이만큼 위에 (뒤에 있는 듯)
 TipW,380,설명창 너비
 TipLineH,30,설명창 줄 높이
 TipOffset,24,설명창: 마우스 오른쪽으로
@@ -493,27 +508,10 @@ BannerTalkGap,18,대사 상자와 겹칠 때 상자 아래로 비키는 간격
 BannerPlateAlpha,0.72,배너 글자 뒤 어두운 판 진하기 (불길·이펙트 위에서도 읽히게)
 BannerPlatePadX,0.6,배너 판 좌우 여백 (글자 크기 비율)
 BannerPlatePadY,0.25,배너 판 위아래 여백 (글자 크기 비율)
-BoilRight,28,끓기 판: 화면 오른쪽 여백
-BoilTop,96,끓기 판: 위 y (옵션 버튼 아래)
-BoilW,360,끓기 판 너비
-BoilH,136,끓기 판 높이
-BoilPad,18,끓기 판 안쪽 여백
-BoilPotSize,84,끓기 판 냄비 크기
 BoilBarH,14,끓기 막대 높이
 BoilBarGap,10,단계 이름·막대·효과 글 사이
 BoilTickW,2,막대 위 단계 눈금 너비
 BoilTickAlpha,0.6,단계 눈금 진하기
-BoilFlameSize,30,냄비 아래 불꽃 크기 (첫 단계)
-BoilFlameGrow,0.3,단계마다 불꽃이 커지는 비율
-BoilFlameHz,7,불꽃 일렁임 초당 번
-BoilFlameFlicker,0.15,불꽃 일렁임 크기 비율
-BoilFlameY,1.12,불꽃 아래 끝 높이 (냄비 크기 비율. 1 넘으면 냄비 밑)
-BoilBubbleMax,6,가장 끓을 때 거품 수
-BoilBubbleSize,11,거품 크기
-BoilBubbleRise,20,거품이 떠오르는 높이
-BoilBubbleHz,1.4,거품 박자 (초당)
-BoilRimY,0.3,냄비 국물 면 높이 (냄비 크기 비율)
-BoilRimW,0.4,거품이 퍼지는 너비 (냄비 크기 비율)
 BoilFeverPulse,0.25,Fever 중 이름이 툭툭 커지는 비율
 BoilFeverHz,3,Fever 박동 초당 번
 BannerTime,2.2,배너가 떠 있는 시간

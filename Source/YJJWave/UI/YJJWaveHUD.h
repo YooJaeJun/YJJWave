@@ -96,6 +96,36 @@ struct FYJJQuadBatch
 {
 	FBatchedElements* Elements = nullptr;
 	const FTexture* Texture = nullptr;
+	/** UI 검사 프레임에 화면에 그리는 배치면 그린 것을 기록한다 */
+	bool bAudit = false;
+	bool bPoint = false;
+	FName Name;
+	FVector2f TexSize = FVector2f::ZeroVector;
+};
+
+/** UI 검사에서 기록하는 것의 종류 */
+enum class EYJJAuditKind : uint8 { Panel, Box, Quad, Text, Unit };
+
+/** UI 검사: 스크린샷 프레임에 그린 것 하나 (화면 픽셀) */
+struct FYJJAuditItem
+{
+	EYJJAuditKind Kind = EYJJAuditKind::Quad;
+	FVector2f Min = FVector2f::ZeroVector;
+	FVector2f Max = FVector2f::ZeroVector;
+	/** 그림 이름 (Units·UI·Buildings… 또는 유닛 Id) */
+	FName Name;
+	/** 텍스처 한 칸(텍셀)이 화면 몇 px */
+	FVector2f TexelPx = FVector2f::ZeroVector;
+	/** 도트 한 칸이 화면 몇 px (알 때만, 모르면 0) */
+	float DotPx = 0.f;
+	/** 텍스처 안 위치 (아틀라스 줄·칸을 알아내려고) */
+	FVector2f UV0 = FVector2f::ZeroVector;
+	bool bPoint = false;
+	bool bWorld = false;
+	/** 글자 정렬 (0 왼쪽, 0.5 가운데, 1 오른쪽, 모르면 음수) */
+	float AlignX = -1.f;
+	int32 Cell = INDEX_NONE;
+	FString Text;
 };
 
 /** 화면 위쪽 큰 글자 (물량 돌파·학살·보스 처치) */
@@ -213,6 +243,8 @@ public:
 	bool IsScoopDone() const;
 	/** 국자 뜨기가 시작된 지 (실제 시간) */
 	float GetScoopAge() const { return ScoopAge; }
+	/** 다음 프레임에 그린 칸·글자·그림을 기록해 JsonPath 로 쓴다 (스크린샷과 같이) */
+	void RequestAudit(const FString& JsonPath) { AuditPending = JsonPath; }
 	void OpenMapPanel(EYJJMapPanel Panel) { MapPanel = Panel; bTreeOpen = Panel == EYJJMapPanel::Perks; BookView = Panel == EYJJMapPanel::Ranking ? INDEX_NONE : 0; }
 	/** 오토파일럿 스크린샷용: 마우스 대신 이 별의 설명창을 띄운다 (INDEX_NONE이면 마우스) */
 	void SetForcedHoverPerk(int32 Perk) { ForcedHoverPerk = Perk; }
@@ -248,6 +280,7 @@ private:
 		ResultMap,
 		Seasoning,
 		Loot,
+		CallWave,
 	};
 
 	/** 기다리지 않는 판 (Horde 밖 필드만). 유닛은 View() */
@@ -350,8 +383,8 @@ private:
 	/** 영웅·보스 머리 위 작은 체력 게이지 */
 	void DrawUnitBars();
 	/** 연속 처치 숫자 (화면 오른쪽, 처치할수록 커지고 붉어진다) */
-	/** 오른쪽 위 끓기 판: 냄비·불·거품, 단계 이름, 끓기 막대, 지금 받는 효과 */
-	void DrawBoil();
+	/** 솥 판 아래 끓기 줄: 단계 이름, 끓기 막대, 지금 받는 효과 */
+	void DrawBoilRow(float X, float Y, float W);
 	float BuyCountOf(int32 Index) const;
 	void DrawPlotTooltip();
 	void DrawTree();
@@ -392,6 +425,9 @@ private:
 	float DrawResultLoot(float X, float W, float RowY, float Alpha);
 	/** 좌측 패널 머리 아래: 곰탕·오늘의 적·대표 요리 (있을 때만, 다음 y 를 돌려준다) */
 	float DrawMetaLines(float X, float Y, float W);
+	/** 왼쪽 맨 위 스테이지 칸에 마우스가 있으면 오늘의 적·대표 요리를 옆에 띄운다 */
+	bool bHeaderHover = false;
+	float HeaderY = 0.f;
 	/** 짓기 카드·숫자 키 칸 → 병영 번호 (출전 병영 순서, 없으면 INDEX_NONE) */
 	int32 LoadoutBuilding(int32 Slot) const;
 	/** 전체 화면 창 공통: 어두운 바탕 + 왼쪽 위 닫기 */
@@ -413,9 +449,9 @@ private:
 	/** 왼쪽 출전 줄 한 칸: 그림 자리 + 이름 + 아래 한 줄. Index 가 INDEX_NONE 이면 누를 수 없다 */
 	void DrawPartyRow(int32 Index, float X, float Y, float W, float H, const FString& Name, const FString& Sub, bool bPicked, TFunctionRef<void(float, float, const FLinearColor&)> DrawSprite);
 	/** 전투와 같은 비율의 작은 유닛 그림 (Units.png, 숨쉬기). 도트 하나 = 정수 px */
-	void DrawBoxUnit(int32 Unit, float CenterX, float FootY, const FLinearColor& Tint);
+	void DrawBoxUnit(int32 Unit, float CenterX, float FootY, const FLinearColor& Tint, int32 DotScale = 1);
 	/** 전투와 같은 비율의 병영 그림 (Buildings.png 1단계) */
-	void DrawBoxBuilding(int32 Building, float CenterX, float FootY, const FLinearColor& Tint);
+	void DrawBoxBuilding(int32 Building, float CenterX, float FootY, const FLinearColor& Tint, int32 DotScale = 1);
 	/** 상자 그림 도트 하나의 화면 px: 전투 크기 × BoxMapScale 을 가장 가까운 정수로 (최소 1) */
 	float BoxDotPixels(float DrawSize, float CellDots) const;
 	/** 병영이 하는 일 한 줄 (몇 초마다 몇 명 / 금화 / 뼈 / 투척 / 이웃) */
@@ -429,8 +465,10 @@ private:
 	void UpdateCoinPops(float Dt);
 	/** 솥 뼈가 늘면 +N을 모아 튀기고 숫자를 툭 키운다 */
 	void UpdatePotPops(float Dt);
-	/** 화면 위 가운데: 다음 웨이브에 무엇이 몇 마리 오는지 */
-	void DrawWavePreview();
+	/** 화면 위 가운데: 다음 웨이브 버튼 (때가 되면 뜬다, 게이지가 다 차면 저절로) */
+	void DrawWaveButton();
+	/** 다음 웨이브 버튼에 올리거나 꾹 누르면: 길마다 무엇이 몇 마리 오는지 */
+	void DrawWaveInfo(float CenterX, float Top);
 	// 타이틀 · 월드맵 (YJJWaveHUD_Menu.cpp)
 	void DrawTitle();
 	void DrawWorldMap();
@@ -633,6 +671,11 @@ private:
 	/** 전장에서 고른 유닛: 종류와 마지막 자리 (슬롯은 재배치로 바뀌니 자리로 다시 찾는다), 없으면 영웅 */
 	int32 PickedType = INDEX_NONE;
 	FVector2f PickedPos = FVector2f::ZeroVector;
+	/** 아래 유닛 정보: 유닛을 누르면 열리고 빈 곳을 누르면 닫힌다 */
+	bool bUnitInfoOpen = false;
+	/** 다음 웨이브 버튼을 누르고 있다 (짧게 떼면 부르고, 꾹 누르면 정보만) */
+	bool bWaveCallHeld = false;
+	float WaveCallPressTime = 0.f;
 	/** 영웅 창 출전 자리 (영웅은 한 판에 하나) */
 	static constexpr int32 HeroSlotCount = 1;
 	/** 도감 가운데 아래 칸 수 (대표 요리 하나) */
@@ -671,9 +714,7 @@ private:
 	/** 지난 프레임에 Fever 였나 (막 끓어 넘칠 때 배너 한 번) */
 	bool bFeverSeen = false;
 	/** 끓기 판 거품이 퍼지는 자리 (번호마다 황금비로 흩는다) */
-	static constexpr float BoilBubbleSpread = 0.618f;
 	/** 끓기 판 효과 글 한 줄에 넣는 효과 수 */
-	static constexpr int32 BoilEffectsPerLine = 2;
 	TArray<FYJJCoinPop> CoinPops;
 	float CoinBudget = 0.f;
 	int32 ComboCount = 0;
@@ -807,4 +848,20 @@ private:
 	/** 큰 유닛 그림 파일: 앞 + 유닛 Id + 뒤 */
 	static constexpr const TCHAR* BigArtPrefix = TEXT("Big_");
 	static constexpr const TCHAR* BigArtSuffix = TEXT(".png");
+
+	// ---- UI 검사 (yjj 스크린샷과 같은 프레임의 그린 것 목록) ----
+	void AuditAdd(EYJJAuditKind Kind, const FVector2f& TopLeft, const FVector2f& Size) const;
+	void AuditUnit(const FYJJUnitDef& Def, const FVector4f& Rect, float CellPixels, float Dot, bool bWorld) const;
+	void WriteAudit();
+	FString AuditPending;
+	FString AuditPath;
+	bool bAuditFrame = false;
+	/** 지금 전장을 그리는 중 (전장 그림과 UI 를 나눈다) */
+	bool bAuditWorld = false;
+	/** 9칸 판 조각은 판 하나로만 기록한다 */
+	bool bAuditInPanel = false;
+	float AuditAlignX = -1.f;
+	mutable TArray<FYJJAuditItem> AuditItems;
+	/** 이번 검사 프레임에 이미 기록한 전장 유닛 종류 (종류마다 하나만) */
+	mutable TSet<FName> AuditUnitsSeen;
 };
