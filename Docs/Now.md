@@ -2,8 +2,10 @@
 
 마지막 고침: 2026-12-12
 
-## 진행 중
-사용자 지시 (2026-12-12):
+## 답 기다리는 질문
+- "다음은 봇 판으로 실제 밸런스를 맞출까요?" (버튼: 네, 밸런스 / 엘리트 시안 먼저)
+
+## 최근 지시 (2026-12-12, 모두 넣음)
 1. 두꺼운 길 + 사건 때 혼선, 기획대로 구현 (`Docs/Plans/TugOfWar.md`)
 2. 엘리트·미니 보스·보스 등급 구현
    - 미니 보스: 몇 웨이브에 하나씩 나오는 상징적인 몬스터. **1·2·3 스테이지에는 아직 넣지 않는다.**
@@ -23,6 +25,14 @@
 - 등급: Units.csv `Rank`. 엘리트 3종(BoarElite·SkelKnight·FattyElite)은 지금 그림 임시 확대 + 발밑 붉은 기운 + 머리 위 게이지. 미니 보스는 Stages.csv `MiniBoss·MiniBossEvery` (1~3 스테이지 빈칸).
 - 상성표 Counters.csv (산양이 없어 Charger 줄은 뺐다), 영웅 스킬 손질.
 - 칸 여는 순서는 길마다 고르게, StartPlots 12, 시작 막사는 길마다 하나.
+
+## 코드 지도 (길·등급)
+- 시뮬 `Sim/YJJHorde`: `Lane` 배열, `LaneSteer`·`InLane`·`LaneOf`·`LaneCenter`, `CountLanes`(FYJJLaneStats), `MoveLane`, `FindNearestEnemy` 길 거르기, 상성은 `Hit` 과 화살 `SourceType`, 스킬 후딜 `Recover`.
+- 전투 `Sim/YJJBattle`: `SetupLines`·`PropDown`(진지 유닛 쓰러진 자리로 소품 찾기), `TickEnemies`(길별 생산·체력 압박), `StartLevel`(반격 무리·미니 보스), `TickStall`·`TickFlank`·`TickHeroLane`, `CheckVictory`, 영웅 AI `TickHeroAI`(HeroSkillGap·위기).
+- 데이터: Units.csv `Tag`·`Rank`, Counters.csv, Skills.csv `Recover`, Stages.csv `Camps`(`유닛@x/y*배율`)·`MiniBoss`·`MiniBossEvery`, Waves.csv `Lane`, Phases.csv(`At·Counter·Calm·Push`).
+- 화면: `DrawWall`(성문 셋), `DrawStallTint`, `DrawEliteAuras`, 배너 `TakeEvents`(Stall·Flank·MiniBossAppear).
+- 표 수치 원본: `Tools/Check/tug_model.py` 의 STAGES (Waves·Phases 는 거기서 뽑았다, 산양→멧돼지 ×2).
+- 편집 요령: 여러 줄 바꾸기는 파이썬 스크립트로 정확히 바꾸고 바뀐 수를 확인한다 (scratchpad 의 edit_lib.py 는 세션마다 사라질 수 있다).
 
 ## 남은 것
 - **밸런스 실측**: 수치는 모델값이다. 짧은 실행(해골 언덕)에서 방어선이 34·87·105·128초에 무너져 모델(68·76·210초)보다 훨씬 빠르다. 게임의 아군 수가 모델보다 훨씬 많다. 봇 판으로 방어선 체력·압박을 다시 맞춰야 한다.
