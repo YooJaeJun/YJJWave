@@ -885,7 +885,8 @@ void FYJJHorde::BeginStrike(int32 Slot, int32 Victim)
 
 void FYJJHorde::StartAttackAnim(int32 Slot)
 {
-	AttackLen[Slot] = FMath::Clamp(AttackInterval[Slot] * Config.AttackAnimShare, Config.AttackAnimTime, Config.AttackAnimMax);
+	// 공격 속도가 빨라져도 동작이 다음 공격보다 길어지지 않게 공격 간격 안으로
+	AttackLen[Slot] = FMath::Min(FMath::Clamp(AttackInterval[Slot] * Config.AttackAnimShare, Config.AttackAnimTime, Config.AttackAnimMax), AttackInterval[Slot]);
 	AttackAnim[Slot] = AttackLen[Slot];
 }
 
