@@ -201,23 +201,29 @@ def bgm_menu():
 # 효과음
 
 def meteor_fall():
-    """떨어지는 운석: 높은 휘파람이 내려가며 바람 소리가 커진다 (Tuning MeteorFallTime 0.6초와 같은 길이)"""
-    whistle = tone(1500, 0.6, "sine", 0.22, end_freq=380, release=0.05)
-    n = len(whistle)
-    wind = noise(0.6, 0.35, 0.5, 0.2, 7)
-    wind = [s * (i / max(n - 1, 1)) ** 2 for i, s in enumerate(wind[:n])]
-    return mix(whistle, wind)
+    """떨어지는 운석: 바람을 가르며 내려오는 쉬이익 (점점 커지는 잡음 + 낮아지는 우르릉 + 옅은 휘파람).
+    Tuning MeteorFallTime 0.6초와 같은 길이, 끝나는 순간 땅에 닿아 폭발음(SFX_MeteorBoom)이 이어진다"""
+    seconds = 0.6
+    rush = noise(seconds, 0.7, 0.0, 0.22, 17)
+    n = len(rush)
+    rush = [v * (0.15 + 0.85 * (i / max(n - 1, 1)) ** 1.6) for i, v in enumerate(rush)]
+    rumble = tone(230, seconds, "triangle", 0.2, end_freq=85, attack=0.05, release=0.02)
+    whistle = tone(950, seconds, "sine", 0.07, end_freq=480, attack=0.08, release=0.02)
+    return mix(rush, rumble, whistle)
 
 
 def explosion():
-    """운석 폭발: 쿵 (낮은 사인) + 퍼지는 잡음 + 튀는 파편 소리"""
-    thump = tone(90, 0.55, "sine", 0.95, end_freq=28, attack=0.002, release=0.35)
-    body = noise(1.1, 0.85, 3.5, 0.06, 8)
+    """운석 폭발: 탁 터지는 파열음 + 쿵 (중저음) + 퍼지는 폭음 + 길게 남는 우르릉 + 튀는 파편.
+    작은 스피커에서도 들리게 중음대를 살린다 (예전 것은 저역만 남아 거의 안 들렸다)"""
+    crack = noise(0.07, 0.95, 38.0, 0.65, 81)
+    thump = tone(140, 0.45, "sine", 0.9, end_freq=45, attack=0.002, release=0.3)
+    body = noise(1.0, 0.8, 4.5, 0.18, 82)
+    rumble = noise(1.3, 0.4, 2.2, 0.03, 83)
     crackle = []
     rng = random.Random(21)
-    for k in range(14):
-        crackle = mix(crackle, silence(rng.uniform(0.05, 0.6)) + noise(0.03, 0.35, 60, 0.6, 30 + k))
-    return mix(thump, body, crackle)
+    for k in range(16):
+        crackle = mix(crackle, silence(rng.uniform(0.04, 0.7)) + noise(0.03, 0.35, 60, 0.6, 30 + k))
+    return mix(crack, thump, body, rumble, crackle)
 
 
 def crowd_shout():
