@@ -7,7 +7,8 @@
 - 궁수 애니 시안 (Saved/PixelTest/PixelArcher: wan_walk_7·wan_attack_7 → walk_dot_*, attack_dot_*) 보여 줌, 움직임 작음. 사용자 질문: '궁수 왜 흐려 보이냐, 쫄병과 같냐' → 도트 크기는 같음(39 도트, 도트 2). 흐린 원인 후보: 외곽선 65%(쫄병 100%), AI 중간색 많음 → 1도트 먹선 + 24색 줄이기 정리 제안.
 - 영웅 효과 시안(고춧가루 연기·뚜껑 원반) 2번씩 썼고 주문과 어긋남(폭발과 비슷, 냄비 전체를 그림) → 사용자 결정 대기.
 - 궁수 흐림 질문 → 숫자상 쫄병과 동일(39도트·도트2·격자·먹선 100%), 다듬기는 사용자가 거절.
-- 애니 수주 진행 중: 궁수 시안 보여 줌(승인 전) → 방패병부터 리그 13종·코드 그림 4종 차례로 Wan 영상 (Saved/PixelTest/PixelUnits/<이름>/wan_unit.py).
+- 방패병 완료 (8dd80ac): 시안 7 톤 맞춤(PixelUnits/tone_match.py) + Wan 걷기·공격 (wan_unit.py, anim_snap.py), Frames/Shield. 사용자: 맘엔 별로지만 넣음.
+- 애니 수주 진행 중: 궁수 애니 시안(승인 전) → 망치꾼부터 리그 13종·코드 그림 4종 차례로 Wan 영상 (Saved/PixelTest/PixelUnits/<이름>/wan_unit.py).
 
 ## 지금 (2026-12-12 밤 늦게)
 - 화면 숫자 검사기(audit_ui) 폐기·코드 삭제. 대신 유닛 그림 검사기 Tools/Check/check_sprites.py (CLAUDE.md 참고).
