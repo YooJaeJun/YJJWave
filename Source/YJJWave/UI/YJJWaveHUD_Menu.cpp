@@ -393,16 +393,19 @@ void AYJJWaveHUD::DrawBoxUnit(int32 Unit, float CenterX, float FootY, const FLin
 	}
 	const FYJJUILayout& L = UI();
 	const FYJJUnitDef& Def = YJJData::Unit(Unit);
-	// 늘 Units.png 작은 그림 (큰 유닛도 그 줄은 공통 배치)
-	const FYJJAnimRange& Idle = Def.BigRow != INDEX_NONE ? FYJJGameDatabase::Get().DefaultAnims[static_cast<int32>(EYJJAnim::Idle)] : Def.Anim(EYJJAnim::Idle);
+	// 큰 유닛(영웅)은 전장과 같은 큰 그림 (읽는 동안만 Units.png 작은 그림, 그 줄은 공통 배치)
+	RequestBigArt(Unit);
+	const FYJJAtlas* Big = BigAtlasFor(Def);
+	const FYJJAtlas& Atlas = Big ? *Big : UnitAtlas;
+	const FYJJAnimRange& Idle = Big ? AnimFor(Def, EYJJAnim::Idle) : (Def.BigRow != INDEX_NONE ? FYJJGameDatabase::Get().DefaultAnims[static_cast<int32>(EYJJAnim::Idle)] : Def.Anim(EYJJAnim::Idle));
 	const int32 Frame = Idle.First + FMath::FloorToInt(AnimClock * L.AnimIdleFps + CenterX) % FMath::Max(Idle.Frames, 1);
-	const float CellDots = UnitAtlas.CellUV.X * UnitAtlas.Texture->GetSizeX() / FMath::Max(Def.Dot, 1);
+	const float CellDots = Atlas.CellUV.X * Atlas.Texture->GetSizeX() / FMath::Max(Big ? Def.BigDot : Def.Dot, 1);
 	const float Screen = CellDots * BoxDotPixels(Def.DrawSize, CellDots) * DotScale;
 	// 발 가운데가 칸 가운데에 오게 (전장 그리기와 같은 FootX 보정, 큰 유닛의 작은 그림은 공통 배치라 그대로)
-	const float FootShift = Def.BigRow != INDEX_NONE ? 0.f : FMath::RoundToFloat((Half - Def.FootX) * Screen);
+	const float FootShift = (Def.BigRow != INDEX_NONE && !Big) ? 0.f : FMath::RoundToFloat((Half - Def.FootX) * Screen);
 	const FVector2f TopLeft = SnapToScreen(FVector2f(CenterX, FootY)) - FVector2f(FMath::RoundToFloat(Screen * Half) - FootShift, FMath::RoundToFloat(Screen * L.FootAnchor));
-	const FYJJQuadBatch Batch = BeginPointBatch(Canvas->Canvas, UnitAtlas.Texture, 1);
-	AddQuad(Batch, TopLeft, FVector2f(Screen), UnitAtlas.UV(Frame, Def.AtlasRow), UnitAtlas.CellUV, Tint, false);
+	const FYJJQuadBatch Batch = BeginPointBatch(Canvas->Canvas, Atlas.Texture, 1);
+	AddQuad(Batch, TopLeft, FVector2f(Screen), Atlas.UV(Frame, Big ? 0 : Def.AtlasRow), Atlas.CellUV, Tint, false);
 }
 
 void AYJJWaveHUD::DrawBoxBuilding(int32 Building, float CenterX, float FootY, const FLinearColor& Tint, int32 DotScale)
