@@ -180,6 +180,8 @@ void FYJJGameDatabase::LoadUnits()
 		Def.Knockback = Row.Knockback;
 		Def.ProjectileSpeed = Row.ProjectileSpeed;
 		Def.ProjectileFrame = Row.ProjectileFrame;
+		Def.ProjectileSize = Row.ProjectileSize;
+		Def.ProjectileSpin = Row.ProjectileSpin;
 		Def.Bounty = Row.Bounty;
 		Def.Souls = Row.Souls;
 		Def.AtlasRow = Row.AtlasRow;

@@ -1347,6 +1347,12 @@ void FYJJHorde::UpdateProjectiles(float Dt)
 		if (Shot.Splash > 0.f)
 		{
 			DamageArea(Shot.Aim, Shot.Splash, Shot.Damage, Shot.Knockback, Victims);
+			// 영웅·보스가 던진 것은 떨어진 자리에 그 영웅의 휘두르기 효과 (투척꾼 폭탄: 냄비 먼지 쾅)
+			const FYJJUnitDef* Source = Shot.SourceType != INDEX_NONE ? &YJJData::Unit(Shot.SourceType) : nullptr;
+			if (Source && (Source->bHero || Source->bBoss))
+			{
+				Slashes.Add({ Shot.Aim, Shot.Splash, Shot.Aim.X >= Shot.Start.X ? 1.f : -1.f, Shot.SourceType });
+			}
 		}
 		else
 		{

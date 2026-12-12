@@ -53,6 +53,10 @@ struct FYJJUnitRow : public FTableRowBase
 	UPROPERTY() float Knockback = 0.f;
 	UPROPERTY() float ProjectileSpeed = 0.f;
 	UPROPERTY() int32 ProjectileFrame = 0;
+	/** 투사체 그림 크기 (월드, 0 = UILayout ProjectileSize) */
+	UPROPERTY() float ProjectileSize = 0.f;
+	/** 투사체가 날며 도는 빠르기 (초당 바퀴, 0 = 나는 방향으로 기울기) */
+	UPROPERTY() float ProjectileSpin = 0.f;
 	UPROPERTY() int32 Bounty = 0;
 	UPROPERTY() float Souls = 0.f;
 	UPROPERTY() int32 AtlasRow = 0;

@@ -953,9 +953,12 @@ void AYJJWaveHUD::DrawProjectiles()
 	}
 	const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, UnitAtlas.Texture, Horde.Projectiles.Num());
 	const int32 Row = FMath::RoundToInt(UI().ProjectileRow);
-	const FVector2f Size(UI().ProjectileSize * Zoom);
 	for (const FYJJProjectile& Shot : Horde.Projectiles)
 	{
+		// 투사체마다 그림 크기·회전 (Units.csv ProjectileSize·ProjectileSpin, 0이면 화살 기본)
+		const FYJJUnitDef* Source = Shot.SourceType != INDEX_NONE ? &YJJData::Unit(Shot.SourceType) : nullptr;
+		const float Spin = Source ? Source->ProjectileSpin : 0.f;
+		const FVector2f Size((Source && Source->ProjectileSize > 0.f ? Source->ProjectileSize : UI().ProjectileSize) * Zoom);
 		// 포물선: 가는 동안 위로 솟았다가 내려온다 (높이는 거리에 비례)
 		const float Total = FVector2f::Distance(Shot.Start, Shot.Aim);
 		const float Done = FVector2f::Distance(Shot.Start, Shot.Pos);
@@ -964,7 +967,9 @@ void AYJJWaveHUD::DrawProjectiles()
 		const float Height = FMath::Sin(T * UE_PI) * Arc;
 		const float Slope = Total > KINDA_SMALL_NUMBER ? FMath::Cos(T * UE_PI) * UE_PI * Arc / Total : 0.f;
 		const FVector2f Dir = (Shot.Aim - Shot.Start).GetSafeNormal();
-		const float Angle = FMath::Atan2(Dir.Y - Slope, Dir.X);
+		// 도는 투사체(폭탄)는 날아온 시간만큼 굴러간다, 나머지는 나는 방향으로 기울인다
+		const float Flown = Shot.Speed > KINDA_SMALL_NUMBER ? Done / Shot.Speed : 0.f;
+		const float Angle = Spin != 0.f ? FMath::Sign(Dir.X) * Flown * Spin * UE_TWO_PI : FMath::Atan2(Dir.Y - Slope, Dir.X);
 		const FVector2f Center = WorldToScreen(Shot.Pos - FVector2f(0.f, Height));
 		AddQuadRotated(Batch, Center, Size, Angle, UnitAtlas.UV(Shot.Frame, Row), UnitAtlas.CellUV, FLinearColor::White, false);
 	}

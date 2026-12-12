@@ -881,6 +881,20 @@ def orb():
     return p.done(UNIT_CELL, UNIT_CELL)
 
 
+BOMB_FRAME = 3           # 투척꾼 폭탄: 투사체 줄 칸 (Units.csv HeroPot ProjectileFrame)
+BOMB_DOT = 2             # 투척꾼 그림과 같은 도트 (Units.csv ProjectileSize 90 = 64도트 x 쫄병 도트)
+BOMB_BODY = (14, 21)     # 폭탄 그림에서 검은 몸통 가운데 (돌 때 축, 칸 가운데에 온다)
+
+
+def bomb():
+    """투척꾼 폭탄 투사체: 투척꾼 그림이 든 폭탄을 같은 도트로 잘라 낸 것 (AI/Frames/Projectile/bomb.png)"""
+    src = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "AI", "Frames", "Projectile", "bomb.png")).convert("RGBA")
+    big = src.resize((src.width * BOMB_DOT, src.height * BOMB_DOT), Image.NEAREST)
+    cell = Image.new("RGBA", (UNIT_CELL, UNIT_CELL))
+    cell.alpha_composite(big, (UNIT_CELL // 2 - BOMB_BODY[0] * BOMB_DOT, UNIT_CELL // 2 - BOMB_BODY[1] * BOMB_DOT))
+    return cell
+
+
 BIG_SUB = 4          # 큰 유닛은 한 칸을 4칸으로 쪼갠 중간 프레임까지 (UILayout BigFrameMul)
 BIG_LOGICAL = 24     # 큰 유닛 한 줄의 논리 칸 수 (0~17 동작, 18 시체, 19~22 숨쉬기) (UILayout BigLogicalCols)
 ACTIONS = [("walk", 0, 8), ("attack", 8, 6), ("hit", 14, 2), ("dazed", 16, 2), ("corpse", 18, 1), ("idle", 19, 4)]
@@ -1032,6 +1046,7 @@ def units_atlas():
     for kind in range(2):
         atlas.alpha_composite(projectile(kind), (kind * UNIT_CELL, PROJECTILE_ROW * UNIT_CELL))
     atlas.alpha_composite(orb(), (2 * UNIT_CELL, PROJECTILE_ROW * UNIT_CELL))
+    atlas.alpha_composite(bomb(), (BOMB_FRAME * UNIT_CELL, PROJECTILE_ROW * UNIT_CELL))
     # 줄(유닛)마다 도트 격자: 유닛이 화면에 그려지는 크기가 달라도 도트 한 칸은 전장에서 같은 크기
     sizes = unit_draw_sizes()
     names = {row: u["name"] for row, u in enumerate(UNITS)}

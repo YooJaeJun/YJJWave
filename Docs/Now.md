@@ -11,7 +11,7 @@
 - (b) 템포: 보통 속도 실행에서 영웅 스킬 오류 없음, 느낌은 사용자 판단. (c) 주문 창 3칸 개편 커밋 0404f52 (상자 칸 유닛 FootX 가운데 맞춤, 체크 표시 오른쪽 위). (d) 병영·전투 궁수 아이콘은 새 궁수 맞음.
 - 사용자: "아웃게임 영웅 이미지 다 깨져 있음". 게임 그리기는 정수 배율로 정상, 원인은 Units.png 영웅 작은 그림(큰 그림을 줄여 만든 것, 먹선 끊김). 대장 = 영웅 Hero(깃털 기사), 교체 대상.
 - 영웅 새 그림 적용 69ff9d0: 대장 21·요리사 21·냄비 7·양념 7 (PixelUnits/hero_frames.py → Frames 384칸, 도트 2배, 발 y 358). Units.csv 영웅 DrawSize 216→270 (전장 키 그대로, 도트 = 쫄병). 영웅 창 DrawBoxUnit 은 큰 그림 사용. 검사기 도트 통과.
-- 영웅 걷기·공격 애니: 대장·요리사·포수 적용됨 (wan_hero.py → anim_hero.py → hero_anim_apply.py). 투척꾼은 방패(냄비 뚜껑) 빼라는 지시 → 폭탄 든 새 시안 3·11 (PixelUnits/HeroPot/pot_redraft.png) 보여 주고 고르기 기다림, 고른 뒤 Frames 정지 그림 → 던지기 Wan 애니 → Big_HeroPot.
+- 영웅 걷기·공격 애니 넷 다 적용 (wan_hero.py → anim_hero.py → hero_anim_apply.py). 투척꾼은 방패 빼고 폭탄 든 시안 11, 평타는 폭탄 투사체 (사거리 200·속도 420·Units.csv ProjectileSize 90·ProjectileSpin 2, 폭탄 그림 AI/Frames/Projectile/bomb.png = generate_art bomb()). Z 스킬 이름 폭탄 연발. 남은 선택: 스킬 Z·X 도 폭탄이 날아가게 (기획안 4단계, 보류).
 - (이전) 영웅 넷 시안: Saved/PixelTest/PixelUnits/hero_drafts.png (hero_gen.py, 101도트 = 지금 전장 영웅 키를 쫄병 도트로 환산, tone_<시드>.png). 대장은 새 디자인(냄비 투구+붉은 깃털+식칼). 사용자 고르기 대기.
 - 적용 방법(승인 뒤): 101도트는 Units.png 64도트 칸에 안 들어감 → 큰 그림 칸(384, BigDot 2)에 새 그림, DrawSize 216→270 (도트 = 쫄병 도트, 그림을 늘리는 게 아니라 새로 그린 도트 크기에 맞춘 것). UI 상자 칸은 큰 그림에서 그리게 코드 수정. 애니는 Wan 으로 다시.
 

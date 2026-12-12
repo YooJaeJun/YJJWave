@@ -323,6 +323,8 @@ struct FYJJUnitDef
 	float Knockback = 0.f;      // 범위 공격이 밀쳐내는 힘
 	float ProjectileSpeed = 0.f;// 0이면 근접
 	int32 ProjectileFrame = 0;  // 투사체 그림 칸 (아틀라스 투사체 줄)
+	float ProjectileSize = 0.f; // 투사체 그림 크기 (월드, 0 = UILayout ProjectileSize)
+	float ProjectileSpin = 0.f; // 날며 도는 빠르기 (초당 바퀴, 0 = 나는 방향으로 기울기)
 	int32 Bounty = 0;           // 처치 금화 (적만)
 	float Souls = 0.f;          // 처치 영혼 (적만)
 	int32 AtlasRow = 0;         // Units.png 줄
