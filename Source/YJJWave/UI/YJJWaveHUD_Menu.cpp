@@ -15,7 +15,8 @@ void AYJJWaveHUD::DrawTexture(UTexture2D* Texture, float X, float Y, float W, fl
 	{
 		return;
 	}
-	const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, Texture, 1);
+	// 월드맵은 도트 그림: 점 샘플링 (보간하면 점이 번진다)
+	const FYJJQuadBatch Batch = Texture == WorldMapTexture ? BeginPointBatch(Canvas->Canvas, Texture, 1) : BeginBatch(Canvas->Canvas, Texture, 1);
 	AddQuad(Batch, ViewOffset + FVector2f(X, Y) * ViewScale, FVector2f(W, H) * ViewScale, FVector2f::ZeroVector, FVector2f::UnitVector, Color, false);
 }
 

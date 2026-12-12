@@ -2710,10 +2710,21 @@ def ground_outer(P=GROUND_FOREST):
 WORLD_MAP_SIZE = (1920, 1080)
 
 
+WORLD_MAP_DOT = 2                       # AI/Pixel/WorldMapWide.png 도트 하나 = 2px (688x384 도트)
+WORLD_MAP_CROP = (24, 12, 664, 372)      # 도트 단위로 가운데 640x360 (16:9) 을 잘라 정수 3배 = 1920x1080
+
+
 def ai_world_map():
-    """월드맵: AI 원화 (Approved/WorldMapWide.png, 사용자 승인 시안 화풍) 를 16:9 로 잘라 키운다.
+    """월드맵: 도트판 원화 (AI/Pixel/WorldMapWide.png) 를 도트 단위로 16:9 로 잘라 정수 배(NEAREST)로 키운다.
+    예전엔 LANCZOS 로 늘려 점이 다 번졌다 (2026-12-12 지적). 도트판이 없으면 손그림을 예전처럼 맞춘다.
     지역·스테이지 자리는 Regions.csv / Stages.csv MapX·MapY (이 그림 기준)"""
-    img = Image.open(ai_art("WorldMapWide.png")).convert("RGBA")
+    path = ai_art("WorldMapWide.png")
+    img = Image.open(path).convert("RGBA")
+    if os.sep + "Pixel" + os.sep in path:
+        dots = img.resize((img.width // WORLD_MAP_DOT, img.height // WORLD_MAP_DOT), Image.NEAREST).crop(WORLD_MAP_CROP)
+        scale = WORLD_MAP_SIZE[0] // dots.width
+        assert dots.width * scale == WORLD_MAP_SIZE[0] and dots.height * scale == WORLD_MAP_SIZE[1]
+        return dots.resize(WORLD_MAP_SIZE, Image.NEAREST)
     w, h = img.size
     target = WORLD_MAP_SIZE[0] / WORLD_MAP_SIZE[1]
     if w / h > target:
