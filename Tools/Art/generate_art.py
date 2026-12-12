@@ -1001,8 +1001,10 @@ def big_atlas(name):
                 img = draw_unit(u, old_pose(action, phase), out=cell)
             index = frame * sub_count + sub
             atlas.alpha_composite(img, ((index % BIG_SHEET_COLS) * cell, (index // BIG_SHEET_COLS) * cell))
-    # 영웅은 메뉴(영웅 고르기)에서 크게 그려지므로 전장 도트보다 잘게
-    return dot_pass(atlas, unit_dots()[name][1], cell=cell)
+    # 영웅은 메뉴(영웅 고르기)에서 크게 그려지므로 전장 도트보다 잘게.
+    # 큰 그림 도트 1 이하 = 매끈한 고해상도 그림 (도트를 찍지 않고, 게임도 부드럽게 보간해 그린다)
+    dots = unit_dots()[name][1]
+    return dot_pass(atlas, dots, cell=cell) if dots > 1 else atlas
 
 
 PROP_W, PROP_H = 1024, 256   # Props.png 한 칸 (길목 바위: 가로로 긴 무더기)

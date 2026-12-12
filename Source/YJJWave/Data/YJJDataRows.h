@@ -80,6 +80,7 @@ struct FYJJUnitRow : public FTableRowBase
 	UPROPERTY() float FootY = 0.f;
 	/** 그림 도트 한 칸 (Units.png 작은 그림, Big_이름.png 큰 그림). Tools/Art/generate_art.py 가 이 값으로 도트를 찍는다 */
 	UPROPERTY() int32 Dot = 0;
+	/** 큰 그림 도트 1 = 매끈한 고해상도 그림 (도트를 안 찍고 게임도 부드럽게 그린다) */
 	UPROPERTY() int32 BigDot = 0;
 	UPROPERTY() FString PromoteTo;
 	UPROPERTY() int32 PromoteKills = 0;

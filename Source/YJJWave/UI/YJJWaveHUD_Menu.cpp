@@ -414,6 +414,15 @@ void AYJJWaveHUD::DrawBoxUnit(int32 Unit, float CenterX, float FootY, const FLin
 	const FYJJAtlas& Atlas = Big ? *Big : UnitAtlas;
 	const FYJJAnimRange& Idle = Big ? AnimFor(Def, EYJJAnim::Idle) : (Def.BigRow != INDEX_NONE ? FYJJGameDatabase::Get().DefaultAnims[static_cast<int32>(EYJJAnim::Idle)] : Def.Anim(EYJJAnim::Idle));
 	const int32 Frame = Idle.First + FMath::FloorToInt(AnimClock * L.AnimIdleFps + CenterX) % FMath::Max(Idle.Frames, 1);
+	if (Big && Def.IsSmoothArt())
+	{
+		// 매끈한 그림: 도트 정수 배 없이 전장 크기에 비례해 부드럽게
+		const float Smooth = Def.DrawSize * L.BoxMapScale * ViewScale * DotScale;
+		const FVector2f SmoothTopLeft = SnapToScreen(FVector2f(CenterX, FootY)) - FVector2f(Smooth * Half - (Half - Def.FootX) * Smooth, Smooth * Def.FootY);
+		const FYJJQuadBatch SmoothBatch = BeginBatch(Canvas->Canvas, Atlas.Texture, 1);
+		AddQuad(SmoothBatch, SmoothTopLeft, FVector2f(Smooth), Atlas.UV(Frame, 0), Atlas.CellUV, Tint, false);
+		return;
+	}
 	const float CellDots = Atlas.CellUV.X * Atlas.Texture->GetSizeX() / FMath::Max(Big ? Def.BigDot : Def.Dot, 1);
 	const float Screen = CellDots * BoxDotPixels(Def.DrawSize, CellDots) * DotScale;
 	// 발 가운데가 칸 가운데에 오게 (전장 그리기와 같은 FootX 보정, 큰 유닛의 작은 그림은 공통 배치라 그대로)

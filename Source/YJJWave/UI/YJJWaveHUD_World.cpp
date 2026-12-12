@@ -877,8 +877,10 @@ void AYJJWaveHUD::DrawBigUnit(int32 Slot)
 	const FYJJAtlas& BigAtlas = *BigAtlasFor(Def);
 	const FVector2f UV0 = BigAtlas.UV(Frame, 0, FMath::Min(FMath::FloorToInt(Sub * BigAtlas.FrameMul), BigAtlas.FrameMul - 1));
 	const bool bFlip = Horde.FaceLeft[Slot] != 0;
-	FYJJSpriteInstance& Sprite = FYJJSpriteRenderItem::Add(Canvas->Canvas, WorldSpriteResource(BigAtlas.Texture), 1)[0];
-	Sprite.Rect = SnapRect(UnitRect(Horde, Slot, Size, Feet));
+	// 매끈한 그림은 확대해도 보간 (점 샘플링하면 계단이 진다), 자리도 정수 px 로 끊지 않는다
+	const bool bSmooth = Def.IsSmoothArt();
+	FYJJSpriteInstance& Sprite = FYJJSpriteRenderItem::Add(Canvas->Canvas, bSmooth ? BigAtlas.Texture->GetResource() : WorldSpriteResource(BigAtlas.Texture), 1)[0];
+	Sprite.Rect = bSmooth ? UnitRect(Horde, Slot, Size, Feet) : SnapRect(UnitRect(Horde, Slot, Size, Feet));
 	Sprite.UV = bFlip
 		? FVector4f(UV0.X + BigAtlas.CellUV.X, UV0.Y, -BigAtlas.CellUV.X, BigAtlas.CellUV.Y)
 		: FVector4f(UV0.X, UV0.Y, BigAtlas.CellUV.X, BigAtlas.CellUV.Y);
@@ -972,7 +974,9 @@ void AYJJWaveHUD::DrawDying()
 		{
 			continue;
 		}
-		const FYJJQuadBatch Batch = bPixelSnap ? BeginPointBatch(Canvas->Canvas, Atlas.Texture, Dying.Num()) : BeginBatch(Canvas->Canvas, Atlas.Texture, Dying.Num());
+		const FYJJUnitDef* BigOwner = Pass == 0 ? nullptr : YJJData::Units().FindByPredicate([Pass](const FYJJUnitDef& Unit) { return Unit.BigRow == Pass - 1; });
+		const bool bSmooth = BigOwner && BigOwner->IsSmoothArt();
+		const FYJJQuadBatch Batch = bPixelSnap && !bSmooth ? BeginPointBatch(Canvas->Canvas, Atlas.Texture, Dying.Num()) : BeginBatch(Canvas->Canvas, Atlas.Texture, Dying.Num());
 		for (const FYJJDying& Body : Dying)
 		{
 			const FYJJUnitDef& Def = YJJData::Unit(Body.Type);
