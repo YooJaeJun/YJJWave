@@ -36,14 +36,21 @@ AI_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "AI")
 PIXEL_GROUND_CELL = 3        # 도트 바닥: 다 이어 붙인 뒤 이 칸(px) 격자로 맞춘다 (기본 확대에서 화면 약 1px, 최대 확대 약 3px)
 
 
+# 유닛이 아닌 그림(바닥·성벽·건물·UI·아이콘·월드맵)은 손그림 원본으로 되돌렸다 (2026-12-13 사용자 지시: 도트 이전 그림으로 복구).
+# AI/Pixel 도트판은 아직 도트로 남은 유닛만 쓴다
+HANDDRAWN = {"GroundForest.png", "GroundGraveyard.png", "GroundMountain.png", "StoneWall.png", "Rocks.png", "Fort.png",
+             "CampTent.png", "CampTower.png", "Barracks.png", "NewBarracks.png", "BeastDen.png", "BeastTower.png", "Catapult.png",
+             "UIKit.png", "UIIconsA.png", "UIIconsB.png", "PerkIcons.png", "StageFlags.png", "WorldMapWide.png"}
+USE_PIXEL_POT = False   # 도트 솥(Approved/Pot_body·Pot_lid) 대신 예전 손그림 솥
+
+
 def ai_art(file):
     """원화 경로: AI/Pixel 에 도트판이 있으면 그것 (Tools/Art/AI/pixel_src.py 가 만든다), 없으면 손그림 AI/Approved (백업 겸 원본)"""
-    pixel = os.path.join(AI_DIR, "Pixel", file)
-    return pixel if os.path.exists(pixel) else os.path.join(AI_DIR, "Approved", file)
+    return os.path.join(AI_DIR, "Pixel", file) if is_pixel(file) else os.path.join(AI_DIR, "Approved", file)
 
 
 def is_pixel(file):
-    return os.path.exists(os.path.join(AI_DIR, "Pixel", file))
+    return file not in HANDDRAWN and os.path.exists(os.path.join(AI_DIR, "Pixel", file))
 
 
 def snap_cells(img, cell):
@@ -1561,14 +1568,7 @@ def fx_atlas():
     for name, make in (("dust", fx_dust_frame), ("impact", fx_burst_frame), ("slash", fx_slash_frame)):
         for f in range(FX_ANIM_FRAMES):
             atlas.alpha_composite(make(f), (f * FX_CELL, FX_ANIM_ROWS[name] * FX_CELL))
-    # 도트 격자 (서서히 사라지는 단계는 투명도를 몇 단으로). 크게 늘려 쓰는 칸은 도트를 잘게 (화면에서 도트 크기가 유닛과 비슷하게)
-    coarse = dot_pass(atlas, FX_DOT, alpha_levels=FX_ALPHA_LEVELS)
-    fine = dot_pass(atlas, FX_FINE_DOT, alpha_levels=FX_ALPHA_LEVELS)
-    cells = list(FX_FINE_CELLS) + [FX_ANIM_ROWS["slash"] * 8 + f for f in range(FX_ANIM_FRAMES)]
-    for index in cells:
-        box = ((index % 8) * FX_CELL, (index // 8) * FX_CELL, (index % 8 + 1) * FX_CELL, (index // 8 + 1) * FX_CELL)
-        coarse.paste(fine.crop(box), box[:2])
-    return coarse
+    return atlas   # 손그림 그대로 (예전 도트: dot_pass FX_DOT·FX_FINE_DOT)
 
 
 FX_DOT = 4                         # Fx.png 256 칸 = 64 도트
@@ -1744,7 +1744,7 @@ def gemini_pot():
     C = 256
     # 승인된 도트 솥 (64 도트, 시안 21): 있으면 그대로 4배 (도트 4)
     body_p, lid_p = (os.path.join(AI_DIR, "Approved", n) for n in ("Pot_body.png", "Pot_lid.png"))
-    if os.path.exists(body_p) and os.path.exists(lid_p):
+    if USE_PIXEL_POT and os.path.exists(body_p) and os.path.exists(lid_p):
         return tuple(Image.open(q).convert("RGBA").resize((C, C), Image.NEAREST) for q in (body_p, lid_p))
     icons = {name: gemini_icons(name) for name in ("UIIconsA",)}
     body = icons[GEMINI_POT[0]][GEMINI_POT[1]]
@@ -1858,7 +1858,7 @@ def buildings_atlas():
     atlas.alpha_composite(_place_grounded(stone[1], C, FORT_FIT, FORT_FIT, FORT_BASE), (5 * C, C))
     for k, cell in enumerate(wall_strip_cells(C)):
         atlas.alpha_composite(cell, ((WALL_STRIP_COL + k) * C, WALL_STRIP_ROW * C))
-    return dot_pass(atlas, BUILDING_DOT, cell=C)
+    return atlas   # 손그림 그대로 (예전 도트: dot_pass(atlas, BUILDING_DOT))
 
 
 # 세로로 이어지는 성벽 (Gemini 시안 AI/Approved/WallStrip.png: 몸통 · 아래 끝(정면) · 위 끝). 칸 = 2줄 4·5·6 (UILayout WallStrip*)
@@ -1882,7 +1882,7 @@ def wall_strip_cells(C):
         piece = src.crop(box)
         w = C if box is WALL_STRIP_BOTTOM else round(piece.width * C / mid_w)
         h = min(C, round(piece.height * sy))
-        piece = snap_cells(piece.resize((w, h), Image.LANCZOS), WALL_STRIP_DOT).convert("RGBA")
+        piece = piece.resize((w, h), Image.LANCZOS).convert("RGBA")
         px = piece.load()
         seen = set()
         q = deque([(x, y) for x in range(w) for y in (0, h - 1)] + [(x, y) for y in range(h) for x in (0, w - 1)])
@@ -2353,7 +2353,7 @@ def ui_atlas():
     for (sheet, index), cell in GEMINI_STAR_CELLS.items():
         put(cell, _fit_icon(_white_star(sheets[sheet][index]), C))
     put(CATAPULT_UI_CELL, _fit_icon(gemini_icons("Catapult")[0], C))
-    return ui_pixel_pass(atlas, C, keep_color=set(GEMINI_STAR_CELLS.values()))
+    return atlas   # 손그림 그대로 (예전 도트: ui_pixel_pass)
 
 
 def world_palette():

@@ -870,7 +870,8 @@ FYJJQuadBatch AYJJWaveHUD::BeginBatch(FCanvas* Target, UTexture2D* Texture, int3
 
 FYJJQuadBatch AYJJWaveHUD::BeginPointBatch(FCanvas* Target, UTexture2D* Texture, int32 ExpectedQuads)
 {
-	const FTexture* Point = PointTextures.Get(Texture);
+	// 점 샘플링은 아직 도트로 남은 유닛 그림만. 바닥·건물·효과·UI·월드맵은 손그림으로 되돌려 부드럽게 보간한다
+	const FTexture* Point = IsDotArt(Texture) ? PointTextures.Get(Texture) : nullptr;
 	if (!Point)
 	{
 		return BeginBatch(Target, Texture, ExpectedQuads);
@@ -929,8 +930,19 @@ FVector4f AYJJWaveHUD::SnapRect(const FVector4f& Rect) const
 
 const FTexture* AYJJWaveHUD::FxPointResource()
 {
-	const FTexture* Point = PointTextures.Get(FxAtlas.Texture);
-	return Point ? Point : FxAtlas.Texture->GetResource();
+	// 효과 그림은 손그림 (도트 아님): 보간
+	return FxAtlas.Texture->GetResource();
+}
+
+bool AYJJWaveHUD::IsDotArt(const UTexture2D* Texture) const
+{
+	if (Texture && Texture == UnitTexture)
+	{
+		return true;
+	}
+	const int32 Row = BigUnitTextures.IndexOfByKey(Texture);
+	const FYJJUnitDef* BigOwner = Row == INDEX_NONE ? nullptr : YJJData::Units().FindByPredicate([Row](const FYJJUnitDef& Unit) { return Unit.BigRow == Row; });
+	return BigOwner && !BigOwner->IsSmoothArt();
 }
 
 bool AYJJWaveHUD::SnapDotSize(float& InOutSize, float CellPixels, float Dot) const

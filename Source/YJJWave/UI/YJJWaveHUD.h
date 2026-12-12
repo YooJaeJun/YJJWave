@@ -344,6 +344,8 @@ private:
 	FYJJQuadBatch BeginBatch(FCanvas* Target, UTexture2D* Texture, int32 ExpectedQuads) const;
 	/** 같은 텍스처를 점 샘플링으로 (도트 그림을 크게 그릴 때) */
 	FYJJQuadBatch BeginPointBatch(FCanvas* Target, UTexture2D* Texture, int32 ExpectedQuads);
+	/** 도트 그림 (점 샘플링할 그림): Units.png 와 도트 큰 유닛 그림만 */
+	bool IsDotArt(const UTexture2D* Texture) const;
 	/** 이펙트 그림의 점 샘플링 리소스 (인스턴싱 그림자용) */
 	const FTexture* FxPointResource();
 	/**
@@ -843,7 +845,7 @@ private:
 	inline static const FName SoundBanner = TEXT("Banner");
 	static constexpr const TCHAR* BaseFontPath = TEXT("/Engine/EngineFonts/Roboto.Roboto");
 	static constexpr const TCHAR* FontFolder = TEXT("YJJWave/Fonts");
-	static constexpr const TCHAR* KoreanFontFile = TEXT("Galmuri11-Bold.ttf");
+	static constexpr const TCHAR* KoreanFontFile = TEXT("DoHyeon-Regular.ttf");
 	static constexpr const TCHAR* FontFileKey = TEXT("Font.File");
 	static constexpr int32 HangulFirst = 0x1100;
 	static constexpr int32 HangulLast = 0xD7A3;

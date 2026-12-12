@@ -36,6 +36,10 @@
   셰이더 둘째 그림 SmoothTexture, 인스턴스 u0 + SmoothUVOffset(4) 이면 그 그림·보간. 시체·날아가는 몸·메뉴도 이 그림.
   쫄병 DrawSize 90 그대로(도트 줌 맞추기 DotPixels 가 쫄병 기준이라), FootX 0.583 FootY 0.959. 벤치 3000 유닛 그리기 1.45ms (전 1.50).
   Units.png 쫄병 줄은 예전 Wan 도트 그대로 (Anims.csv 새 배치와 안 맞음, 매끈한 그림이 없을 때만 쓰임).
+- 유닛 아닌 그림을 도트 이전 손그림으로 복구 (사용자 지시): generate_art HANDDRAWN 목록은 AI/Pixel 도트판 대신 Approved 원본,
+  건물·효과·UI 도트 처리 끔, 솥은 예전 손그림(USE_PIXEL_POT False, UILayout PotRim·PotUiSize 예전 값), 월드맵 MapX·MapY 예전 값.
+  점 샘플링은 IsDotArt(Units.png·도트 큰 유닛)만, 효과·건물·UI·월드맵은 보간. 글꼴 갈무리 → 도현(한)·Lilita One(영).
+  아직 도트인 유닛(궁수·방패병·영웅 등)은 그대로: 쫄병·베테랑처럼 하나씩 매끈한 그림으로.
 - 문서 커밋은 모아서 (사용자 지시 17): Now.md 만 바뀌면 따로 커밋하지 말 것.
 
 ## 진행 중 (2026-12-12 저녁)

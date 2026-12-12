@@ -226,7 +226,7 @@ Talk.Boss2,끓여 보면 안다.,We'll find out.,
 Talk.Deep1,적이 계속 옵니다.,They keep coming.,말풍선 (Dialogues.csv Deep)
 Talk.Deep2,아직 덜 왔기 때문이다.,Because they have not all arrived yet.,
 Talk.HeroLow1,"성벽이 무너지면, 성벽이 없다! 버텨라!","If the wall falls, there is no wall! Hold!",말풍선 (Dialogues.csv HeroLow)
-Font.File,Galmuri11-Bold.ttf,Galmuri11-Bold.ttf,"언어별 글꼴 (Content/YJJWave/Fonts). 갈무리11 Bold (SIL OFL 1.1, 상업적 사용 무료) 도트 글꼴. 한글·영문 모두 이 글꼴"
+Font.File,DoHyeon-Regular.ttf,LilitaOne-Regular.ttf,언어별 글꼴 (Content/YJJWave/Fonts). en = Lilita One (OFL). 그 글꼴에 없는 한글은 DoHyeon으로
 Title.Name,국거리 디펜스,Soup Fodder Defense,"게임 제목 (국거리 = 냄비에 들어갈 운명, cannon fodder 말장난)"
 Title.Tagline,이긴 쪽이 끓인다,The winners do the cooking.,
 Title.Start,시작하기,Start,
