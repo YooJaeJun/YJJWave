@@ -107,6 +107,8 @@ struct FYJJTuning
 	UPROPERTY() float HordeReward = 0.f;   // 물결 압박으로 더 나온 적의 처치 보상 배율 (금화·영혼·뼈)
 	UPROPERTY() float RefitTime = 0.f;   // 정비 시간 (초): 웨이브가 바뀌면 전투는 계속되는 채로 이 안에 양념을 고른다 (넘기면 사라진다)
 	UPROPERTY() float RefitSlowMo = 1.f;   // 양념을 고르는 동안 게임 시간 배율 (느리게, 멈추지는 않는다)
+	UPROPERTY() float SellRefund = 0.f;
+	UPROPERTY() float CardAutoPickHold = 0.f;   // 정비 시간이 끝나 저절로 고른 양념을 보여 주는 초 (그 뒤 넣는다)   // 막사를 팔면 쓴 돈(지을 때+업그레이드)의 이 비율을 돌려받는다
 	UPROPERTY() float RefitDiscount = 0.f;   // 정비 시간 동안 짓기·강화 할인 (0.3 = 30%)
 	UPROPERTY() float FrontBonusMax = 0.f;   // 아군 앞줄이 적 끝까지 밀면 금화·영혼 +이 비율 (영웅 자리 0 ~ 오른쪽 끝 최대)
 	UPROPERTY() int32 MaxCorpses = 0;   // 강령술사가 일으킬 수 있는 시체 기억 수
@@ -659,6 +661,8 @@ struct FYJJUILayout
 	UPROPERTY() float BloodSizeMax = 0.f;   // 피 웅덩이 최대 크기 비율
 	UPROPERTY() float BloodAlphaMin = 0.f;   // 피 웅덩이 최소 진하기
 	UPROPERTY() float CraterScale = 0.f;   // 유성 그을음 크기 (반경 배율)
+	UPROPERTY() float ScorchHold = 0.f;   // 유성 그을음이 그대로 남는 시간 (게임 초)
+	UPROPERTY() float ScorchFade = 0.f;   // 그 뒤 옅어져 사라지는 시간
 	UPROPERTY() float AimRingStart = 0.f;   // 유성 표시 고리 시작 배율
 	UPROPERTY() float AimAlpha = 0.f;   // 주문 조준 표시 진하기
 	UPROPERTY() float BurnFlames = 0.f;   // 불바다 불꽃 수
@@ -730,6 +734,20 @@ struct FYJJUILayout
 	UPROPERTY() float BoxMaxDot = 0.f;   // 상자 창 그림 도트 하나 최대 크기 (가상 px, 큰 유닛이 칸을 넘지 않게)
 	UPROPERTY() float GroundDot = 0.f;   // 땅 그림 도트 한 칸 px (타이틀 바닥을 정수 배로)
 	UPROPERTY() float CardBuildingArtH = 0.f;   // 병영 카드: 막사 그림 칸 중 발 위로 보이는 높이 비율 (카드에 들어가는 배율 고르기)
+	UPROPERTY() float ZoomSnapMinPx = 0.f;   // 쫄병 도트가 화면 이 px 이상이면 확대를 정수 px 단계로 맞추고 점 샘플링
+	UPROPERTY() float ZoomSnapTolerance = 0.f;   // 도트 px 이 정수에서 이만큼 안이면 정수로 보고 점 샘플링
+	UPROPERTY() float PortraitUnitScale = 0.f;   // 얼굴 자리 유닛 그림 크기 (칸 대비 배)
+	UPROPERTY() float PortraitFootY = 0.f;   // 얼굴 자리 유닛 발 높이 (칸 위=0 아래=1)
+	UPROPERTY() float PickRingScale = 0.f;   // 고른 유닛 발밑 고리 너비 (그림 크기 배)
+	UPROPERTY() float PickRingAlpha = 0.f;   // 고른 유닛 발밑 고리 진하기
+	UPROPERTY() float RingRadius = 0.f;   // 막사 링 메뉴: 버튼이 놓이는 원 반지름 (가상 px)
+	UPROPERTY() float RingAngle = 0.f;   // 링 메뉴 버튼이 위에서 양옆으로 벌어지는 각도 (도)
+	UPROPERTY() float RingLift = 0.f;   // 링 가운데를 막사 자리보다 이만큼 위로 (가상 px)
+	UPROPERTY() float RingButtonW = 0.f;   // 링 메뉴 버튼 너비
+	UPROPERTY() float RingButtonH = 0.f;   // 링 메뉴 버튼 높이
+	UPROPERTY() float BoxBuildingX = 0.f;   // 병영 창 상자: 막사 그림 가운데 (칸 너비 비율)
+	UPROPERTY() float BoxUnitX = 0.f;   // 병영 창 상자: 막사 앞 병사 가운데 (칸 너비 비율)
+	UPROPERTY() float BoxBuildingLift = 0.f;   // 병영 창 상자: 막사 밑동을 병사 발보다 이만큼 위에
 	UPROPERTY() float CardBuildingLift = 0.f;   // 병영 카드: 막사 밑동을 병사 발보다 이만큼 위에 (뒤에 있는 듯)   // 병영 카드: 막사 앞 병사 가운데 (카드 너비 비율)
 	UPROPERTY() float TipW = 0.f;   // 설명창 너비
 	UPROPERTY() float TipLineH = 0.f;   // 설명창 줄 높이
@@ -782,7 +800,9 @@ struct FYJJUILayout
 	UPROPERTY() float ScoopDipDepth = 0.f;   // 솥에 들어갔을 때 오목한 곳이 아가리보다 이만큼 아래 (솥에 가린다)
 	UPROPERTY() float ScoopLockPop = 0.f;   // 카드에 떨어진 재료가 처음 튀는 크기
 	UPROPERTY() float ScoopBackTint = 0.f;   // 아직 안 뜬 카드 뒷면 밝기 (불투명)
-	UPROPERTY() float ScoopNextTint = 0.f;   // 지금 뜨고 있는 자리 카드 뒷면 밝기
+	UPROPERTY() float ScoopNextTint = 0.f;
+	UPROPERTY() float AutoPickPulse = 0.f;   // 저절로 고른 양념 카드 깜빡임 빠르기
+	UPROPERTY() float AutoPickDim = 0.f;   // 저절로 고를 때 안 고른 카드 위에 덮는 어둠   // 지금 뜨고 있는 자리 카드 뒷면 밝기
 	UPROPERTY() float ScoopShade = 0.f;   // 국자 뜨기 화면 뒤 어둡게 (전장이 덜 비치게)
 	UPROPERTY() int32 ScoopSteamPuffs = 0;   // 국자 위 김 수
 	UPROPERTY() float ScoopSteamSize = 0.f;   // 국자 위 김 크기

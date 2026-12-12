@@ -46,6 +46,13 @@ void AYJJWaveHUD::DrawUnitSprite(int32 Unit, float CenterX, float FootY, float S
 	AddQuad(Batch, bSnap ? SnapToScreen(TopLeft) : ViewOffset + TopLeft * ViewScale, FVector2f(Drawn * ViewScale), Atlas.UV(Frame, RowFor(Def)), Atlas.CellUV, FLinearColor::White, bFaceLeft);
 }
 
+void AYJJWaveHUD::DrawUnitPortrait(int32 Unit, float X, float Y, float Box)
+{
+	// 따로 그린 초상화는 전장 그림과 달라 보여서, 칸 안에 전장과 같은 유닛 그림을 세운다
+	const FYJJUILayout& L = UI();
+	DrawUnitSprite(Unit, X + Box * Half, Y + Box * L.PortraitFootY, Box * L.PortraitUnitScale, false);
+}
+
 void AYJJWaveHUD::DrawMenuButton(EButton Kind, int32 Index, float X, float Y, float W, float H, const FString& Text, bool bHighlight)
 {
 	const FYJJButton* Hover = ButtonAt(ToVirtual(MouseScreen()));
@@ -312,7 +319,14 @@ void AYJJWaveHUD::DrawMapButtons()
 		const bool bHover = HoverButton(EButton::MapPanel) && ButtonAt(ToVirtual(MouseScreen()))->Index == Index;
 		DrawPanel(X, Y, Size, Size, bHover ? FMath::Lerp(YJJUI::PanelTint, YJJUI::Highlight, Half) : YJJUI::PanelTint, FMath::RoundToInt(L.UiCard));
 		const float Icon = Size * L.MapButtonIcon;
-		DrawIcon(Icons[Index], X + (Size - Icon) * Half, Y + (Size - Icon) * Half, Icon);
+		if (Index == 0 && Mode && YJJData::Heroes().Num() > 0)
+		{
+			DrawUnitPortrait(YJJData::Heroes()[YJJData::HeroIndex(Mode->GetProgress().Hero)].Unit, X + (Size - Icon) * Half, Y + (Size - Icon) * Half, Icon);
+		}
+		else
+		{
+			DrawIcon(Icons[Index], X + (Size - Icon) * Half, Y + (Size - Icon) * Half, Icon);
+		}
 		// 글자는 버튼 아래 작은 판에
 		DrawPanel(X - L.PanelPad * Half, Y + Size - L.PanelPad, Size + L.PanelPad, LabelH, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanelDark));
 		DrawLabelCentered(YJJLoc::Get(MapPanelKeys[Index]), X + Size * Half, Y + Size - L.PanelPad + LabelH * Half, L.MidText, YJJUI::Highlight, Size);

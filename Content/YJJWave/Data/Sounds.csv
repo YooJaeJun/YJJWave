@@ -6,7 +6,7 @@ Hit,SFX_Hit1 SFX_Hit2 SFX_Hit3,0.3,Sfx,0.05,0.85,1.15,근접 타격 (많아도 �
 Arrow,SFX_Arrow,0.2,Sfx,0.08,0.9,1.15,화살 발사
 Death,SFX_Death,0.25,Sfx,0.06,0.8,1.25,쓰러짐
 MeteorFall,SFX_MeteorFall,0.6,Sfx,0,1,1,유성 시전
-MeteorBoom,SFX_MeteorBoom,0.8,Sfx,0.1,0.9,1.05,유성 폭발
+MeteorBoom,SFX_MeteorBoom,1,Sfx,0.1,0.9,1.05,유성 폭발
 Rally,SFX_Rally,0.6,Sfx,0,1,1,돌격 함성
 Build,SFX_Build,0.5,Sfx,0.05,0.95,1.05,병영 건설
 Upgrade,SFX_Upgrade,0.5,Sfx,0.05,1,1,병영 강화

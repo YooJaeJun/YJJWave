@@ -46,6 +46,15 @@ struct FYJJStamp
 	FLinearColor Color = FLinearColor::White;
 };
 
+/** 유성 그을음: 바닥에 굽지 않고 따로 그려 잠깐 남았다가 옅어진다 */
+struct FYJJScorch
+{
+	FVector2f Pos = FVector2f::ZeroVector;
+	float Size = 0.f;
+	float Angle = 0.f;
+	float Age = 0.f;
+};
+
 /** 성벽 조각 하나 (유닛과 앞뒤를 맞춰 그린다: 뒤에 선 유닛은 성벽·성문 탑에 가려진다) */
 struct FYJJWallPiece
 {
@@ -249,6 +258,8 @@ private:
 		Seasoning,
 		Loot,
 		CallWave,
+		PlotUpgrade,
+		PlotSell,
 	};
 
 	/** 기다리지 않는 판 (Horde 밖 필드만). 유닛은 View() */
@@ -281,6 +292,7 @@ private:
 	// 시체·바닥
 	void TakeDeaths();
 	void UpdateDying(float Dt);
+	void UpdateScorches(float Dt);
 	void BakeStamps();
 	void AddBlood(const FVector2f& Pos, float Size);
 
@@ -299,6 +311,9 @@ private:
 	/** OutSub: 그 칸 안에서 얼마나 진행했나 (0~1, 큰 유닛 중간 프레임용) */
 	int32 PickFrame(const FYJJHordeView& Horde, int32 Slot, float* OutSub = nullptr) const;
 	void DrawDying();
+	/** 컷씬 대사가 아직 타이핑 중이면 다 보여 주고 true */
+	bool FinishCutsceneTyping();
+	void DrawScorches();
 	void DrawProjectiles();
 	void DrawEffects();
 	/** 움직이는 효과: 첫 칸 + 진행도(0~1)에 맞는 프레임 칸 */
@@ -346,6 +361,8 @@ private:
 	void DrawSidePanel();
 	/** 병영 카드 아래 즉시 구매 팝업 */
 	void DrawBuyPopup(float X, float W);
+	/** 지은 막사 둘레 링 메뉴: 업그레이드(비용) · 판매(돌려받는 금화) */
+	void DrawPlotRing();
 	/** 화면 오른쪽 위 배속 버튼 */
 	void DrawSpeedButton();
 	/** 영웅·보스 머리 위 작은 체력 게이지 */
@@ -370,6 +387,18 @@ private:
 	void DrawBlockers();
 	/** 땅 위 전선 띠: 아군 앞줄·적 앞줄 자리, 아군 띠 위에 "전선 +N%" (밀어낸 만큼 금화·영혼) */
 	void DrawFrontLines();
+	/** 고른 유닛 발밑 고리 */
+	void DrawPickedRing();
+	/** 이 확대에서 쫄병 도트 하나가 화면 몇 px 인지 */
+	float DotPixels(float AtZoom) const;
+	/** 도트 px 이 정수가 되는 확대 (Level px) */
+	float ZoomForDots(int32 Level) const;
+	/** 도트가 1px 이상이면 가장 가까운 정수 px 확대로 맞춘다 (그 아래는 그대로) */
+	float SnapZoom(float AtZoom) const;
+	/** 이 그림을 지금 확대에서 그릴 텍스처: 도트가 정수 px 이면 점 샘플링, 아니면 보간 */
+	const FTexture* WorldSpriteResource(UTexture2D* Texture);
+	/** 유닛 그림 왼쪽 위를 화면 정수 px 에 붙인다 (bPixelSnap 일 때) */
+	FVector4f SnapRect(const FVector4f& Rect) const;
 	/** 늘어짐: 단계마다 전장이 붉어진다 */
 	void DrawStallTint();
 	/** 엘리트·미니 보스 발밑 붉은 기운 */
@@ -446,6 +475,8 @@ private:
 	void DrawTexture(UTexture2D* Texture, float X, float Y, float W, float H, const FLinearColor& Color);
 	/** 유닛 숨쉬기 그림 한 장 (타이틀 장식) */
 	void DrawUnitSprite(int32 Unit, float CenterX, float FootY, float Size, bool bFaceLeft);
+	/** 얼굴 자리(정사각 칸)에 초상화 대신 유닛 그림 그대로 */
+	void DrawUnitPortrait(int32 Unit, float X, float Y, float Box);
 	bool HoverButton(EButton Kind) const;
 	/** 좌측 패널 냄비 칸 (높이를 돌려준다) */
 	FLinearColor PotStatusColor() const;
@@ -465,7 +496,8 @@ private:
 	/** 글자 몸통의 가운데를 (CenterX, CenterY)에 (버튼·게이지 안 글자) */
 	void DrawLabelCentered(const FString& Text, float CenterX, float CenterY, float Size, const FLinearColor& Color, float MaxWidth = 0.f);
 	/** 세로만 가운데: 아이콘 옆 숫자 */
-	void DrawLabelLeftMiddle(const FString& Text, float X, float CenterY, float Size, const FLinearColor& Color, float AlignX);
+	/** MaxWidth > 0 이면 칸이 모자랄 때 글자를 점점 줄여 그 안에 맞춘다 (MinFontSize 까지) */
+	void DrawLabelLeftMiddle(const FString& Text, float X, float CenterY, float Size, const FLinearColor& Color, float AlignX, float MaxWidth = 0.f);
 	FSlateFontInfo MakeFont(const FString& Text, float Size, float Alpha, float MaxWidth, float& OutWidth);
 	/** 설명 글: 숫자(25, +8%, x1.6 …)만 YJJUI::Value 색으로 (색은 모든 설명에서 같다) */
 	void DrawValueLabel(const FString& Text, float X, float Y, float Size, const FLinearColor& Color, float MaxWidth = 0.f);
@@ -593,6 +625,7 @@ private:
 	TSharedPtr<const FCompositeFont> GameFont;
 
 	TArray<FYJJDying> Dying;
+	TArray<FYJJScorch> Scorches;
 	TArray<FYJJStamp> Stamps;
 	bool bGroundReady = false;
 	FRandomStream Random;
@@ -600,6 +633,8 @@ private:
 	// 카메라
 	FVector2f CamCenter = FVector2f::ZeroVector;
 	float Zoom = 1.f;
+	/** 이번 프레임 전장 그림을 점 샘플링·정수 px 로 그리는지 (도트가 1px 이상일 때) */
+	bool bPixelSnap = false;
 	FVector2f PanInput = FVector2f::ZeroVector;
 	bool bDragging = false;
 	/** 왼쪽 버튼이 전장에서 눌려 있다 / 그사이 끌어서 화면을 옮겼다 */
@@ -620,6 +655,8 @@ private:
 	int32 SelectedBuilding = 0;
 	/** 즉시 구매 팝업이 열린 병영 (INDEX_NONE이면 닫힘) */
 	int32 BuyPopupFor = INDEX_NONE;
+	/** 링 메뉴가 열린 건설 칸 (지은 막사를 누르면 업그레이드·판매 버튼) */
+	int32 RingPlot = INDEX_NONE;
 	float BuyPopupY = 0.f;
 	bool bTreeOpen = false;
 	bool bOptionsOpen = false;

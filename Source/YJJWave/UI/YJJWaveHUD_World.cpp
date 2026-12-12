@@ -23,12 +23,14 @@ void AYJJWaveHUD::DrawWorld()
 	HoverPlot = (!bTreeOpen && !IsMouseOverUI()) ? PlotAt(ScreenToWorld(MouseScreen())) : INDEX_NONE;
 
 	DrawGround();
+	DrawScorches();
 	DrawStallTint();
 	DrawCamp();
 	DrawWall();
 	DrawBlockers();
 	DrawFrontLines();
 	DrawEliteAuras();
+	DrawPickedRing();
 	DrawUnits();
 	DrawWallBar();
 	DrawDying();
@@ -36,6 +38,23 @@ void AYJJWaveHUD::DrawWorld()
 	DrawEffects();
 	DrawSpellAim();
 	DrawUnitBars();
+}
+
+void AYJJWaveHUD::DrawScorches()
+{
+	if (!FxAtlas.Texture || Scorches.Num() == 0)
+	{
+		return;
+	}
+	// 바닥 바로 위 (유닛 아래): ScorchHold 동안 그대로, ScorchFade 동안 옅어진다
+	const FYJJQuadBatch Batch = BeginPointBatch(Canvas->Canvas, FxAtlas.Texture, Scorches.Num());
+	const int32 Cell = FMath::RoundToInt(UI().FxScorch);
+	for (const FYJJScorch& Scorch : Scorches)
+	{
+		const float Fade = (Scorch.Age - UI().ScorchHold) / FMath::Max(UI().ScorchFade, KINDA_SMALL_NUMBER);
+		const float Alpha = 1.f - FMath::Clamp(Fade, 0.f, 1.f);
+		AddQuadRotated(Batch, WorldToScreen(Scorch.Pos), FVector2f(Scorch.Size * Zoom), Scorch.Angle, FxAtlas.UV(Cell), FxAtlas.CellUV, FLinearColor(1.f, 1.f, 1.f, Alpha), false);
+	}
 }
 
 void AYJJWaveHUD::DrawStallTint()
@@ -73,6 +92,28 @@ void AYJJWaveHUD::DrawEliteAuras()
 		const FVector2f Size(W, W * L.BuildingShadowHeight);
 		AddQuad(Auras, Feet - Size * Half, Size, FxAtlas.UV(FMath::RoundToInt(L.FxShadow)), FxAtlas.CellUV, YJJUI::WithAlpha(YJJUI::Bad, L.EliteAuraAlpha), false);
 	}
+}
+
+void AYJJWaveHUD::DrawPickedRing()
+{
+	// 고른 유닛 발밑 고리 (아군 초록·적 빨강). 유닛 아래에 깔린다
+	if (!bUnitInfoOpen || !FxAtlas.Texture || Battle()->bGameOver)
+	{
+		return;
+	}
+	const int32 Slot = SelectedSlot();
+	if (Slot == INDEX_NONE)
+	{
+		return;
+	}
+	const FYJJUILayout& L = UI();
+	const FYJJHordeView& Units = View();
+	const FYJJUnitDef& Def = YJJData::Unit(Units.Type[Slot]);
+	const bool bMine = Units.Team[Slot] == static_cast<uint8>(EYJJTeam::Player);
+	const float Width = Def.DrawSize * Zoom * L.PickRingScale;
+	const FVector2f Size(Width, Width * L.BuildingShadowHeight);
+	const FYJJQuadBatch Batch = BeginPointBatch(Canvas->Canvas, FxAtlas.Texture, 1);
+	AddQuad(Batch, WorldToScreen(Units.Pos[Slot]) - Size * Half, Size, FxAtlas.UV(FMath::RoundToInt(L.FxRing)), FxAtlas.CellUV, YJJUI::WithAlpha(bMine ? YJJUI::Good : YJJUI::Bad, L.PickRingAlpha), false);
 }
 
 void AYJJWaveHUD::DrawFrontLines()
@@ -572,7 +613,7 @@ void AYJJWaveHUD::DrawCamp()
 			AddQuad(Shadows, Feet - Contact * Half, Contact, FxAtlas.UV(FMath::RoundToInt(UI().FxShadow)), FxAtlas.CellUV, FLinearColor(1.f, 1.f, 1.f, UI().BuildingContactAlpha), false);
 		}
 	}
-	const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, BuildingAtlas.Texture, Current->Plots.Num());
+	const FYJJQuadBatch Batch = bPixelSnap ? BeginPointBatch(Canvas->Canvas, BuildingAtlas.Texture, Current->Plots.Num()) : BeginBatch(Canvas->Canvas, BuildingAtlas.Texture, Current->Plots.Num());
 
 	// 진지 칸과 병영. 병사를 내보낼 때 한 번 들썩인다
 	for (int32 PlotIndex = 0; PlotIndex < Current->Plots.Num(); ++PlotIndex)
@@ -647,6 +688,8 @@ void AYJJWaveHUD::DrawUnits()
 		return;
 	}
 	const double StartTime = FPlatformTime::Seconds();
+	// 도트가 정수 px 이면 점 샘플링 + 정수 자리 (보간으로 도트가 번지지 않게)
+	bPixelSnap = DotPixels(Zoom) >= UI().ZoomSnapMinPx && FMath::IsNearlyEqual(DotPixels(Zoom), FMath::RoundToFloat(DotPixels(Zoom)), UI().ZoomSnapTolerance);
 
 	// 화면 안의 유닛만, 위에서 아래 순서로 (Y 버킷 계수 정렬)
 	const FVector2f Margin(UI().CullMargin);
@@ -789,7 +832,7 @@ void AYJJWaveHUD::DrawSmallUnits(int32 Begin, int32 End)
 	const TConstArrayView<FYJJUnitDef> Defs = YJJData::Units();
 	const FYJJUILayout& L = UI();
 	const bool bRally = Battle()->RallyLeft() > 0.f;
-	TArray<FYJJSpriteInstance>& Sprites = FYJJSpriteRenderItem::Add(Canvas->Canvas, UnitAtlas.Texture->GetResource(), End - Begin);
+	TArray<FYJJSpriteInstance>& Sprites = FYJJSpriteRenderItem::Add(Canvas->Canvas, WorldSpriteResource(UnitAtlas.Texture), End - Begin);
 	ParallelFor(FMath::DivideAndRoundUp(End - Begin, SpriteChunk), [&](int32 Chunk)
 	{
 		const int32 ChunkEnd = FMath::Min(Begin + (Chunk + 1) * SpriteChunk, End);
@@ -813,7 +856,7 @@ void AYJJWaveHUD::DrawSmallUnits(int32 Begin, int32 End)
 			const FVector2f UV0 = UnitAtlas.UV(Frame, Def.AtlasRow);
 			const bool bFlip = Horde.FaceLeft[Slot] != 0;
 			FYJJSpriteInstance& Sprite = Sprites[Index - Begin];
-			Sprite.Rect = UnitRect(Horde, Slot, Size, Feet);
+			Sprite.Rect = SnapRect(UnitRect(Horde, Slot, Size, Feet));
 			Sprite.UV = bFlip
 				? FVector4f(UV0.X + UnitAtlas.CellUV.X, UV0.Y, -UnitAtlas.CellUV.X, UnitAtlas.CellUV.Y)
 				: FVector4f(UV0.X, UV0.Y, UnitAtlas.CellUV.X, UnitAtlas.CellUV.Y);
@@ -834,8 +877,8 @@ void AYJJWaveHUD::DrawBigUnit(int32 Slot)
 	const FYJJAtlas& BigAtlas = *BigAtlasFor(Def);
 	const FVector2f UV0 = BigAtlas.UV(Frame, 0, FMath::Min(FMath::FloorToInt(Sub * BigAtlas.FrameMul), BigAtlas.FrameMul - 1));
 	const bool bFlip = Horde.FaceLeft[Slot] != 0;
-	FYJJSpriteInstance& Sprite = FYJJSpriteRenderItem::Add(Canvas->Canvas, BigAtlas.Texture->GetResource(), 1)[0];
-	Sprite.Rect = UnitRect(Horde, Slot, Size, Feet);
+	FYJJSpriteInstance& Sprite = FYJJSpriteRenderItem::Add(Canvas->Canvas, WorldSpriteResource(BigAtlas.Texture), 1)[0];
+	Sprite.Rect = SnapRect(UnitRect(Horde, Slot, Size, Feet));
 	Sprite.UV = bFlip
 		? FVector4f(UV0.X + BigAtlas.CellUV.X, UV0.Y, -BigAtlas.CellUV.X, BigAtlas.CellUV.Y)
 		: FVector4f(UV0.X, UV0.Y, BigAtlas.CellUV.X, BigAtlas.CellUV.Y);
@@ -929,7 +972,7 @@ void AYJJWaveHUD::DrawDying()
 		{
 			continue;
 		}
-		const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, Atlas.Texture, Dying.Num());
+		const FYJJQuadBatch Batch = bPixelSnap ? BeginPointBatch(Canvas->Canvas, Atlas.Texture, Dying.Num()) : BeginBatch(Canvas->Canvas, Atlas.Texture, Dying.Num());
 		for (const FYJJDying& Body : Dying)
 		{
 			const FYJJUnitDef& Def = YJJData::Unit(Body.Type);
@@ -951,7 +994,7 @@ void AYJJWaveHUD::DrawProjectiles()
 	{
 		return;
 	}
-	const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, UnitAtlas.Texture, Horde.Projectiles.Num());
+	const FYJJQuadBatch Batch = bPixelSnap ? BeginPointBatch(Canvas->Canvas, UnitAtlas.Texture, Horde.Projectiles.Num()) : BeginBatch(Canvas->Canvas, UnitAtlas.Texture, Horde.Projectiles.Num());
 	const int32 Row = FMath::RoundToInt(UI().ProjectileRow);
 	for (const FYJJProjectile& Shot : Horde.Projectiles)
 	{

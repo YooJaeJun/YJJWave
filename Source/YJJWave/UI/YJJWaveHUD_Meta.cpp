@@ -27,20 +27,19 @@ void AYJJWaveHUD::DrawBarracksBook()
 	const float Bottom = Book.Bottom;
 	const float Pad = L.BookPad;
 
-	// 병사가 있으면 병사, 없으면 건물 그림 (전투와 같은 비율 크기)
-	const auto SpriteFor = [this](int32 Building)
+	// 전투 건설 칸처럼 막사를 뒤에, 그 앞(조금 아래)에 병사 (병사 없는 건물은 건물만 가운데). Box = 그림 칸 크기
+	const auto SpriteFor = [this, &L](int32 Building, float Box)
 	{
-		return [this, Building](float X, float Foot, const FLinearColor& Tint)
+		return [this, &L, Building, Box](float X, float Foot, const FLinearColor& Tint)
 		{
 			const FYJJBuildingDef& Shown = YJJData::Building(Building);
-			if (Shown.HasUnit())
-			{
-				DrawBoxUnit(Shown.Unit, X, Foot, Tint);
-			}
-			else
+			if (!Shown.HasUnit())
 			{
 				DrawBoxBuilding(Building, X, Foot, Tint);
+				return;
 			}
+			DrawBoxBuilding(Building, X + Box * (L.BoxBuildingX - Half), Foot - L.BoxBuildingLift, Tint);
+			DrawBoxUnit(Shown.Unit, X + Box * (L.BoxUnitX - Half), Foot, Tint);
 		};
 	};
 
@@ -51,12 +50,14 @@ void AYJJWaveHUD::DrawBarracksBook()
 	const float RowW = Book.ListW - Pad * Twice;
 	const float RowsTop = Top + Pad * Twice + L.BigText;
 	const float RowH = FMath::Min(L.PartyRowH, (Bottom - Pad - RowsTop + L.BookTileGap) / Slots - L.BookTileGap);
+	// DrawPartyRow 의 그림 자리 크기와 같게
+	const float PartyBox = FMath::Min(RowH - L.PanelPad * Twice, RowW * L.PartySpriteShare);
 	for (int32 Slot = 0; Slot < Slots; ++Slot)
 	{
 		const float Y = RowsTop + Slot * (RowH + L.BookTileGap);
 		if (Loadout.IsValidIndex(Slot))
 		{
-			DrawPartyRow(Loadout[Slot], ListX + Pad, Y, RowW, RowH, YJJLoc::Get(Defs[Loadout[Slot]].NameKey), BuildingSummary(Loadout[Slot]), Loadout[Slot] == BookView, SpriteFor(Loadout[Slot]));
+			DrawPartyRow(Loadout[Slot], ListX + Pad, Y, RowW, RowH, YJJLoc::Get(Defs[Loadout[Slot]].NameKey), BuildingSummary(Loadout[Slot]), Loadout[Slot] == BookView, SpriteFor(Loadout[Slot], PartyBox));
 			DrawLabel(FString::FromInt(Slot + 1), ListX + Pad + L.PanelPad * Half, Y + L.PanelPad * Half, L.SmallText, YJJUI::Paper);
 		}
 		else
@@ -77,7 +78,7 @@ void AYJJWaveHUD::DrawBarracksBook()
 	const float GridLeft = Book.CenterX - (Cols * Cell + (Cols - 1) * L.BoxGap) * Half;
 	for (int32 Index = 0; Index < Defs.Num(); ++Index)
 	{
-		DrawBoxCell(Index, GridLeft + (Index % Cols) * (Cell + L.BoxGap), GridTop + (Index / Cols) * (Cell + L.BoxGap), Cell, Index == BookView, Loadout.Contains(Index), !YJJMeta::IsBuildingOpen(Progress, Index), SpriteFor(Index));
+		DrawBoxCell(Index, GridLeft + (Index % Cols) * (Cell + L.BoxGap), GridTop + (Index / Cols) * (Cell + L.BoxGap), Cell, Index == BookView, Loadout.Contains(Index), !YJJMeta::IsBuildingOpen(Progress, Index), SpriteFor(Index, Cell));
 	}
 
 	// 오른쪽 설명
@@ -349,7 +350,7 @@ void AYJJWaveHUD::DrawRankingBook()
 		if (YJJData::Heroes().Num() > 0)
 		{
 			const float Face = FMath::Min(RowH - L.PanelPad, ColW[RankColHero]);
-			DrawIcon(YJJData::Heroes()[YJJData::HeroIndex(Entry.Hero)].Portrait, ColX[RankColHero] + (ColW[RankColHero] - Face) * Half, Mid - Face * Half, Face);
+			DrawUnitPortrait(YJJData::Heroes()[YJJData::HeroIndex(Entry.Hero)].Unit, ColX[RankColHero] + (ColW[RankColHero] - Face) * Half, Mid - Face * Half, Face);
 		}
 		DrawLabelCentered(YJJLoc::Format(TEXT("UI.Timer"), { Entry.Seconds / SecondsPerMinute, FString::Printf(TEXT("%02d"), Entry.Seconds % SecondsPerMinute) }), ColX[RankColTime] + ColW[RankColTime] * Half, Mid, L.SmallText, YJJUI::Paper, ColW[RankColTime]);
 		// 저장은 UTC, 보여 줄 때는 이 PC 시각으로

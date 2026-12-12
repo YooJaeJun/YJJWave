@@ -85,10 +85,11 @@ void AYJJWaveHUD::DrawSidePanel()
 		const float Icon = L.IconSize;
 		DrawPanel(X, Y, W, H, YJJUI::PanelTint, DarkCell);
 		DrawIcon(FMath::RoundToInt(L.UiSword), X + Pad, Y + Pad, Icon);
-		DrawLabelLeftMiddle(FormatCount(Units.Num(EYJJTeam::Player)), X + Pad + Icon + L.IconGap, Y + Pad + Icon * Half, L.BigText, YJJUI::Ally, 0.f);
+		const float CountRoom = FMath::Max(W * Half - Pad - Icon - L.IconGap * Twice - L.MidText, 1.f);
+		DrawLabelLeftMiddle(FormatCount(Units.Num(EYJJTeam::Player)), X + Pad + Icon + L.IconGap, Y + Pad + Icon * Half, L.BigText, YJJUI::Ally, 0.f, CountRoom);
 		DrawLabelCentered(YJJLoc::Get(TEXT("UI.VS")), X + W * Half, Y + Pad + Icon * Half, L.MidText, YJJUI::Paper);
 		DrawIcon(FMath::RoundToInt(L.UiSkull), X + W - Pad - Icon, Y + Pad, Icon);
-		DrawLabelLeftMiddle(FormatCount(Units.Num(EYJJTeam::Enemy)), X + W - Pad - Icon - L.IconGap, Y + Pad + Icon * Half, L.BigText, YJJUI::Enemy, 1.f);
+		DrawLabelLeftMiddle(FormatCount(Units.Num(EYJJTeam::Enemy)), X + W - Pad - Icon - L.IconGap, Y + Pad + Icon * Half, L.BigText, YJJUI::Enemy, 1.f, CountRoom);
 		Y += H + L.SectionGap;
 	}
 
@@ -96,7 +97,7 @@ void AYJJWaveHUD::DrawSidePanel()
 	{
 		const float H = L.TextBarH + L.IconGap + L.ResRowH + Pad * Twice;
 		DrawPanel(X, Y, W, H, YJJUI::PanelTint, DarkCell);
-		DrawLabelLeftMiddle(YJJLoc::Get(TEXT("UI.Wall")), X + Pad, Y + Pad + L.TextBarH * Half, L.SmallText, YJJUI::Paper, 0.f);
+		DrawLabelLeftMiddle(YJJLoc::Get(TEXT("UI.Wall")), X + Pad, Y + Pad + L.TextBarH * Half, L.SmallText, YJJUI::Paper, 0.f, FMath::Max(L.WallLabelW - L.IconGap, 1.f));
 		const float BarX = X + Pad + L.WallLabelW;
 		const float BarW = X + W - Pad - BarX;
 		DrawBar(BarX, Y + Pad, BarW, L.TextBarH, Current->WallHP / FMath::Max(Current->WallMaxHP, KINDA_SMALL_NUMBER), YJJUI::Ally);
@@ -105,9 +106,10 @@ void AYJJWaveHUD::DrawSidePanel()
 		const float RowY = Y + Pad + L.TextBarH + L.IconGap;
 		const float CY = RowY + Icon * Half;
 		DrawIcon(FMath::RoundToInt(L.UiCoin), X + Pad, RowY, Icon);
-		DrawLabelLeftMiddle(FormatCount(Current->Gold), X + Pad + Icon + L.IconGap, CY, L.MidText, YJJUI::Gold, 0.f);
+		const float ResRoom = FMath::Max(W * Half - Pad * Twice - Icon - L.IconGap, 1.f);
+		DrawLabelLeftMiddle(FormatCount(Current->Gold), X + Pad + Icon + L.IconGap, CY, L.MidText, YJJUI::Gold, 0.f, ResRoom);
 		DrawIcon(FMath::RoundToInt(L.UiSoul), X + W * Half + Pad, RowY, Icon);
-		DrawLabelLeftMiddle(FormatCount(Current->Souls), X + W * Half + Pad + Icon + L.IconGap, CY, L.MidText, YJJUI::Soul, 0.f);
+		DrawLabelLeftMiddle(FormatCount(Current->Souls), X + W * Half + Pad + Icon + L.IconGap, CY, L.MidText, YJJUI::Soul, 0.f, ResRoom);
 		Y += H + L.SectionGap;
 	}
 
@@ -144,21 +146,24 @@ void AYJJWaveHUD::DrawSidePanel()
 			{
 				DrawBoxUnit(Def.Unit, CX + CardW * L.CardUnitX, FootY, FLinearColor::White);
 			}
-			DrawLabel(FString::FromInt(Slot + 1), CX + Pad, CY + Pad * Half, L.SmallText, YJJUI::Paper);
-			const int32 Owned = Current->BuildingCount(Index);
-			if (Owned > 0)
-			{
-				DrawLabel(YJJLoc::Format(TEXT("UI.Owned"), { Owned }), CX + CardW - Pad, CY + Pad * Half, L.SmallText, YJJUI::Highlight, 1.f);
-			}
-			// 아래 줄: 이름 (왼쪽) · 금화 아이콘과 비용 (오른쪽)
-			const float CostCY = CY + CardH - Pad * Half - L.SmallText * Half;
+			// 위 줄: 짓기 키 번호 (왼쪽), 금화 아이콘과 비용 (오른쪽), 그 아래 오른쪽에 지은 수. 아래 줄: 이름만 카드 폭 전체 (모자라면 줄인다)
+			const float TopCY = CY + Pad + L.SmallText * Half;
+			const FString KeyText = FString::FromInt(Slot + 1);
+			float KeyW = 0.f;
+			MakeFont(KeyText, L.SmallText, 1.f, 0.f, KeyW);
+			DrawLabelLeftMiddle(KeyText, CX + Pad, TopCY, L.SmallText, YJJUI::Paper, 0.f);
 			const FString CostText = Cost == 0 ? YJJLoc::Get(TEXT("UI.FreeBuild")) : FormatCount(Cost);
 			float CostW = 0.f;
 			MakeFont(CostText, L.SmallText, 1.f, 0.f, CostW);
-			const float CoinX = CX + CardW - Pad * Half - CostW - L.IconGap - L.SmallText;
-			DrawLabelLeftMiddle(YJJLoc::Get(Def.NameKey), CX + Pad * Half, CostCY, L.SmallText, YJJUI::Paper, 0.f);
-			DrawIcon(FMath::RoundToInt(L.UiCoin), CoinX, CostCY - L.SmallText * Half, L.SmallText);
-			DrawLabelLeftMiddle(CostText, CX + CardW - Pad * Half, CostCY, L.SmallText, Current->Gold >= Cost ? YJJUI::Gold : YJJUI::Bad, 1.f);
+			const float CoinX = CX + CardW - Pad - CostW - L.IconGap - L.SmallText;
+			const int32 Owned = Current->BuildingCount(Index);
+			if (Owned > 0)
+			{
+				DrawLabelLeftMiddle(YJJLoc::Format(TEXT("UI.Owned"), { Owned }), CX + CardW - Pad, TopCY + L.SmallText + L.CardLineGap, L.SmallText, YJJUI::Highlight, 1.f, CardW * Half - Pad);
+			}
+			DrawIcon(FMath::RoundToInt(L.UiCoin), CoinX, TopCY - L.SmallText * Half, L.SmallText);
+			DrawLabelLeftMiddle(CostText, CX + CardW - Pad, TopCY, L.SmallText, Current->Gold >= Cost ? YJJUI::Gold : YJJUI::Bad, 1.f);
+			DrawLabelCentered(YJJLoc::Get(Def.NameKey), CX + CardW * Half, CY + CardH - Pad - L.SmallText * Half, L.SmallText, YJJUI::Paper, CardW - Pad * Twice);
 			AddButton(EButton::BuildCard, Index, CX, CY, CardW, CardH);
 			if (Index == BuyPopupFor)
 			{
@@ -276,8 +281,51 @@ void AYJJWaveHUD::DrawBuyPopup(float X, float W)
 		DrawLabelCentered(YJJLoc::Format(TEXT("UI.BuyCount"), { Count }), BX + ButtonW * Half, Y + RowH * L.BuyTopRow, L.MidText, YJJUI::Paper, ButtonW - Pad);
 		const float CostCY = Y + H - RowH * L.BuyBottomRow;
 		DrawIcon(FMath::RoundToInt(L.UiCoin), BX + Pad, CostCY - L.SmallText * Half, L.SmallText);
-		DrawLabelLeftMiddle(FormatCount(Cost), BX + ButtonW - Pad, CostCY, L.SmallText, bCan ? YJJUI::Gold : YJJUI::Bad, 1.f);
+		DrawLabelLeftMiddle(FormatCount(Cost), BX + ButtonW - Pad, CostCY, L.SmallText, bCan ? YJJUI::Gold : YJJUI::Bad, 1.f, FMath::Max(ButtonW - Pad * Twice - L.SmallText - L.IconGap, 1.f));
 		AddButton(EButton::Buy, Count, BX, Y, ButtonW, H);
+	}
+}
+
+void AYJJWaveHUD::DrawPlotRing()
+{
+	const FYJJBattle* Current = Battle();
+	if (!Current->Plots.IsValidIndex(RingPlot) || Current->Plots[RingPlot].Building == INDEX_NONE || Current->bGameOver)
+	{
+		RingPlot = INDEX_NONE;
+		return;
+	}
+	const FYJJUILayout& L = UI();
+	const float Pad = L.PanelPad;
+	// 막사 위쪽 둘레에 두 버튼: 왼쪽 업그레이드, 오른쪽 판매 (각도는 위에서 RingAngle 만큼 벌림)
+	const FVector2f Center = WorldToVirtual(Current->Plots[RingPlot].Pos) - FVector2f(0.f, L.RingLift);
+	const float Angle = FMath::DegreesToRadians(L.RingAngle);
+	const int32 UpgradeCost = Current->UpgradeCost(RingPlot);
+	const bool bMax = UpgradeCost <= 0;
+	const bool bCanUpgrade = Current->CanUpgrade(RingPlot);
+	const int32 Refund = Current->SellValue(RingPlot);
+	for (const bool bSell : { false, true })
+	{
+		const float Side = bSell ? 1.f : -1.f;
+		const FVector2f Mid = Center + FVector2f(Side * FMath::Sin(Angle), -FMath::Cos(Angle)) * L.RingRadius;
+		const float BX = Mid.X - L.RingButtonW * Half;
+		const float BY = Mid.Y - L.RingButtonH * Half;
+		const bool bOn = bSell || bCanUpgrade;
+		DrawPanel(BX, BY, L.RingButtonW, L.RingButtonH, bOn ? YJJUI::PanelTint : YJJUI::Muted, FMath::RoundToInt(L.UiCard));
+		const float RowH = L.RingButtonH * Half;
+		const FString Title = YJJLoc::Get(bSell ? TEXT("Ring.Sell") : (bMax ? TEXT("Ring.Max") : TEXT("Ring.Upgrade")));
+		DrawLabelCentered(Title, Mid.X, BY + RowH * L.BuyTopRow, L.SmallText, YJJUI::Paper, L.RingButtonW - Pad);
+		if (bSell || !bMax)
+		{
+			// 업그레이드는 내는 돈, 판매는 받는 돈 (+)
+			const float CostCY = BY + L.RingButtonH - RowH * L.BuyBottomRow;
+			const FString Amount = bSell ? YJJLoc::Format(TEXT("Ring.Refund"), { Refund }) : FormatCount(UpgradeCost);
+			DrawIcon(FMath::RoundToInt(L.UiCoin), BX + Pad * Half, CostCY - L.SmallText * Half, L.SmallText);
+			DrawLabelLeftMiddle(Amount, BX + L.RingButtonW - Pad * Half, CostCY, L.SmallText, bSell ? YJJUI::Good : (bCanUpgrade ? YJJUI::Gold : YJJUI::Bad), 1.f, FMath::Max(L.RingButtonW - Pad * Twice - L.SmallText, 1.f));
+		}
+		if (bOn && !(bMax && !bSell))
+		{
+			AddButton(bSell ? EButton::PlotSell : EButton::PlotUpgrade, RingPlot, BX, BY, L.RingButtonW, L.RingButtonH);
+		}
 	}
 }
 

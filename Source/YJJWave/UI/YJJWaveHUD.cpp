@@ -320,6 +320,8 @@ FString AYJJWaveHUD::GroundFileFor(int32 Stage, bool bOuter)
 void AYJJWaveHUD::ResetBattleView()
 {
 	Dying.Reset();
+	Scorches.Reset();
+	RingPlot = INDEX_NONE;
 	Stamps.Reset();
 	Banners.Reset();
 	TalkQueue.Reset();
@@ -341,6 +343,7 @@ void AYJJWaveHUD::ResetBattleView()
 		SelectedBuilding = Current->Loadout.Num() > 0 ? Current->Loadout[0] : 0;
 		Zoom = UI().ZoomDefault;
 		CamCenter = FVector2f(UI().CameraStartX, Current->FieldHeight * Half);
+		ClampCamera();
 	}
 	PrepareBattleArt();
 }
@@ -464,7 +467,9 @@ void AYJJWaveHUD::Tick(float DeltaSeconds)
 	StarsSounded = Battle()->bGameOver ? StarsSounded : 0;
 	TakeDeaths();
 	const AYJJWaveGameMode* Mode = GetWorld()->GetAuthGameMode<AYJJWaveGameMode>();
-	UpdateDying(Mode && Mode->IsRunning() ? DeltaSeconds * Mode->GetSpeed() : 0.f);
+	const float GameDt = Mode && Mode->IsRunning() ? DeltaSeconds * Mode->GetSpeed() : 0.f;
+	UpdateDying(GameDt);
+	UpdateScorches(GameDt);
 	UpdateBanners(DeltaSeconds);
 	TakeEvents();
 	UpdateTalks(DeltaSeconds);
@@ -553,6 +558,7 @@ void AYJJWaveHUD::DrawHUD()
 	else
 	{
 		DrawPlotTooltip();
+		DrawPlotRing();
 	}
 	DrawSidePanel();
 	if (!bTreeOpen)
@@ -625,6 +631,12 @@ void AYJJWaveHUD::ClampCamera()
 	{
 		const float FillZoom = FMath::Max(ViewSize.Y / AreaH, ViewSize.X / AreaW);
 		Zoom = FMath::Max(Zoom, FillZoom);
+		// 도트가 화면 정수 px 이 되게 (흐릿하게 보간되지 않게). 맞춘 확대가 꽉 채우는 값보다 작으면 한 단계 위로
+		Zoom = SnapZoom(Zoom);
+		if (Zoom < FillZoom - KINDA_SMALL_NUMBER && DotPixels(Zoom) >= UI().ZoomSnapMinPx)
+		{
+			Zoom = ZoomForDots(FMath::CeilToInt(DotPixels(FillZoom) - KINDA_SMALL_NUMBER));
+		}
 	}
 	const FVector2f HalfView = ViewSize * (Half / Zoom);
 	const float MinX = HalfView.X - MarginX;
@@ -728,14 +740,13 @@ void AYJJWaveHUD::TakeDeaths()
 		Shake();
 		Current->ShakeRequests = 0;
 	}
+	// 유성 그을음은 바닥에 굽지 않는다: 잠깐 남았다가 옅어져 사라진다 (쌓이면 바닥이 지저분해진다)
 	for (const FVector3f& Crater : Current->RecentCraters)
 	{
-		FYJJStamp& Stamp = Stamps.AddDefaulted_GetRef();
-		Stamp.Pos = FVector2f(Crater.X, Crater.Y);
-		Stamp.Size = Crater.Z * UI().CraterScale;
-		Stamp.Cell = FMath::RoundToInt(UI().FxScorch);
-		Stamp.Angle = Random.FRand() * FullTurn;
-		Stamp.Color = FLinearColor::White;
+		FYJJScorch& Scorch = Scorches.AddDefaulted_GetRef();
+		Scorch.Pos = FVector2f(Crater.X, Crater.Y);
+		Scorch.Size = Crater.Z * UI().CraterScale;
+		Scorch.Angle = Random.FRand() * FullTurn;
 	}
 	Current->RecentCraters.Reset();
 }
@@ -748,6 +759,19 @@ void AYJJWaveHUD::AddBlood(const FVector2f& Pos, float Size)
 	Blood.Cell = FMath::RoundToInt(UI().FxBloodFirst) + Random.RandHelper(FMath::Max(FMath::RoundToInt(UI().FxBloodCount), 1));
 	Blood.Angle = Random.FRand() * FullTurn;
 	Blood.Color = FLinearColor(1.f, 1.f, 1.f, Random.FRandRange(UI().BloodAlphaMin, 1.f));
+}
+
+void AYJJWaveHUD::UpdateScorches(float Dt)
+{
+	const float Life = UI().ScorchHold + UI().ScorchFade;
+	for (int32 Index = Scorches.Num() - 1; Index >= 0; --Index)
+	{
+		Scorches[Index].Age += Dt;
+		if (Scorches[Index].Age >= Life)
+		{
+			Scorches.RemoveAtSwap(Index, EAllowShrinking::No);
+		}
+	}
 }
 
 void AYJJWaveHUD::UpdateDying(float Dt)
@@ -852,6 +876,50 @@ FYJJQuadBatch AYJJWaveHUD::BeginPointBatch(FCanvas* Target, UTexture2D* Texture,
 	Batch.Elements->AddReserveVertices(ExpectedQuads * QuadVertices);
 	Batch.Elements->AddReserveTriangles(ExpectedQuads * QuadTriangles, Batch.Texture, SE_BLEND_Translucent);
 	return Batch;
+}
+
+float AYJJWaveHUD::DotPixels(float AtZoom) const
+{
+	// 쫄병(첫 병영 유닛) 도트 하나의 전장 크기 × 확대 × 화면 배율
+	if (!UnitAtlas.Texture || YJJData::Buildings().Num() == 0 || !YJJData::Units().IsValidIndex(YJJData::Building(0).Unit))
+	{
+		return 0.f;
+	}
+	const FYJJUnitDef& Def = YJJData::Unit(YJJData::Building(0).Unit);
+	const float CellDots = UnitAtlas.CellUV.X * UnitAtlas.Texture->GetSizeX() / FMath::Max(Def.Dot, 1);
+	return Def.DrawSize / FMath::Max(CellDots, 1.f) * AtZoom * ViewScale;
+}
+
+float AYJJWaveHUD::ZoomForDots(int32 Level) const
+{
+	const float PerZoom = DotPixels(1.f);
+	return PerZoom > 0.f ? FMath::Max(Level, 1) / PerZoom : Zoom;
+}
+
+float AYJJWaveHUD::SnapZoom(float AtZoom) const
+{
+	const float Px = DotPixels(AtZoom);
+	if (Px < UI().ZoomSnapMinPx)
+	{
+		return AtZoom;
+	}
+	return ZoomForDots(FMath::Max(FMath::RoundToInt(Px), 1));
+}
+
+const FTexture* AYJJWaveHUD::WorldSpriteResource(UTexture2D* Texture)
+{
+	const FTexture* Point = bPixelSnap ? PointTextures.Get(Texture) : nullptr;
+	return Point ? Point : Texture->GetResource();
+}
+
+FVector4f AYJJWaveHUD::SnapRect(const FVector4f& Rect) const
+{
+	// Rect = (가운데 X, 가운데 Y, 반폭, 반높이). 왼쪽 위를 정수 px 로
+	if (!bPixelSnap)
+	{
+		return Rect;
+	}
+	return FVector4f(FMath::RoundToFloat(Rect.X - Rect.Z) + Rect.Z, FMath::RoundToFloat(Rect.Y - Rect.W) + Rect.W, Rect.Z, Rect.W);
 }
 
 const FTexture* AYJJWaveHUD::FxPointResource()

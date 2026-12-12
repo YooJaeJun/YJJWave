@@ -235,6 +235,26 @@ def fit_box_grid(b, count, cell, avail):
     return cols, min(cell, (width - (cols - 1) * gap) / cols, (avail + gap) / rows - gap)
 
 
+def check_side_cards(s):
+    """전투 왼쪽 병영 카드 아래 줄: 이름(왼쪽)이 금화 아이콘·비용(오른쪽)과 겹치지 않는지. 게임 DrawSidePanel 과 같은 식
+    (2026-12-12: 이 칸을 검사하지 않아 'Hammer Hall300' 처럼 겹친 채 나갔다). 막사 링 메뉴 버튼 글자도 본다"""
+    pad = L["PanelPad"]
+    card_w = (L["SidePanelW"] - pad * 2 - L["CardGap"]) * HALF
+    for lang in LANGS:
+        # 이름은 아래 줄 카드 폭 전체, 비용은 위 줄 오른쪽 (번호·지은 수와 같은 줄)
+        name_w = card_w - pad * 2
+        cost_w = s.width("9,999", L["SmallText"], lang)
+        top_room = card_w - pad * 2 - s.width("4", L["SmallText"], lang) - L["IconGap"] * 2 - L["SmallText"]
+        if cost_w > top_room + 0.5:
+            s.problem("전투 병영 카드 위 줄: 번호·비용 9,999 가 카드 폭을 넘침 (%.0f > %.0f)" % (cost_w, top_room))
+        s.fit_line("전투 병영 카드 지은 수", "UI.Owned", fmt(loc("UI.Owned", lang), 99), L["SmallText"], card_w * HALF - pad, lang, True)
+        for b in BUILDINGS:
+            key = "Building." + b["Name"]
+            s.fit_line("전투 병영 카드 이름", key, loc(key, lang), L["SmallText"], name_w, lang, True)
+        for key in ("Ring.Upgrade", "Ring.Sell", "Ring.Max"):
+            s.fit_line("막사 링 메뉴 버튼", key, loc(key, lang), L["SmallText"], L["RingButtonW"] - pad, lang, True)
+
+
 def check_box_books(s):
     """병영·영웅 창: 왼쪽 출전 줄 + 가운데 상자 (포켓몬 상자식)"""
     pad = L["BookPad"]
@@ -588,6 +608,7 @@ def main():
         s = Screen(w, h, strict)
         check_books(s)
         check_box_books(s)
+        check_side_cards(s)
         check_map(s)
         check_tree(s)
         check_readable(s)

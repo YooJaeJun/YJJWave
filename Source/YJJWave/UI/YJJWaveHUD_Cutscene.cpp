@@ -23,6 +23,25 @@ void AYJJWaveHUD::UpdateCutsceneCamera(float Dt)
 	FocusWorld(CamCenter + (Line->Camera - CamCenter) * Blend, Zoom + (TargetZoom - Zoom) * Blend);
 }
 
+bool AYJJWaveHUD::FinishCutsceneTyping()
+{
+	// 글자가 아직 나오는 중이면 한 번에 다 보여 준다 (true). 다 나왔으면 false (다음 줄로 넘긴다)
+	AYJJWaveGameMode* Mode = GetWorld()->GetAuthGameMode<AYJJWaveGameMode>();
+	const FYJJCutLine* Line = Mode ? Mode->CutsceneLine() : nullptr;
+	if (!Line)
+	{
+		return false;
+	}
+	const float Speed = FMath::Max(UI().CutTypeSpeed, KINDA_SMALL_NUMBER);
+	const float FullTime = YJJLoc::Get(Line->TextKey).Len() / Speed;
+	if (Mode->CutsceneTime() >= FullTime)
+	{
+		return false;
+	}
+	Mode->SetCutsceneTime(FullTime);
+	return true;
+}
+
 void AYJJWaveHUD::DrawCutscene()
 {
 	const AYJJWaveGameMode* Mode = GetWorld()->GetAuthGameMode<AYJJWaveGameMode>();

@@ -271,19 +271,8 @@ void AYJJWaveHUD::DrawUnitInfo()
 	const float X = WorldCenterVirtualX() - W * Half;
 	const float Y = VirtualHeight - H - L.HeroBarMargin;
 	DrawPanel(X, Y, W, H, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanelDark));
-	// 얼굴: 영웅은 영웅 얼굴, 아군 병사는 병영 그림, 적은 해골
-	int32 Icon = FMath::RoundToInt(L.UiSkull);
-	if (Def.bHero)
-	{
-		Icon = Current->HeroDef().Portrait;
-	}
-	else if (Def.Team == EYJJTeam::Player)
-	{
-		const int32 Root = Def.PromoteRoot != INDEX_NONE ? Def.PromoteRoot : Units.Type[Slot];
-		const int32 Building = YJJData::Buildings().IndexOfByPredicate([Root](const FYJJBuildingDef& B) { return B.Unit == Root; });
-		Icon = Building != INDEX_NONE ? YJJData::Building(Building).IconCol : FMath::RoundToInt(L.UiSword);
-	}
-	DrawIcon(Icon, X + Pad, Y + Pad, Portrait);
+	// 얼굴 자리: 고른 유닛 그림 그대로 (전장에서 보이는 모습과 같게)
+	DrawUnitPortrait(Units.Type[Slot], X + Pad, Y + Pad, Portrait);
 	const float TX = X + Pad + Portrait + Pad;
 	const float TW = X + W - Pad - TX;
 	DrawLabel(YJJLoc::Get(Def.NameKey), TX, Y + Pad, L.SmallText, Def.Team == EYJJTeam::Player ? YJJUI::Highlight : YJJUI::BossText, 0.f, TW * Half);

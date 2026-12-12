@@ -7,6 +7,22 @@
 2. 대장(General, 빨간 깃털 기사) 그림을 바꾼다 (사용자 지시, 시안 먼저).
 3. 그다음 그림·애니 수주 계속: 망치꾼부터 (PixelUnits/unit_gen.py → unit_snap.py → tone_match.py → wan_unit.py → anim_snap.py → Frames/<이름>, Units.csv DrawSize 90·Dot 2, 유닛 그림은 그 줄만 교체). 그다음 도트 크기 탈락 그림(영웅·정예·건물 10종·바깥 바닥·월드맵).
 
+## 2026-12-12 밤 사용자 지시 묶음 (승인됨, 이 순서로)
+- 커밋 안 된 코드 (빌드 전, 사용자 YJJWave 에디터가 열려 있어 빌드 못 함 → 닫히면 빌드): 유성 그을음 바닥에 안 굽고 ScorchHold 3초·ScorchFade 4초 뒤 사라짐(UILayout), 4 전장 클릭 국자 없앰(F3만, Talk.Start4 글자 수정), 3 컷씬 클릭·스페이스: 타이핑 중이면 다 보여 주고 다음 클릭에 넘김(HUD FinishCutsceneTyping, GameMode SetCutsceneTime), 1 병영 창 상자·출전 줄 그림 = 막사 뒤 + 병사 앞(UILayout BoxBuildingX·BoxUnitX·BoxBuildingLift).
+- 5 막사 생산 주기 1.3배로 늘림 (Buildings.csv SpawnInterval), 지은 직후 바로 나오던 것 → 한 주기 뒤 첫 생산.
+- 6 지은 막사 클릭 = 바로 업그레이드 대신 링 메뉴: [업그레이드(비용)] [판매(지을 때+업그레이드에 쓴 돈 합 x 2/3)]. 빈 곳·우클릭·ESC 닫기.
+- 10 유닛 고르면 발밑에 원형 선택 표시.
+- 8 유성 떨어지는 소리 이상 → 다시 합성(Tools/Audio/generate_audio.py meteor_fall), 땅 닿을 때 폭발음 안 들림 → 재생 확인 후 고치고 폭발음 새로.
+- 7 전투 유닛 흐릿함: 유닛·시체·투사체·건물 bilinear + 자유 확대(쫄병 도트 0.98px). → 점 샘플링 + 확대 단계를 쫄병 도트 정수 px(약 0.71/1.42/2.13)에만, 위치 픽셀 맞춤. 쫄병과 도트 다른 몬스터는 새로 그리기 목록.
+- 2 월드맵: AI/Pixel/WorldMapWide.png(2px 도트, 688x384 도트)를 1.395배 LANCZOS 로 늘려 흐림 → 640x360 도트(가운데 자르기 24,12)를 정확히 3배 = 1920x1080, Regions·Stages MapX·MapY 다시 계산, 점 샘플링. 시안 scratchpad wm_new.png.
+- 9 베테랑 1.5배 키로 쫄병 도트에 새로 그림(시안 먼저), DrawSize 도 1.5배.
+- (코드 넣음, 빌드 전) 5 Buildings.csv 병사 막사 6종 SpawnInterval x1.3 (병사 없는 4종은 그대로), Build 직후 SpawnTimer = 한 주기. 6 링 메뉴 HUD RingPlot·DrawPlotRing (Panel.cpp), Battle Sell·SellValue·Plot.Spent, Tuning SellRefund 0.6667, UILayout Ring*, Loc Ring.*. 10 DrawPickedRing (FxRing, UILayout PickRing*).
+- 11 결과 창: 점수 '2.0만' → '20,000' 처럼 쉼표 숫자, '새 최고 기록!' 은 줄 바꿔 아래 줄.
+- 12 버그: 대장(영웅) 나올 때 가운데서 나오다 갑자기 아래로 갔다가 앞으로 감 → 원인 찾아 고치기.
+- 13 대장 아이콘(초상화)과 유닛 그림이 다름 → 초상화 대신 유닛 그림 그대로.
+- 14 판 중 효과 3개 고르기에서 안 고르면 자동 선택, 자동으로 고른 것 연출 보여 주고 닫기.
+- 15 영웅이 아군 무리에 갇힘 → 영웅은 아군을 뚫고 지나가게.
+
 ## 진행 중 (2026-12-12 저녁)
 - (b) 템포: 보통 속도 실행에서 영웅 스킬 오류 없음, 느낌은 사용자 판단. (c) 주문 창 3칸 개편 커밋 0404f52 (상자 칸 유닛 FootX 가운데 맞춤, 체크 표시 오른쪽 위). (d) 병영·전투 궁수 아이콘은 새 궁수 맞음.
 - 사용자: "아웃게임 영웅 이미지 다 깨져 있음". 게임 그리기는 정수 배율로 정상, 원인은 Units.png 영웅 작은 그림(큰 그림을 줄여 만든 것, 먹선 끊김). 대장 = 영웅 Hero(깃털 기사), 교체 대상.

@@ -237,7 +237,7 @@ void AYJJWaveHUD::DrawValueLabel(const FString& Text, float X, float Y, float Si
 	}
 }
 
-void AYJJWaveHUD::DrawLabelLeftMiddle(const FString& Text, float X, float CenterY, float Size, const FLinearColor& Color, float AlignX)
+void AYJJWaveHUD::DrawLabelLeftMiddle(const FString& Text, float X, float CenterY, float Size, const FLinearColor& Color, float AlignX, float MaxWidth)
 {
 	// 가로는 AlignX(0 왼쪽, 1 오른쪽), 세로는 CenterY에 글자 몸통 가운데
 	float Width = 0.f;
@@ -245,8 +245,8 @@ void AYJJWaveHUD::DrawLabelLeftMiddle(const FString& Text, float X, float Center
 	{
 		return;
 	}
-	MakeFont(Text, Size, Color.A, 0.f, Width);
-	DrawLabelCentered(Text, X - Width * AlignX + Width * Half, CenterY, Size, Color, 0.f);
+	MakeFont(Text, Size, Color.A, MaxWidth, Width);
+	DrawLabelCentered(Text, X - Width * AlignX + Width * Half, CenterY, Size, Color, MaxWidth);
 }
 
 void AYJJWaveHUD::DrawLabelCentered(const FString& Text, float CenterX, float CenterY, float Size, const FLinearColor& Color, float MaxWidth)
@@ -318,7 +318,7 @@ FString AYJJWaveHUD::FormatCount(double Value)
 void AYJJWaveHUD::DrawPlotTooltip()
 {
 	const FYJJBattle* Current = Battle();
-	if (HoverPlot == INDEX_NONE || Current->bGameOver)
+	if (HoverPlot == INDEX_NONE || Current->bGameOver || HoverPlot == RingPlot)
 	{
 		return;
 	}
@@ -494,10 +494,17 @@ float AYJJWaveHUD::DrawResultLoot(float X, float W, float RowY, float Alpha)
 	// 이겼으면 곰탕이 진해진 것, 졌으면 다음 판으로 넘어가는 뼈 육수
 	// 랭킹: 점수와 이 스테이지 순위 (1위면 새 최고 기록)
 	const int32 Place = Mode->RankPlace();
-	const FString Score = FormatCount(static_cast<double>(Mode->RankScore()));
+	// 점수는 줄이지 않고 쉼표 숫자 그대로 (2.0만 → 20,000)
+	const FString Score = FText::AsNumber(Mode->RankScore()).ToString();
 	const FString RankLine = Place == 0 ? YJJLoc::Format(TEXT("UI.RankBest"), { Score }) : Place == INDEX_NONE ? YJJLoc::Format(TEXT("UI.RankOut"), { Score }) : YJJLoc::Format(TEXT("UI.RankPlace"), { Score, Place + 1 });
 	DrawValueLabel(RankLine, X + Pad * Twice, RowY, L.SmallText, YJJUI::WithAlpha(Place == 0 ? YJJUI::Highlight : YJJUI::Paper, Alpha), W - Pad * Quadruple);
 	RowY += L.TipLineH;
+	if (Place == 0)
+	{
+		// 새 최고 기록은 점수 아래 줄에 따로
+		DrawValueLabel(YJJLoc::Get(TEXT("UI.NewBest")), X + Pad * Twice, RowY, L.SmallText, YJJUI::WithAlpha(YJJUI::Highlight, Alpha), W - Pad * Quadruple);
+		RowY += L.TipLineH;
+	}
 	if (Mode->HeatRaisedTo() > 0)
 	{
 		DrawValueLabel(YJJLoc::Format(TEXT("UI.HeatUp"), { Mode->HeatRaisedTo(), FMath::RoundToInt(T.HeatEnemyRate * Mode->HeatRaisedTo() * YJJMeta::Percent), FMath::RoundToInt(T.HeatReward * Mode->HeatRaisedTo() * YJJMeta::Percent) }),
@@ -862,9 +869,10 @@ void AYJJWaveHUD::HandleMouseDown(bool bRight)
 	const FVector2f Mouse = MouseScreen();
 	if (bRight)
 	{
-		if (AimingSpell != INDEX_NONE)
+		if (AimingSpell != INDEX_NONE || RingPlot != INDEX_NONE)
 		{
 			AimingSpell = INDEX_NONE;
+			RingPlot = INDEX_NONE;
 			return;
 		}
 		bDragging = true;
@@ -911,6 +919,13 @@ void AYJJWaveHUD::HandleMouseDown(bool bRight)
 			break;
 		case EButton::Buy:
 			Current->Buy(BuyPopupFor, Button->Index);
+			break;
+		case EButton::PlotUpgrade:
+			Current->Upgrade(RingPlot);
+			break;
+		case EButton::PlotSell:
+			Current->Sell(RingPlot);
+			RingPlot = INDEX_NONE;
 			break;
 		case EButton::Option:
 			HandleOption(Button->Index);
@@ -1010,7 +1025,10 @@ void AYJJWaveHUD::HandleMouseDown(bool bRight)
 	}
 	if (Mode->CutsceneLine())
 	{
-		Mode->NextCutsceneLine();
+		if (!FinishCutsceneTyping())
+		{
+			Mode->NextCutsceneLine();
+		}
 		return;
 	}
 	if (bTreeOpen)
@@ -1061,7 +1079,22 @@ void AYJJWaveHUD::HandleWheel(float Delta)
 	// 커서 아래 지점을 붙잡고 확대·축소
 	const FVector2f Mouse = MouseScreen();
 	const FVector2f Before = ScreenToWorld(Mouse);
-	Zoom = FMath::Clamp(Zoom * FMath::Pow(UI().ZoomStep, Delta), UI().ZoomMin, UI().ZoomMax);
+	// 도트가 1px 이상인 구간은 정수 px 단계로 한 칸씩 (1.2배씩 곱하면 다시 같은 단계로 반올림돼 안 움직인다)
+	const float Px = DotPixels(Zoom);
+	const float Step = Delta > 0.f ? 1.f : -1.f;
+	if (Px >= UI().ZoomSnapMinPx && (Step > 0.f || FMath::RoundToInt(Px) > 1))
+	{
+		Zoom = ZoomForDots(FMath::RoundToInt(Px) + FMath::RoundToInt(Step));
+		Zoom = Zoom > UI().ZoomMax ? ZoomForDots(FMath::RoundToInt(Px)) : Zoom;
+	}
+	else if (Step > 0.f && DotPixels(Zoom * UI().ZoomStep) >= UI().ZoomSnapMinPx)
+	{
+		Zoom = ZoomForDots(1);
+	}
+	else
+	{
+		Zoom = FMath::Clamp(Zoom * FMath::Pow(UI().ZoomStep, Delta), UI().ZoomMin, UI().ZoomMax);
+	}
 	CamCenter += Before - ScreenToWorld(Mouse);
 	ClampCamera();
 }
@@ -1103,7 +1136,14 @@ void AYJJWaveHUD::ClickWorld()
 	}
 	const int32 Plot = PlotAt(World);
 	BuyPopupFor = INDEX_NONE;
-	// 유닛 고르기: 아군을 누르면 고르기만, 적을 누르면 고르고 국자도 내려친다
+	// 링 메뉴 밖을 누르면 닫는다 (같은 막사를 다시 누르면 닫힌 채로)
+	const bool bRingWasOpen = RingPlot == Plot && Plot != INDEX_NONE;
+	RingPlot = INDEX_NONE;
+	if (bRingWasOpen)
+	{
+		return;
+	}
+	// 유닛 고르기: 누르면 아래에 유닛 정보 (국자는 F3·주문 칸으로만, 클릭으로는 내려치지 않는다)
 	const FYJJHordeView& Units = View();
 	int32 Nearest = INDEX_NONE;
 	float NearestSq = FMath::Square(UI().UnitPickRadius);
@@ -1122,18 +1162,9 @@ void AYJJWaveHUD::ClickWorld()
 	{
 		PickedType = Units.Type[Nearest];
 		PickedPos = Units.Pos[Nearest];
-		if (Units.Team[Nearest] == static_cast<uint8>(EYJJTeam::Player))
-		{
-			return;
-		}
 	}
 	if (Plot == INDEX_NONE)
 	{
-		if (World.X > Current->CampEdgeX)
-		{
-			// 진지 밖 전장: 국자로 내려친다 (스킬 F3과 같은 횟수)
-			Current->Cast(EYJJSpell::Ladle, World);
-		}
 		return;
 	}
 	if (Current->Plots[Plot].Building == INDEX_NONE)
@@ -1142,7 +1173,8 @@ void AYJJWaveHUD::ClickWorld()
 	}
 	else
 	{
-		Current->Upgrade(Plot);
+		// 지은 막사는 바로 업그레이드하지 않고 링 메뉴를 연다
+		RingPlot = Plot;
 	}
 }
 
@@ -1193,7 +1225,7 @@ void AYJJWaveHUD::HandleKey(const FKey& Key)
 		{
 			Mode->SkipCutscene();
 		}
-		else if (Key == EKeys::SpaceBar || Key == EKeys::Enter)
+		else if ((Key == EKeys::SpaceBar || Key == EKeys::Enter) && !FinishCutsceneTyping())
 		{
 			Mode->NextCutsceneLine();
 		}
@@ -1228,11 +1260,12 @@ void AYJJWaveHUD::HandleKey(const FKey& Key)
 	else if (Key == EKeys::Escape)
 	{
 		// ESC: 열린 것을 닫고, 아무것도 없으면 옵션을 연다
-		if (bOptionsOpen || bTreeOpen || AimingSpell != INDEX_NONE || BuyPopupFor != INDEX_NONE)
+		if (bOptionsOpen || bTreeOpen || AimingSpell != INDEX_NONE || BuyPopupFor != INDEX_NONE || RingPlot != INDEX_NONE)
 		{
 			bOptionsOpen = bTreeOpen = false;
 			AimingSpell = INDEX_NONE;
 			BuyPopupFor = INDEX_NONE;
+			RingPlot = INDEX_NONE;
 		}
 		else
 		{
@@ -1368,6 +1401,15 @@ void AYJJWaveHUD::DrawCardPick()
 	// 정비 시간: 전투는 멈추지 않는다 → 화면은 살짝만 어둡게, 남은 시간 막대
 	DrawBox(0.f, 0.f, VirtualW, VirtualHeight, YJJUI::WithAlpha(YJJUI::Ink, L.ScoopShade));
 	const float CenterX = WorldCenterVirtualX();
+	// 정비 시간이 끝나 저절로 고르는 중: 국자가 덜 떴으면 바로 다 뜬 것으로
+	if (Current->AutoPickChoice != INDEX_NONE && ScoopSerial == Current->CardOfferSerial && Current->CardOffer.Num() > 0)
+	{
+		ScoopAge = FMath::Max(ScoopAge, ScoopLandTime(Current->CardOffer.Num() - 1));
+		for (bool& Locked : ScoopLocked)
+		{
+			Locked = true;
+		}
+	}
 	const bool bDone = IsScoopDone();
 	DrawLabel(YJJLoc::Get(bDone ? TEXT("UI.CardTitle") : TEXT("UI.ScoopTitle")), CenterX, L.CardTitleY, L.TitleText, YJJUI::Highlight, Half);
 	const FString Sub = YJJLoc::Format(TEXT("UI.RefitSub"), { FMath::RoundToInt(YJJData::Tune().RefitDiscount * Percent) });
@@ -1394,6 +1436,19 @@ void AYJJWaveHUD::DrawCardPick()
 		if (Since >= 0.f)
 		{
 			DrawScoopCard(Index, X, Y, Since);
+			// 저절로 고른 것: 그 카드만 밝게 깜빡이고 아래에 '자동 선택!', 나머지는 어둡게
+			if (Current->AutoPickChoice != INDEX_NONE)
+			{
+				if (Index == Current->AutoPickChoice)
+				{
+					const float Pulse = Half + Half * FMath::Sin(AnimClock * L.AutoPickPulse);
+					DrawLabelCentered(YJJLoc::Get(TEXT("UI.AutoPick")), X + L.CardW * Half, Y + L.CardPickH + Pad + L.MidText * Half, L.MidText, FMath::Lerp(YJJUI::Gold, YJJUI::Highlight, Pulse), L.CardW);
+				}
+				else
+				{
+					DrawBox(X, Y, L.CardW, L.CardPickH, YJJUI::WithAlpha(YJJUI::Ink, L.AutoPickDim));
+				}
+			}
 			continue;
 		}
 		// 아직 안 뜬 자리: 불투명한 카드 뒷면에 물음표. 지금 뜨고 있는 자리는 조금 밝게
@@ -1435,7 +1490,8 @@ void AYJJWaveHUD::DrawScoopCard(int32 Index, float X, float Y, float Since)
 	}
 
 	const bool bHover = bDone && HoverButton(EButton::Card) && ButtonAt(ToVirtual(MouseScreen()))->Index == Index;
-	DrawPanel(X, Y, L.CardW, L.CardPickH, bHover ? FMath::Lerp(YJJUI::PanelTint, YJJUI::Highlight, Half) : YJJUI::PanelTint, FMath::RoundToInt(L.UiCard));
+	const float AutoGlow = Index == Current->AutoPickChoice ? Half + Half * FMath::Sin(AnimClock * L.AutoPickPulse) : 0.f;
+	DrawPanel(X, Y, L.CardW, L.CardPickH, FMath::Lerp(YJJUI::PanelTint, YJJUI::Highlight, FMath::Max(bHover ? Half : 0.f, AutoGlow)), FMath::RoundToInt(L.UiCard));
 	// 글은 나무 틀 안쪽(CardInset)에만
 	const float Inset = L.CardInset;
 	const float TextW = L.CardW - Inset * Twice;
