@@ -534,10 +534,13 @@ FVector2f FYJJHorde::Separation(int32 Slot) const
 	const float MyMass = Def.Mass;
 	FVector2f Push = FVector2f::ZeroVector;
 	int32 Checked = 0;
+	// 영웅은 아군에게 밀리지 않고 뚫고 지나간다 (아군 쪽이 비켜 준다).
+	// 예전엔 성문 앞에서 나오자마자 쏟아지는 아군과 겹쳐 한 번에 밀려 튀고, 아군 무리에 갇혀 못 나갔다
+	const bool bHero = Slot == HeroSlot;
 
 	auto PushFrom = [&](int32 Other)
 	{
-		if (Other == Slot)
+		if (Other == Slot || (bHero && Team[Other] == Team[Slot]))
 		{
 			return;
 		}
@@ -557,8 +560,13 @@ FVector2f FYJJHorde::Separation(int32 Slot) const
 	};
 
 	const int32 Rings = FMath::CeilToInt((Def.Radius + MaxNormalRadius) * Config.SeparationScale / Config.CellSize);
-	for (const FYJJGrid& Grid : Grids)
+	for (int32 GridTeam = 0; GridTeam < UE_ARRAY_COUNT(Grids); ++GridTeam)
 	{
+		if (bHero && GridTeam == TeamIndex(static_cast<EYJJTeam>(Team[Slot])))
+		{
+			continue;
+		}
+		const FYJJGrid& Grid = Grids[GridTeam];
 		const FIntPoint C = Grid.CellOf(P);
 		for (int32 Y = FMath::Max(C.Y - Rings, 0); Y <= FMath::Min(C.Y + Rings, Grid.H - 1) && Checked < Config.MaxNeighbors; ++Y)
 		{

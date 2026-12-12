@@ -14,6 +14,8 @@ struct FYJJPlot
 	int32 Building = INDEX_NONE;
 	int32 Level = 0;
 	float SpawnTimer = 0.f;
+	/** 이 자리에 쓴 금화 (지을 때 + 업그레이드). 팔면 Tuning SellRefund 만큼 돌려받는다 */
+	int32 Spent = 0;
 	/** 방금 병사를 내보냈다 (HUD가 들썩이는 연출에 쓴다) */
 	float Pulse = 0.f;
 	/** 아직 안 열린 땅 (전리품 "새 땅"으로 연다) */
@@ -87,6 +89,9 @@ public:
 	int32 UpgradeCost(int32 Plot) const;
 	bool CanUpgrade(int32 Plot) const;
 	bool Upgrade(int32 Plot);
+	/** 팔면 돌려받는 금화 (지을 때 + 업그레이드에 쓴 돈 x SellRefund) */
+	int32 SellValue(int32 Plot) const;
+	bool Sell(int32 Plot);
 	int32 BuildingCount(int32 Building) const;
 	/** 병사 즉시 구매: 이 병영 병사 Count 마리를 진지 끝에서 바로 내보낸다 (능력치는 그 병영의 가장 높은 레벨) */
 	int32 BuyCost(int32 Building, int32 Count) const;
@@ -183,6 +188,10 @@ public:
 	TArray<int32> CardOfferGrades;
 	/** 카드를 새로 떠 올 때마다 1씩 (HUD 국자 연출이 처음부터 다시) */
 	int32 CardOfferSerial = 0;
+	/** 정비 시간이 끝나 저절로 고른 카드 (보여 주는 동안만, 아니면 INDEX_NONE) */
+	int32 AutoPickChoice = INDEX_NONE;
+	/** 저절로 고른 카드를 보여 줄 남은 실제 초 (0 이 되면 넣는다) */
+	float AutoPickLeft = 0.f;
 	TArray<int32> CardsTaken;
 	/** 넣은 카드의 등급 (CardsTaken 과 같은 순서) */
 	TArray<int32> CardGrades;

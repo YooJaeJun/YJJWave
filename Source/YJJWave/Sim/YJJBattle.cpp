@@ -56,6 +56,8 @@ void FYJJBattle::Reset(int32 InStage, const FYJJProgress& Progress)
 	bCardPending = false;
 	CardOffer.Reset();
 	CardOfferGrades.Reset();
+	AutoPickChoice = INDEX_NONE;
+	AutoPickLeft = 0.f;
 	// 영웅: 월드맵에서 고른 영웅 (없으면 첫 영웅), 액티브 스킬 셋
 	HeroIndex = YJJData::HeroIndex(Progress.Hero);
 	if (!YJJMeta::IsHeroOpen(Progress, HeroIndex))
@@ -159,6 +161,7 @@ void FYJJBattle::Reset(int32 InStage, const FYJJProgress& Progress)
 			}
 			Plots[PlotIndex].Building = StageDef().StartBuild[Placed++];
 			Plots[PlotIndex].Level = 1;
+			Plots[PlotIndex].Spent = YJJData::Building(Plots[PlotIndex].Building).Cost;
 			Plots[PlotIndex].SpawnTimer = SpawnInterval(PlotIndex);
 		}
 	}
@@ -703,16 +706,36 @@ float FYJJBattle::TimeScale() const
 void FYJJBattle::TickRealTime(float RealDeltaSeconds)
 {
 	HitStopLeft = FMath::Max(HitStopLeft - RealDeltaSeconds, 0.f);
-	// 정비 시간은 실제 초로 센다 (느린 화면이라도 9초면 끝). 고르지 않고 넘기면 양념은 사라진다
-	if (bCardPending)
+	// 정비 시간은 실제 초로 센다 (느린 화면이라도 9초면 끝). 고르지 않고 넘기면 가장 좋은 등급을 저절로 고르고,
+	// 그 카드를 잠깐 보여 준 뒤 넣는다 (같은 등급이면 왼쪽 것)
+	if (bCardPending && AutoPickChoice != INDEX_NONE)
+	{
+		AutoPickLeft -= RealDeltaSeconds;
+		if (AutoPickLeft <= 0.f)
+		{
+			UE_LOG(LogYJJWave, Display, TEXT("[Battle] 정비 시간 끝: 양념을 저절로 골랐다"));
+			PickCard(AutoPickChoice);
+		}
+	}
+	else if (bCardPending)
 	{
 		CardTimeLeft -= RealDeltaSeconds;
 		if (CardTimeLeft <= 0.f)
 		{
-			bCardPending = false;
-			CardOffer.Reset();
-			CardOfferGrades.Reset();
-			UE_LOG(LogYJJWave, Display, TEXT("[Battle] 정비 시간 끝: 양념을 못 골랐다"));
+			CardTimeLeft = 0.f;
+			int32 Best = 0;
+			for (int32 Index = 1; Index < CardOffer.Num(); ++Index)
+			{
+				const int32 Grade = CardOfferGrades.IsValidIndex(Index) ? CardOfferGrades[Index] : 0;
+				const int32 BestGrade = CardOfferGrades.IsValidIndex(Best) ? CardOfferGrades[Best] : 0;
+				Best = Grade > BestGrade ? Index : Best;
+			}
+			AutoPickChoice = CardOffer.IsValidIndex(Best) ? Best : INDEX_NONE;
+			AutoPickLeft = YJJData::Tune().CardAutoPickHold;
+			if (AutoPickChoice == INDEX_NONE)
+			{
+				bCardPending = false;
+			}
 		}
 	}
 }
@@ -1365,6 +1388,8 @@ bool FYJJBattle::PickCard(int32 Choice)
 	bCardPending = false;
 	CardOffer.Reset();
 	CardOfferGrades.Reset();
+	AutoPickChoice = INDEX_NONE;
+	AutoPickLeft = 0.f;
 	UE_LOG(LogYJJWave, Display, TEXT("[Battle] 카드: %s (%s)"), *YJJData::Cards()[Card].Id.ToString(), YJJData::CardGrades().IsValidIndex(Grade) ? *YJJData::CardGrades()[Grade].Id.ToString() : TEXT("-"));
 	return true;
 }
@@ -1862,12 +1887,15 @@ bool FYJJBattle::Build(int32 PlotIndex, int32 Building)
 	{
 		return false;
 	}
-	Gold -= BuildCost(Building);
+	const int32 Paid = BuildCost(Building);
+	Gold -= Paid;
 	FreeBuildsLeft = FMath::Max(FreeBuildsLeft - 1, 0);
 	FYJJPlot& Plot = Plots[PlotIndex];
 	Plot.Building = Building;
 	Plot.Level = 1;
-	Plot.SpawnTimer = 0.f;
+	Plot.Spent = Paid;
+	// 짓자마자 나오지 않는다: 한 주기 지나서 첫 병사 (클릭 한 번에 바로 튀어나오면 이상하다)
+	Plot.SpawnTimer = SpawnInterval(PlotIndex);
 	AddEffect(EYJJEffectKind::Build, Plot.Pos, YJJData::Tune().BuildEffectTime, YJJData::Tune().PlotSize);
 	Sounds.Add(SoundBuild);
 	return true;
@@ -1896,10 +1924,35 @@ bool FYJJBattle::Upgrade(int32 PlotIndex)
 	{
 		return false;
 	}
-	Gold -= UpgradeCost(PlotIndex);
+	const int32 Paid = UpgradeCost(PlotIndex);
+	Gold -= Paid;
+	Plots[PlotIndex].Spent += Paid;
 	++Plots[PlotIndex].Level;
 	Sounds.Add(SoundUpgrade);
 	AddEffect(EYJJEffectKind::Build, Plots[PlotIndex].Pos, YJJData::Tune().BuildEffectTime, YJJData::Tune().PlotSize);
+	return true;
+}
+
+int32 FYJJBattle::SellValue(int32 PlotIndex) const
+{
+	// 지을 때 + 업그레이드에 쓴 돈 합의 SellRefund (2/3)
+	return Plots.IsValidIndex(PlotIndex) && Plots[PlotIndex].Building != INDEX_NONE ? FMath::RoundToInt(Plots[PlotIndex].Spent * YJJData::Tune().SellRefund) : 0;
+}
+
+bool FYJJBattle::Sell(int32 PlotIndex)
+{
+	if (bGameOver || !Plots.IsValidIndex(PlotIndex) || Plots[PlotIndex].Building == INDEX_NONE)
+	{
+		return false;
+	}
+	FYJJPlot& Plot = Plots[PlotIndex];
+	Gold += SellValue(PlotIndex);
+	Plot.Building = INDEX_NONE;
+	Plot.Level = 0;
+	Plot.Spent = 0;
+	Plot.SpawnTimer = 0.f;
+	Sounds.Add(SoundBuild);
+	AddEffect(EYJJEffectKind::Build, Plot.Pos, YJJData::Tune().BuildEffectTime, YJJData::Tune().PlotSize);
 	return true;
 }
 

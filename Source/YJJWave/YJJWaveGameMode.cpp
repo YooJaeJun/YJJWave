@@ -289,6 +289,21 @@ void AYJJWaveGameMode::NextCutsceneLine()
 	}
 }
 
+void AYJJWaveGameMode::SetCutsceneTime(float Time)
+{
+	const FYJJCutLine* Line = CutsceneLine();
+	if (!Line)
+	{
+		return;
+	}
+	// 줄 시간이 다 차면 Tick 이 바로 다음 줄로 넘기니, 다 보여 준 뒤에도 그 줄에 머물게 한다
+	CutTime = FMath::Max(CutTime, Time);
+	if (CutTime >= Line->Duration)
+	{
+		CutTime = FMath::Max(Line->Duration - CutHoldAfterTyping, 0.f);
+	}
+}
+
 void AYJJWaveGameMode::SkipCutscene()
 {
 	CutIndex = INDEX_NONE;

@@ -105,6 +105,8 @@ public:
 	/** 지금 보여 주는 줄 (없으면 nullptr) */
 	const FYJJCutLine* CutsceneLine() const;
 	float CutsceneTime() const { return CutTime; }
+	/** 대사 타이핑을 끝까지 당긴다 (줄 시간이 다 차면 다음 줄로 넘어가므로 그보다 조금 짧게) */
+	void SetCutsceneTime(float Time);
 	void NextCutsceneLine();
 	void SkipCutscene();
 	void TakeShot(const FString& Name) const;
@@ -131,6 +133,8 @@ private:
 	FYJJSpeedWatch SpeedWatch;
 	int32 CutIndex = INDEX_NONE;
 	float CutTime = 0.f;
+	/** 타이핑을 당겨 끝냈는데 줄 시간이 이미 지났으면, 다음 줄로 넘어가기 전 이만큼 남겨 둔다 (초) */
+	static constexpr float CutHoldAfterTyping = 1.5f;
 	void StartCutscene();
 	UE::Tasks::FTask SimTask;
 	bool bSimRunning = false;
