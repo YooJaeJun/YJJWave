@@ -3,7 +3,7 @@
 마지막 고침: 2026-12-12
 
 ## 사용자 지시 순서 (2026-12-12 새벽, 이 순서대로)
-1. 시킨 기능부터: (a) 영웅마다 효과 다르게 — 지금 넷 다 EYJJEffectKind::Slash(칼 초승달, YJJHorde.cpp 평타 광역·돌격·스킬). 있는 Fx 그림으로 나눔: 대장=Slash, 요리사=국물 튀김, 투척꾼=폭발 먼지, 양념 포수=불꽃/폭발 작은 것. 새 그림(고춧가루·뚜껑 원반)은 시안 2번 다 썼고 어긋나서 보류. (b) 영웅 템포(Tuning HeroCharge*, Skills.csv 영웅) 게임에서 확인. (c) 주문·영웅·병영 창 빈 공간 정리. (d) 병영 UI 아이콘 궁수 예전 그림인지 확인.
+1. 시킨 기능부터: (a) [완료: Units.csv SwingFx·SwingTint, UILayout SwingFxScale] 영웅마다 효과 다르게 — 지금 넷 다 EYJJEffectKind::Slash(칼 초승달, YJJHorde.cpp 평타 광역·돌격·스킬). 있는 Fx 그림으로 나눔: 대장=Slash, 요리사=국물 튀김, 투척꾼=폭발 먼지, 양념 포수=불꽃/폭발 작은 것. 새 그림(고춧가루·뚜껑 원반)은 시안 2번 다 썼고 어긋나서 보류. (b) 영웅 템포(Tuning HeroCharge*, Skills.csv 영웅) 게임에서 확인. (c) 주문·영웅·병영 창 빈 공간 정리. (d) 병영 UI 아이콘 궁수 예전 그림인지 확인.
 2. 대장(General, 빨간 깃털 기사) 그림을 바꾼다 (사용자 지시, 시안 먼저).
 3. 그다음 그림·애니 수주 계속: 망치꾼부터 (PixelUnits/unit_gen.py → unit_snap.py → tone_match.py → wan_unit.py → anim_snap.py → Frames/<이름>, Units.csv DrawSize 90·Dot 2, 유닛 그림은 그 줄만 교체). 그다음 도트 크기 탈락 그림(영웅·정예·건물 10종·바깥 바닥·월드맵).
 
