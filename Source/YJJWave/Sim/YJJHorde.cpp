@@ -451,7 +451,8 @@ void FYJJHorde::CopyTo(FYJJHordeView& View) const
 	for (const int32 Big : BigUnits)
 	{
 		const FYJJUnitDef& Def = YJJData::Unit(Type[Big]);
-		if (Alive[Big] && (Def.bBoss || Def.bHero || Def.bCamp || Def.Rank != EYJJRank::Normal))
+		// 머리 위 체력 막대는 보스만 (영웅 체력은 옆 패널에 나온다)
+		if (Alive[Big] && Def.bBoss)
 		{
 			View.Bars.Add({ Pos[Big], Type[Big], HP[Big], MaxHP[Big] });
 		}
