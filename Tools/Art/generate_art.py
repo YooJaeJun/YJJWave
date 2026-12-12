@@ -1699,6 +1699,10 @@ def gemini_pot():
     """솥(장작불 포함)과 뚜껑 (Gemini UI 그림). 솥은 바닥을 칸 POT_FOOT 에 맞추고,
     아가리는 GEMINI_POT_MOUTH (= UILayout PotRimY/W/H). 뚜껑은 그 아가리에 맞춘다"""
     C = 256
+    # 승인된 도트 솥 (64 도트, 시안 21): 있으면 그대로 4배 (도트 4)
+    body_p, lid_p = (os.path.join(AI_DIR, "Approved", n) for n in ("Pot_body.png", "Pot_lid.png"))
+    if os.path.exists(body_p) and os.path.exists(lid_p):
+        return tuple(Image.open(q).convert("RGBA").resize((C, C), Image.NEAREST) for q in (body_p, lid_p))
     icons = {name: gemini_icons(name) for name in ("UIIconsA",)}
     body = icons[GEMINI_POT[0]][GEMINI_POT[1]]
     scale = C * GEMINI_POT_WIDTH / body.size[0]

@@ -8,9 +8,9 @@ UiBadge,17,UI 칸: 중간·주문 별 바탕 원
 UiBone,33,UI 칸: 뼈
 UiPot,34,UI 칸: 냄비
 PotAnchorY,0.94,냄비 그림에서 바닥 자리 (칸 높이 비율)
-PotRimY,0.231,"솥 아가리 가운데 높이 (칸 비율, generate_art POT_RIM_Y/256)"
-PotRimW,0.539,솥 아가리 너비 (칸 비율)
-PotRimH,0.122,솥 아가리 높이 (칸 비율)
+PotRimY,0.367,"솥 아가리 가운데 높이 (칸 비율, Approved/Pot_body.png 아가리)"
+PotRimW,0.453,솥 아가리 너비 (칸 비율)
+PotRimH,0.078,솥 아가리 높이 (칸 비율)
 PotFillMin,0.35,국물이 막 생겼을 때 아가리를 채운 비율
 PotBubbles,6,끓는 거품 수 (단계가 오를수록 다 보인다)
 PotBubbleSize,0.12,거품 크기 (아가리 너비 비율)
@@ -224,7 +224,7 @@ PotUiMargin,24,좌측 패널·화면 아래와 솥 판 사이
 PotUiW,400,솥 판 너비
 PotUiH,140,솥 판 높이 (솥 그림은 위로 삐져나온다)
 PotUiPad,20,솥 판 안쪽 여백
-PotUiSize,140,솥 그림 크기
+PotUiSize,128,솥 그림 크기 (64 도트 × 2 = 화면 도트 2px)
 PotUiCol,150,솥 그림 칸 너비 (글자는 그 오른쪽)
 PotUiFeet,6,솥 발이 칸 바닥에서 떨어진 거리
 PotUiGlow,0.5,열 수 있을 때 판이 반짝이는 세기
