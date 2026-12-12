@@ -648,6 +648,8 @@ private:
 	static constexpr int32 HeroSlotCount = 1;
 	/** 도감 가운데 아래 칸 수 (대표 요리 하나) */
 	static constexpr int32 DexCenterSlots = 1;
+	// 주문 창 3칸 배치 (가운데 아래 칸 줄 없음)
+	static constexpr int32 SpellCenterSlots = 1;
 	static constexpr int32 MapPanelCount = static_cast<int32>(EYJJMapPanel::None);   // 영웅·주문·특성·병영·도감·랭킹
 	/** 월드맵 아래 버튼 글자 (EYJJMapPanel 순서) */
 	inline static const TCHAR* const MapPanelKeys[MapPanelCount] = { TEXT("Map.Heroes"), TEXT("Map.Spells"), TEXT("Map.Perks"), TEXT("Map.Barracks"), TEXT("Map.Dex"), TEXT("Map.Ranking") };

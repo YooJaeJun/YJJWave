@@ -398,7 +398,9 @@ void AYJJWaveHUD::DrawBoxUnit(int32 Unit, float CenterX, float FootY, const FLin
 	const int32 Frame = Idle.First + FMath::FloorToInt(AnimClock * L.AnimIdleFps + CenterX) % FMath::Max(Idle.Frames, 1);
 	const float CellDots = UnitAtlas.CellUV.X * UnitAtlas.Texture->GetSizeX() / FMath::Max(Def.Dot, 1);
 	const float Screen = CellDots * BoxDotPixels(Def.DrawSize, CellDots) * DotScale;
-	const FVector2f TopLeft = SnapToScreen(FVector2f(CenterX, FootY)) - FVector2f(FMath::RoundToFloat(Screen * Half), FMath::RoundToFloat(Screen * L.FootAnchor));
+	// 발 가운데가 칸 가운데에 오게 (전장 그리기와 같은 FootX 보정, 큰 유닛의 작은 그림은 공통 배치라 그대로)
+	const float FootShift = Def.BigRow != INDEX_NONE ? 0.f : FMath::RoundToFloat((Half - Def.FootX) * Screen);
+	const FVector2f TopLeft = SnapToScreen(FVector2f(CenterX, FootY)) - FVector2f(FMath::RoundToFloat(Screen * Half) - FootShift, FMath::RoundToFloat(Screen * L.FootAnchor));
 	const FYJJQuadBatch Batch = BeginPointBatch(Canvas->Canvas, UnitAtlas.Texture, 1);
 	AddQuad(Batch, TopLeft, FVector2f(Screen), UnitAtlas.UV(Frame, Def.AtlasRow), UnitAtlas.CellUV, Tint, false);
 }
@@ -440,7 +442,8 @@ void AYJJWaveHUD::DrawBoxCell(int32 Index, float X, float Y, float Size, bool bP
 	DrawSprite(X + Size * Half, Y + Size * L.BoxFoot, bLocked ? YJJUI::WithAlpha(YJJUI::Ink, L.BoxLockedAlpha) : FLinearColor::White);
 	if (bEquipped)
 	{
-		DrawCheckMark(X + Size - L.PanelPad, Y + Size - L.PanelPad);
+		// 그림(발이 아래쪽)을 가리지 않게 오른쪽 위에
+		DrawCheckMark(X + Size - L.PanelPad, Y + L.PanelPad + L.CheckMarkSize);
 	}
 	AddButton(EButton::BookPick, Index, X, Y, Size, Size);
 }
@@ -606,43 +609,62 @@ void AYJJWaveHUD::DrawHeroLineup()
 
 void AYJJWaveHUD::DrawHeroSkills()
 {
-	// 킹덤러쉬식 주문 창: 왼쪽 주문 목록 · 가운데 큰 그림 + 장착 주문 셋 (F1·F2·F3 고정) · 오른쪽 이름·설명·Lv 수치
+	// 주문 창: 영웅·병영·요리 창과 같은 3칸. 왼쪽 장착 주문 줄 (F1·F2·F3 고정) · 가운데 주문 상자 · 오른쪽 이름·설명·Lv 수치
 	const FYJJUILayout& L = UI();
 	const int32 Count = static_cast<int32>(EYJJSpell::Count);
-	DrawBookFrame(Count);
+	DrawBookFrame(SpellCenterSlots);
 	BookView = FMath::Clamp(BookView, 0, Count - 1);
 	const EYJJSpell Spell = static_cast<EYJJSpell>(BookView);
 	const FString Key = YJJData::SpellKey(Spell);
 	const float Top = Book.Top;
 	const float Bottom = Book.Bottom;
+	const float Pad = L.BookPad;
+	const FYJJBattle* Current = Battle();
+
+	// 주문 그림: 칸 발 위치에 맞춰 가운데 (요리 창과 같은 방식)
+	const auto SpellPicture = [this](int32 Index, float Size)
+	{
+		const int32 Icon = SpellIcon(static_cast<EYJJSpell>(Index));
+		return [this, Icon, Size](float X, float Foot, const FLinearColor& Tint)
+		{
+			DrawIcon(Icon, X - Size * Half, Foot - Size, Size, Tint);
+		};
+	};
+
+	// 왼쪽: 장착 주문 줄 (병영 창 출전 줄처럼, 위에서부터 F1·F2·F3)
 	const float ListX = Book.ListX;
 	DrawPanel(ListX, Top, Book.ListW, Bottom - Top, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanel));
-	DrawLabelCentered(YJJLoc::Get(TEXT("Book.Spells")), ListX + Book.ListW * Half, Top + L.BookPad, L.BigText, YJJUI::Highlight, Book.ListW - L.BookPad * Twice);
-	const float GridTop = Top + L.BookPad * Twice + L.BigText;
+	DrawLabelCentered(YJJLoc::Get(TEXT("Book.EquippedSpells")), ListX + Book.ListW * Half, Top + Pad, L.BigText, YJJUI::Highlight, Book.ListW - Pad * Twice);
+	const float RowW = Book.ListW - Pad * Twice;
+	const float RowsTop = Top + Pad * Twice + L.BigText;
+	const float RowH = FMath::Min(L.PartyRowH, (Bottom - Pad - RowsTop + L.BookTileGap) / Count - L.BookTileGap);
+	const float RowIcon = (RowH - L.PanelPad * Twice) * L.DexIconShare;
+	for (int32 Index = 0; Index < Count; ++Index)
+	{
+		const EYJJSpell Each = static_cast<EYJJSpell>(Index);
+		const float Y = RowsTop + Index * (RowH + L.BookTileGap);
+		const FString Level = Current ? YJJLoc::Format(TEXT("Spell.LvOf"), { Current->SpellLevel(Each), YJJData::SpellMaxLevel(Each) }) : FString();
+		DrawPartyRow(Index, ListX + Pad, Y, RowW, RowH, YJJLoc::Get(FString(TEXT("Spell.")) + YJJData::SpellKey(Each)), Level, Index == BookView, SpellPicture(Index, RowIcon));
+		DrawLabel(FString::Printf(TEXT("F%d"), Index + 1), ListX + Pad + L.PanelPad * Half, Y + L.PanelPad * Half, L.SmallText, YJJUI::Paper);
+	}
+
+	// 가운데: 주문 상자 (모두 장착 중)
+	const float CenterLeft = Book.CenterX - Book.CenterW * Half;
+	DrawPanel(CenterLeft, Top, Book.CenterW, Bottom - Top, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanel));
+	DrawLabelCentered(YJJLoc::Get(TEXT("Book.Spells")), Book.CenterX, Top + Pad, L.BigText, YJJUI::Highlight, Book.CenterW - Pad * Twice);
+	const float GridTop = Top + Pad * Twice + L.BigText;
 	int32 Cols = 1;
-	float Tile = L.BookTileSize;
-	FitBookTiles(Count, Bottom - L.BookPad - GridTop, Cols, Tile);
-	const float GridW = Cols * Tile + (Cols - 1) * L.BookTileGap;
+	float Cell = L.BoxCell;
+	FitBoxGrid(Count, L.BoxCell, Bottom - Pad - GridTop, Cols, Cell);
+	const float GridLeft = Book.CenterX - (Cols * Cell + (Cols - 1) * L.BoxGap) * Half;
 	for (int32 Index = 0; Index < Count; ++Index)
 	{
-		const float X = ListX + (Book.ListW - GridW) * Half + (Index % Cols) * (Tile + L.BookTileGap);
-		const float Y = GridTop + (Index / Cols) * (Tile + L.BookTileGap);
-		DrawBookTile(Index, X, Y, SpellIcon(static_cast<EYJJSpell>(Index)), Index == BookView, true, Tile);
+		DrawBoxCell(Index, GridLeft + (Index % Cols) * (Cell + L.BoxGap), GridTop + (Index / Cols) * (Cell + L.BoxGap), Cell, Index == BookView, true, false, SpellPicture(Index, Cell * L.DexIconShare));
 	}
+
+	// 오른쪽 설명
 	const float InfoX = Book.InfoX;
-	const float CenterX = Book.CenterX;
-	const float Big = Book.HeroSize * Half;
-	DrawIcon(SpellIcon(Spell), CenterX - Big * Half, Top + L.BookPad, Big);
-	const float SlotY = Bottom - Book.SlotSize - L.BookPad;
-	DrawLabelCentered(YJJLoc::Get(TEXT("Book.EquippedSpells")), CenterX, SlotY - L.MidText, L.MidText, YJJUI::Highlight);
-	for (int32 Index = 0; Index < Count; ++Index)
-	{
-		const float X = CenterX - (Count * Book.SlotSize + (Count - 1) * L.BookTileGap) * Half + Index * (Book.SlotSize + L.BookTileGap);
-		DrawPanel(X, SlotY, Book.SlotSize, Book.SlotSize, Index == BookView ? YJJUI::Highlight : YJJUI::PanelTint, FMath::RoundToInt(L.UiCard));
-		DrawIcon(SpellIcon(static_cast<EYJJSpell>(Index)), X + L.PanelPad, SlotY + L.PanelPad, Book.SlotSize - L.PanelPad * Twice);
-	}
 	DrawPanel(InfoX, Top, Book.InfoW, Bottom - Top, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanel));
-	const float Pad = L.BookPad;
 	float RowY = Top + Pad;
 	DrawLabel(YJJLoc::Get(TEXT("Spell.") + Key), InfoX + Pad, RowY, L.TitleText, YJJUI::Highlight, 0.f, Book.InfoW - Pad * Twice);
 	RowY += L.TitleText + L.BookTitleGap;
