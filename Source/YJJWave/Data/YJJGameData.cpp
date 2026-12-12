@@ -202,6 +202,8 @@ void FYJJGameDatabase::LoadUnits()
 		Def.BigSub = FMath::Max(Row.BigSub, 1);
 		Def.ShadowW = Row.ShadowW;
 		Def.FootX = Row.FootX > 0.f ? Row.FootX : Def.FootX;
+		Def.SwingFx = Row.SwingFx;
+		Def.SwingTint = Row.SwingTint.IsEmpty() ? FLinearColor::White : FLinearColor::FromSRGBColor(FColor::FromHex(Row.SwingTint));
 		Def.FootY = Row.FootY;
 		Def.Dot = FMath::Max(Row.Dot, 1);
 		Def.BigDot = FMath::Max(Row.BigDot, 1);

@@ -381,6 +381,7 @@ struct FYJJUILayout
 	UPROPERTY() float FxDustFirst = 0.f;   // Fx 칸: 먼지 구름 첫 프레임
 	UPROPERTY() float FxImpactFirst = 0.f;   // Fx 칸: 타격 터짐 첫 프레임
 	UPROPERTY() float FxSlashFirst = 0.f;   // Fx 칸: 붓 휘두르기 첫 프레임 (오른쪽으로 쓴다)
+	UPROPERTY() float SwingFxScale = 0.f;     // 영웅별 휘두르기 효과(국자·냄비·양념) 크기 (반경 배율)
 	UPROPERTY() float SlashScale = 0.f;   // 초승달 크기 (휘두르기 반경 배율)
 	UPROPERTY() float SlashStartScale = 0.f;   // 초승달이 펼쳐지기 시작하는 크기
 	UPROPERTY() float SlashLift = 0.f;   // 초승달 높이 (반경 배율, 몸통께)

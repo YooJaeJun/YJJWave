@@ -69,6 +69,9 @@ struct FYJJUnitRow : public FTableRowBase
 	UPROPERTY() float ShadowW = 0.f;
 	/** 그림 칸에서 발 가운데 가로 위치 (0~1, 오른쪽 보는 그림 기준. 0 = 가운데 0.5). 그림을 옮겨 발이 유닛 자리·그림자에 오게 한다 */
 	UPROPERTY() float FootX = 0.f;
+	/** 영웅·보스 큰 휘두르기 효과: Fx 첫 프레임 (0 = 붓 초승달), 색 (비면 흰색 = 그림 그대로) */
+	UPROPERTY() int32 SwingFx = 0;
+	UPROPERTY() FString SwingTint;
 	/** 그림 칸에서 발(밑동)이 닿는 세로 위치 (위=0 아래=1. 0 = UILayout FootAnchor). 건물처럼 밑동이 칸 바닥보다 위면 그림을 내려 그림자에 붙인다 */
 	UPROPERTY() float FootY = 0.f;
 	/** 그림 도트 한 칸 (Units.png 작은 그림, Big_이름.png 큰 그림). Tools/Art/generate_art.py 가 이 값으로 도트를 찍는다 */

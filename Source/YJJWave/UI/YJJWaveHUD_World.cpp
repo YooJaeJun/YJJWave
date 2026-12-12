@@ -1072,9 +1072,14 @@ void AYJJWaveHUD::DrawEffects()
 		case EYJJEffectKind::Slash:
 		{
 			// 붓으로 휙 그은 초승달이 휘두른 쪽으로 펼쳐지고, 맞은 자리에 먹 튀김이 터진다
-			const float Size = Effect.Radius * UI().SlashScale * Zoom;
+			// 영웅마다 다른 휘두르기: 칼 붓 초승달, 국자 먹 튀김, 냄비 먼지 쾅, 양념 붉은 먼지 (Units.csv SwingFx·SwingTint)
+			const int32 SwingType = FMath::RoundToInt(Effect.Side);
+			const bool bHasType = SwingType >= 0 && SwingType < YJJData::Units().Num();
+			const float SwingFirst = bHasType && YJJData::Unit(SwingType).SwingFx > 0 ? static_cast<float>(YJJData::Unit(SwingType).SwingFx) : UI().FxSlashFirst;
+			const FLinearColor SwingTint = bHasType ? YJJData::Unit(SwingType).SwingTint : FLinearColor::White;
+			const float Size = Effect.Radius * (bHasType && YJJData::Unit(SwingType).SwingFx > 0 ? UI().SwingFxScale : UI().SlashScale) * Zoom;
 			const FVector2f Center = Ground - FVector2f(0.f, Effect.Radius * UI().SlashLift * Zoom);
-			AddQuadRotated(Batch, Center, FVector2f(Size), 0.f, FxAtlas.UV(FxFrame(UI().FxSlashFirst, T)), FxAtlas.CellUV, FLinearColor::White, Effect.Power < 0.f);
+			AddQuadRotated(Batch, Center, FVector2f(Size), 0.f, FxAtlas.UV(FxFrame(SwingFirst, T)), FxAtlas.CellUV, SwingTint, Effect.Power < 0.f);
 			const float Burst = Effect.Radius * UI().ImpactScale * Zoom;
 			AddQuadRotated(Batch, Center, FVector2f(Burst), 0.f, FxAtlas.UV(FxFrame(UI().FxImpactFirst, T)), FxAtlas.CellUV, FLinearColor::White, false);
 			break;

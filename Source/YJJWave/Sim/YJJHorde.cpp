@@ -1060,7 +1060,7 @@ void FYJJHorde::ApplyAttacks()
 			DamageArea(Pos[Victim], Splash[Slot], AttackDamage(Slot), Def.Knockback * SpecialOf(Slot).KnockbackScale, Opponent(static_cast<EYJJTeam>(Team[Slot])), Slot);
 			if (Def.bBoss || Def.bHero)
 			{
-				Slashes.Add({ Pos[Victim], Splash[Slot], Pos[Victim].X >= Pos[Slot].X ? 1.f : -1.f });
+				Slashes.Add({ Pos[Victim], Splash[Slot], Pos[Victim].X >= Pos[Slot].X ? 1.f : -1.f, Type[Slot] });
 			}
 		}
 		else
@@ -1113,7 +1113,7 @@ void FYJJHorde::TickCharge(float Dt)
 	// 영웅 바로 앞을 쓸어 버린다: 맞은 적은 돌격 방향으로 날아간다
 	const FVector2f Ahead = Pos[HeroSlot] + ChargeDir * ChargeRadius * HalfShare;
 	DamageArea(Ahead, ChargeRadius, AttackDamage(HeroSlot) * ChargeDamageScale, ChargeKnockback, EYJJTeam::Enemy, HeroSlot);
-	Slashes.Add({ Ahead, ChargeRadius, ChargeDir.X >= 0.f ? 1.f : -1.f });
+	Slashes.Add({ Ahead, ChargeRadius, ChargeDir.X >= 0.f ? 1.f : -1.f, Type[HeroSlot] });
 }
 
 void FYJJHorde::AddUnitSkills(int32 Slot, const FYJJUnitDef& Def)
@@ -1297,10 +1297,10 @@ void FYJJHorde::TickSkills(float Dt)
 			Caster.Kills += DamageArea(Center, Skill.Radius, Damage[Slot] * Skill.DamageScale, Skill.Knockback, Opponent(MyTeam), Slot);
 			StartAttackAnim(Slot);
 			// 붓 초승달: 앞 쓸기는 한쪽, 제자리 회오리는 양쪽
-			Slashes.Add({ Center, Skill.Radius, Caster.Dir });
+			Slashes.Add({ Center, Skill.Radius, Caster.Dir, Type[Slot] });
 			if (Skill.Reach <= 0.f)
 			{
-				Slashes.Add({ Center, Skill.Radius, -Caster.Dir });
+				Slashes.Add({ Center, Skill.Radius, -Caster.Dir, Type[Slot] });
 			}
 			FYJJSkillEvent& Event = SkillEvents.AddDefaulted_GetRef();
 			Event.Phase = EYJJSkillPhase::Hit;

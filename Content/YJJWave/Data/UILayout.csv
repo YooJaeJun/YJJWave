@@ -111,6 +111,7 @@ FxDustFirst,24,Fx 칸: 먼지 구름 첫 프레임
 FxImpactFirst,32,Fx 칸: 타격 터짐 첫 프레임
 FxSlashFirst,40,Fx 칸: 붓 휘두르기 첫 프레임 (오른쪽으로 쓴다)
 SlashScale,2.4,초승달 크기 (휘두르기 반경 배율)
+SwingFxScale,1.2,영웅별 휘두르기 효과(국자·냄비·양념) 크기 (반경 배율)
 SlashStartScale,0.55,초승달이 펼쳐지기 시작하는 크기
 SlashLift,0.35,"초승달 높이 (반경 배율, 몸통께)"
 SlashSweep,0.9,초승달이 휘둘러지며 도는 각도 (라디안)

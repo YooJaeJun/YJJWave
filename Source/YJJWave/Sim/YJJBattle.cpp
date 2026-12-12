@@ -431,6 +431,7 @@ void FYJJBattle::PostStep(float Dt)
 	{
 		FYJJEffect& Effect = AddEffect(EYJJEffectKind::Slash, Slash.Pos, YJJData::Tune().SlashTime, Slash.Radius);
 		Effect.Power = Slash.Dir;
+		Effect.Side = Slash.Type;   // 휘두른 유닛 종류 (HUD가 효과 그림·색을 고른다)
 	}
 	Horde.Slashes.Reset();
 	HandleSkillEvents();

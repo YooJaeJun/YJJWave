@@ -338,6 +338,8 @@ struct FYJJUnitDef
 	float BigCell = 0.f;        // 큰 유닛 그림 칸 크기 (Big_이름.png)
 	int32 BigSub = 1;           // 큰 유닛 중간 프레임 수
 	float ShadowW = 0.f;        // 그림자 너비 (그림 크기 비율, 0 = UILayout 기본)
+	int32 SwingFx = 0;          // 큰 휘두르기 효과 Fx 첫 프레임 (0 = 붓 초승달 UILayout FxSlashFirst)
+	FLinearColor SwingTint = FLinearColor::White; // 휘두르기 효과 색
 	float FootX = 0.5f;         // 그림 칸에서 발 가운데 가로 위치 (오른쪽 보는 그림 기준)
 	float FootY = 0.f;          // 그림 칸에서 발 세로 위치 (0 = UILayout FootAnchor)
 	int32 Dot = 1;              // 작은 그림 도트 한 칸 (px)

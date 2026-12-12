@@ -108,6 +108,8 @@ struct FYJJSlash
 	float Radius = 0.f;
 	/** 1 = 오른쪽으로 휘두름, -1 = 왼쪽 */
 	float Dir = 1.f;
+	/** 휘두른 유닛 종류 (효과 그림·색은 Units.csv SwingFx·SwingTint) */
+	int32 Type = INDEX_NONE;
 };
 
 /** 큰 범위 스킬을 가진 유닛 하나의 상태 (Skills.csv) */
