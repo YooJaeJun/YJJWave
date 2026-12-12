@@ -112,6 +112,7 @@ void AYJJWaveHUD::LoadArt()
 	BuildingTexture = Mipped[MipBuildings];
 	UiTexture = Mipped[MipUi];
 	PropTexture = Mipped[MipProps];
+	SmoothUnitTexture = Mipped[MipSmoothUnits];
 	const FString MenuGround = GroundFileFor(0, false);
 	const TArray<FString> FlatFiles = { MenuGround, FString(WorldMapFile) };
 	const TArray<UTexture2D*> Flat = FYJJTextureLoader::LoadMany(FlatFiles, false);
@@ -119,6 +120,7 @@ void AYJJWaveHUD::LoadArt()
 	GroundTexture = Flat[0];
 	WorldMapTexture = Flat[1];
 	UnitAtlas.Init(UnitTexture, UI().UnitCell);
+	SmoothAtlas.Init(SmoothUnitTexture, UI().SmoothCell);
 	BigUnitTextures.Reset();
 	BigAtlases.Reset();
 	PendingBigArt.Reset();
@@ -288,7 +290,7 @@ void AYJJWaveHUD::FinishPendingArt()
 void AYJJWaveHUD::LogArtMemory(const TCHAR* Why) const
 {
 	int64 Base = 0;
-	for (const UTexture2D* Texture : { UnitTexture.Get(), FxTexture.Get(), BuildingTexture.Get(), UiTexture.Get(), PropTexture.Get(), WorldMapTexture.Get() })
+	for (const UTexture2D* Texture : { UnitTexture.Get(), SmoothUnitTexture.Get(), FxTexture.Get(), BuildingTexture.Get(), UiTexture.Get(), PropTexture.Get(), WorldMapTexture.Get() })
 	{
 		Base += FYJJTextureLoader::MemoryBytes(Texture);
 	}
@@ -718,6 +720,7 @@ void AYJJWaveHUD::TakeDeaths()
 			Stamp.Cell = RowFor(Def) * AtlasFor(Def).Columns + AnimFor(Def, EYJJAnim::Corpse).First;
 			Stamp.bUnits = true;
 			Stamp.BigRow = BigAtlasFor(Def) ? Def.BigRow : INDEX_NONE;
+			Stamp.bSmooth = Stamp.BigRow == INDEX_NONE && SmoothAtlasFor(Def);
 			Stamp.bFlip = Death.bFaceLeft;
 			Stamp.Color = FLinearColor::White;
 			AddBlood(Death.Pos, Def.DrawSize);
@@ -802,6 +805,7 @@ void AYJJWaveHUD::UpdateDying(float Dt)
 		Stamp.Cell = RowFor(Def) * AtlasFor(Def).Columns + AnimFor(Def, EYJJAnim::Corpse).First;
 		Stamp.bUnits = true;
 		Stamp.BigRow = BigAtlasFor(Def) ? Def.BigRow : INDEX_NONE;
+		Stamp.bSmooth = Stamp.BigRow == INDEX_NONE && SmoothAtlasFor(Def);
 		Stamp.bFlip = Body.bFaceLeft;
 		Stamp.Color = FLinearColor(UI().CorpseShade, UI().CorpseShade, UI().CorpseShade, 1.f);
 		Dying.RemoveAtSwap(Index, EAllowShrinking::No);
@@ -827,7 +831,8 @@ void AYJJWaveHUD::BakeStamps()
 		{
 			const bool bUnits = Pass > 0;
 			const int32 BigRow = Pass >= BakeFirstBigPass ? Pass - BakeFirstBigPass : INDEX_NONE;
-			const FYJJAtlas& Atlas = !bUnits ? FxAtlas : (BigRow != INDEX_NONE ? BigAtlases[BigRow] : UnitAtlas);
+			const bool bSmoothPass = Pass == BakeSmoothPass;
+			const FYJJAtlas& Atlas = !bUnits ? FxAtlas : (BigRow != INDEX_NONE ? BigAtlases[BigRow] : (bSmoothPass ? SmoothAtlas : UnitAtlas));
 			if (!Atlas.Texture)
 			{
 				continue;
@@ -836,7 +841,7 @@ void AYJJWaveHUD::BakeStamps()
 			const FYJJQuadBatch Batch = !bUnits ? BeginPointBatch(TargetCanvas->Canvas, Atlas.Texture, Stamps.Num()) : BeginBatch(TargetCanvas->Canvas, Atlas.Texture, Stamps.Num());
 			for (const FYJJStamp& Stamp : Stamps)
 			{
-				if (Stamp.bUnits != bUnits || (bUnits && Stamp.BigRow != BigRow))
+				if (Stamp.bUnits != bUnits || (bUnits && (Stamp.BigRow != BigRow || Stamp.bSmooth != bSmoothPass)))
 				{
 					continue;
 				}

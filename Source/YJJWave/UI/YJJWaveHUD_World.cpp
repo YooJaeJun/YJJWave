@@ -832,7 +832,9 @@ void AYJJWaveHUD::DrawSmallUnits(int32 Begin, int32 End)
 	const TConstArrayView<FYJJUnitDef> Defs = YJJData::Units();
 	const FYJJUILayout& L = UI();
 	const bool bRally = Battle()->RallyLeft() > 0.f;
-	TArray<FYJJSpriteInstance>& Sprites = FYJJSpriteRenderItem::Add(Canvas->Canvas, WorldSpriteResource(UnitAtlas.Texture), End - Begin);
+	// 매끈한 작은 유닛(SmoothUnits.png)도 같은 배치에 섞어 앞뒤 순서를 지킨다 (u0 표시로 둘째 그림·보간)
+	const FTexture* SmoothResource = SmoothAtlas.Texture ? SmoothAtlas.Texture->GetResource() : nullptr;
+	TArray<FYJJSpriteInstance>& Sprites = FYJJSpriteRenderItem::Add(Canvas->Canvas, WorldSpriteResource(UnitAtlas.Texture), End - Begin, SmoothResource);
 	ParallelFor(FMath::DivideAndRoundUp(End - Begin, SpriteChunk), [&](int32 Chunk)
 	{
 		const int32 ChunkEnd = FMath::Min(Begin + (Chunk + 1) * SpriteChunk, End);
@@ -853,13 +855,15 @@ void AYJJWaveHUD::DrawSmallUnits(int32 Begin, int32 End)
 			{
 				Color = YJJUI::Highlight;
 			}
-			const FVector2f UV0 = UnitAtlas.UV(Frame, Def.AtlasRow);
+			const bool bSmooth = Def.HasSmoothRow() && SmoothResource;
+			const FYJJAtlas& Atlas = bSmooth ? SmoothAtlas : UnitAtlas;
+			const FVector2f UV0 = Atlas.UV(Frame, bSmooth ? Def.SmoothRow : Def.AtlasRow);
 			const bool bFlip = Horde.FaceLeft[Slot] != 0;
+			const float U0 = UV0.X + (bFlip ? Atlas.CellUV.X : 0.f) + (bSmooth ? FYJJSpriteInstance::SmoothUVOffset : 0.f);
 			FYJJSpriteInstance& Sprite = Sprites[Index - Begin];
-			Sprite.Rect = SnapRect(UnitRect(Horde, Slot, Size, Feet));
-			Sprite.UV = bFlip
-				? FVector4f(UV0.X + UnitAtlas.CellUV.X, UV0.Y, -UnitAtlas.CellUV.X, UnitAtlas.CellUV.Y)
-				: FVector4f(UV0.X, UV0.Y, UnitAtlas.CellUV.X, UnitAtlas.CellUV.Y);
+			const FVector4f Rect = UnitRect(Horde, Slot, Size, Feet);
+			Sprite.Rect = bSmooth ? Rect : SnapRect(Rect);
+			Sprite.UV = FVector4f(U0, UV0.Y, bFlip ? -Atlas.CellUV.X : Atlas.CellUV.X, Atlas.CellUV.Y);
 			Sprite.Color = Color;
 		}
 	});
@@ -967,15 +971,16 @@ void AYJJWaveHUD::DrawDying()
 		return;
 	}
 	// 작은 몸 → 큰 몸 순서로 아틀라스별 배치
-	for (int32 Pass = 0; Pass <= BigAtlases.Num(); ++Pass)
+	for (int32 Pass = 0; Pass < DyingFirstBigPass + BigAtlases.Num(); ++Pass)
 	{
-		const FYJJAtlas& Atlas = Pass == 0 ? UnitAtlas : BigAtlases[Pass - 1];
+		const int32 BigRow = Pass - DyingFirstBigPass;
+		const FYJJAtlas& Atlas = Pass == 0 ? UnitAtlas : (Pass == DyingSmoothPass ? SmoothAtlas : BigAtlases[BigRow]);
 		if (!Atlas.Texture)
 		{
 			continue;
 		}
-		const FYJJUnitDef* BigOwner = Pass == 0 ? nullptr : YJJData::Units().FindByPredicate([Pass](const FYJJUnitDef& Unit) { return Unit.BigRow == Pass - 1; });
-		const bool bSmooth = BigOwner && BigOwner->IsSmoothArt();
+		const FYJJUnitDef* BigOwner = BigRow < 0 ? nullptr : YJJData::Units().FindByPredicate([BigRow](const FYJJUnitDef& Unit) { return Unit.BigRow == BigRow; });
+		const bool bSmooth = Pass == DyingSmoothPass || (BigOwner && BigOwner->IsSmoothArt());
 		const FYJJQuadBatch Batch = bPixelSnap && !bSmooth ? BeginPointBatch(Canvas->Canvas, Atlas.Texture, Dying.Num()) : BeginBatch(Canvas->Canvas, Atlas.Texture, Dying.Num());
 		for (const FYJJDying& Body : Dying)
 		{
@@ -985,7 +990,7 @@ void AYJJWaveHUD::DrawDying()
 				continue;
 			}
 			const float Size = Def.DrawSize * Zoom;
-			const FVector2f Center = WorldToScreen(Body.Pos - FVector2f(0.f, Body.Height + Def.DrawSize * (UI().FootAnchor - Half)));
+			const FVector2f Center = WorldToScreen(Body.Pos - FVector2f(0.f, Body.Height + Def.DrawSize * (FootYFor(Def) - Half)));
 			AddQuadRotated(Batch, Center, FVector2f(Size), Body.Angle, Atlas.UV(AnimFor(Def, EYJJAnim::Hit).First, RowFor(Def)), Atlas.CellUV, FLinearColor::White, Body.bFaceLeft);
 		}
 	}

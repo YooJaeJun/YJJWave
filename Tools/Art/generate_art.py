@@ -1007,6 +1007,32 @@ def big_atlas(name):
     return dot_pass(atlas, dots, cell=cell) if dots > 1 else atlas
 
 
+SMOOTH_CELL = 256   # SmoothUnits.png 칸 (UILayout SmoothCell)
+SMOOTH_COLS = 32    # SmoothUnits.png 한 줄 칸 수: 유닛 하나 = 한 줄 (UILayout UnitColumns 와 같게)
+
+
+def smooth_rows():
+    """Units.csv SmoothRow: 이름 → 줄"""
+    import csv
+    with open(os.path.join(DATA_DIR, "Units.csv"), encoding="utf-8-sig", newline="") as f:
+        return {r["Name"]: int(r["SmoothRow"]) for r in csv.DictReader(f) if int(r["SmoothRow"]) >= 0}
+
+
+def smooth_atlas():
+    """매끈한 작은 유닛 (SmoothUnits.png): 손그림 프레임(AI/Frames/<이름>)을 도트 없이 줄여 담는다.
+    게임은 Units.png 와 같은 배치로 그리되 이 그림만 부드럽게 보간한다 (수천 마리)"""
+    rows = smooth_rows()
+    atlas = Image.new("RGBA", (SMOOTH_CELL * SMOOTH_COLS, SMOOTH_CELL * (max(rows.values()) + 1)), (0, 0, 0, 0))
+    for name, row in rows.items():
+        layout, columns = anim_layout(name, False)
+        assert columns <= SMOOTH_COLS, name
+        for frame in range(columns):
+            action, first, count = action_of(frame, layout)
+            if action is not None:
+                atlas.alpha_composite(drawn_frame(name, action, frame - first, SMOOTH_CELL), (frame * SMOOTH_CELL, row * SMOOTH_CELL))
+    return atlas
+
+
 PROP_W, PROP_H = 1024, 256   # Props.png 한 칸 (길목 바위: 가로로 긴 무더기)
 
 
@@ -2744,6 +2770,7 @@ def main():
             ("Ground_Graveyard.png", lambda: ground(GROUND_GRAVEYARD)), ("WorldMap.png", ai_world_map),
             ("Ground_Outer.png", ground_outer), ("Ground_Graveyard_Outer.png", lambda: ground_outer(GROUND_GRAVEYARD)),
             ("Ground_Mountain.png", lambda: ground(GROUND_MOUNTAIN)), ("Ground_Mountain_Outer.png", lambda: ground_outer(GROUND_MOUNTAIN))]
+    jobs += [("SmoothUnits.png", smooth_atlas)]
     jobs += [("Big_%s.png" % name, (lambda n: lambda: big_atlas(n))(name)) for name in big_specs()]
     only = [a for a in sys.argv[1:] if a.lower().endswith(".png")]   # 파일 이름을 주면 그것만 다시 만든다
     import compress_art   # 게임은 같은 이름의 BC7 압축본(.dds)을 올린다: PNG 를 쓸 때마다 같이 만든다

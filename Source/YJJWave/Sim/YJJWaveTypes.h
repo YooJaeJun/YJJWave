@@ -309,6 +309,8 @@ struct FYJJUnitDef
 	const FYJJAnimRange& Anim(EYJJAnim Action) const { return Anims[static_cast<int32>(Action)]; }
 	/** 큰 그림이 도트 없는 매끈한 그림: 점 샘플링·정수 px 맞춤 없이 부드럽게 보간해 그린다 */
 	bool IsSmoothArt() const { return BigRow != INDEX_NONE && BigDot <= 1; }
+	/** 매끈한 작은 유닛 그림(SmoothUnits.png 한 줄)이 있다: 수천 마리를 Units.png 와 한 번에 그리되 부드럽게 보간한다 */
+	bool HasSmoothRow() const { return SmoothRow != INDEX_NONE; }
 
 	FName Id;
 	EYJJTeam Team = EYJJTeam::Player;
@@ -348,6 +350,7 @@ struct FYJJUnitDef
 	float FootY = 0.f;          // 그림 칸에서 발 세로 위치 (0 = UILayout FootAnchor)
 	int32 Dot = 1;              // 작은 그림 도트 한 칸 (px)
 	int32 BigDot = 1;           // 큰 그림 도트 한 칸 (px). 1 = 매끈한 고해상도 그림 (도트 없음)
+	int32 SmoothRow = INDEX_NONE; // SmoothUnits.png 줄 (매끈한 작은 유닛 그림, 없으면 Units.png 도트 그림)
 	/** 진급: 적을 PromoteKills 마리 잡으면 PromoteTo 가 된다 (졸병 → 베테랑 → 장군 → 영웅) */
 	int32 PromoteTo = INDEX_NONE;
 	int32 PromoteKills = 0;

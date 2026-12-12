@@ -41,6 +41,8 @@ public:
 	BEGIN_SHADER_PARAMETER_STRUCT(FParameters, )
 		SHADER_PARAMETER_TEXTURE(Texture2D, SpriteTexture)
 		SHADER_PARAMETER_SAMPLER(SamplerState, SpriteSampler)
+		SHADER_PARAMETER_TEXTURE(Texture2D, SmoothTexture)
+		SHADER_PARAMETER_SAMPLER(SamplerState, SmoothSampler)
 		SHADER_PARAMETER(float, Gamma)
 	END_SHADER_PARAMETER_STRUCT()
 

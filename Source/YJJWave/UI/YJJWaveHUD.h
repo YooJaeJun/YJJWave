@@ -42,6 +42,7 @@ struct FYJJStamp
 	int32 Cell = 0;           // 아틀라스 칸 번호
 	bool bUnits = false;      // true: 유닛 그림, false: Fx.png
 	int32 BigRow = INDEX_NONE; // 큰 유닛 그림 (BigAtlases 번호), 아니면 Units.png
+	bool bSmooth = false;     // 매끈한 작은 유닛 그림 (SmoothUnits.png)
 	bool bFlip = false;
 	FLinearColor Color = FLinearColor::White;
 };
@@ -575,6 +576,7 @@ private:
 	static int32 SpellIndexForKey(const FKey& Key);
 
 	UPROPERTY() TObjectPtr<UTexture2D> UnitTexture;
+	UPROPERTY() TObjectPtr<UTexture2D> SmoothUnitTexture;
 	/** 메뉴에서 도트 그림을 크게 그릴 때 쓰는 점 샘플링 창 */
 	FYJJPointTextures PointTextures;
 	UPROPERTY() TArray<TObjectPtr<UTexture2D>> BigUnitTextures;
@@ -604,15 +606,22 @@ private:
 	UPROPERTY() TObjectPtr<UFont> BaseFont;
 
 	FYJJAtlas UnitAtlas;
+	/** 매끈한 작은 유닛 (SmoothUnits.png, Units.csv SmoothRow 줄). Units.png 와 같은 배치로 그린다 */
+	FYJJAtlas SmoothAtlas;
 	/** 큰 유닛마다 한 장 (Units.csv BigRow 번호, Big_이름.png). 이번 판에 나오는 것만 올라가 있다 (나머지는 Texture 가 비어 있다) */
 	TArray<FYJJAtlas> BigAtlases;
 	/** 백그라운드로 푸는 중인 큰 유닛 그림 (BigRow, 푼 결과) */
 	TArray<TPair<int32, TFuture<FYJJDecodedArt>>> PendingBigArt;
 	/** 유닛 그림이 있는 아틀라스와 줄 (큰 유닛은 BigUnits.png) */
 	const FYJJAtlas* BigAtlasFor(const FYJJUnitDef& Def) const { return BigAtlases.IsValidIndex(Def.BigRow) && BigAtlases[Def.BigRow].Texture && BigAtlases[Def.BigRow].Texture->GetResource() ? &BigAtlases[Def.BigRow] : nullptr; }
-	const FYJJAtlas& AtlasFor(const FYJJUnitDef& Def) const { const FYJJAtlas* Big = BigAtlasFor(Def); return Big ? *Big : UnitAtlas; }
+	const FYJJAtlas* SmoothAtlasFor(const FYJJUnitDef& Def) const { return Def.HasSmoothRow() && SmoothAtlas.Texture && SmoothAtlas.Texture->GetResource() ? &SmoothAtlas : nullptr; }
+	const FYJJAtlas& AtlasFor(const FYJJUnitDef& Def) const { const FYJJAtlas* Big = BigAtlasFor(Def); const FYJJAtlas* Smooth = SmoothAtlasFor(Def); return Big ? *Big : (Smooth ? *Smooth : UnitAtlas); }
 	/** 큰 유닛 그림은 한 장에 한 유닛이라 줄 0 */
-	int32 RowFor(const FYJJUnitDef& Def) const { return BigAtlasFor(Def) ? 0 : Def.AtlasRow; }
+	int32 RowFor(const FYJJUnitDef& Def) const { return BigAtlasFor(Def) ? 0 : (SmoothAtlasFor(Def) ? Def.SmoothRow : Def.AtlasRow); }
+	/** 부드럽게 보간해 그리는 그림 (매끈한 작은 유닛, 도트 없는 큰 유닛) */
+	bool IsSmoothDrawn(const FYJJUnitDef& Def) const { return SmoothAtlasFor(Def) || (BigAtlasFor(Def) && Def.IsSmoothArt()); }
+	/** 그림 칸에서 발 세로 위치 (유닛별, 없으면 FootAnchor) */
+	float FootYFor(const FYJJUnitDef& Def) const { return Def.FootY > 0.f ? Def.FootY : UI().FootAnchor; }
 	/** 큰 유닛만 따로 그리는 목록 */
 	TArray<int32> BigSorted;
 	/** 이번 프레임 성벽 조각 (밑동 Y 순서) */
@@ -754,7 +763,10 @@ private:
 	static constexpr int32 QuadVertices = 4;
 	static constexpr int32 QuadTriangles = 2;
 	static constexpr int32 SpriteChunk = 1024;
-	static constexpr int32 BakeFirstBigPass = 2;   // 피 → 시체 → 큰 유닛마다 큰 시체
+	static constexpr int32 BakeSmoothPass = 2;     // 피 → 시체 → 매끈한 시체 → 큰 유닛마다 큰 시체
+	static constexpr int32 BakeFirstBigPass = 3;
+	static constexpr int32 DyingSmoothPass = 1;    // 날아가는 몸: 작은 → 매끈한 → 큰 유닛마다
+	static constexpr int32 DyingFirstBigPass = 2;
 	static constexpr float Twice = 2.f;        // 양쪽 여백, 반지름 → 지름
 	static constexpr float Triple = 3.f;       // 위·가운데·아래 여백
 	static constexpr float Quadruple = 4.f;    // 양쪽 두 겹 여백
@@ -844,8 +856,8 @@ private:
 	FVector2f PinchLastMid = FVector2f::ZeroVector;
 	static constexpr const TCHAR* WorldMapFile = TEXT("WorldMap.png");
 	/** 늘 쓰는 밉 그림 (LoadArt) */
-	enum EMipArt : int32 { MipUnits, MipFx, MipBuildings, MipUi, MipProps, NumMipArt };
-	inline static const TCHAR* const MipArtFiles[NumMipArt] = { TEXT("Units.png"), TEXT("Fx.png"), TEXT("Buildings.png"), TEXT("UI.png"), TEXT("Props.png") };
+	enum EMipArt : int32 { MipUnits, MipFx, MipBuildings, MipUi, MipProps, MipSmoothUnits, NumMipArt };
+	inline static const TCHAR* const MipArtFiles[NumMipArt] = { TEXT("Units.png"), TEXT("Fx.png"), TEXT("Buildings.png"), TEXT("UI.png"), TEXT("Props.png"), TEXT("SmoothUnits.png") };
 	static constexpr const TCHAR* GameFontFace = TEXT("Regular");
 	/** 스크린샷·확인용: "X Y 확대" 를 넣으면 카메라를 그 자리에 고정한다 (비우면 평소대로). 예: yjj.ShotCam "520 650 1.6" */
 	static TAutoConsoleVariable<FString> ShotCamVar;

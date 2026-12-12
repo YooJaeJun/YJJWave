@@ -11,10 +11,11 @@
 #include "UnrealClient.h"
 #include "YJJSpriteShaders.h"
 
-TArray<FYJJSpriteInstance>& FYJJSpriteRenderItem::Add(FCanvas* Canvas, const FTexture* Texture, int32 Count)
+TArray<FYJJSpriteInstance>& FYJJSpriteRenderItem::Add(FCanvas* Canvas, const FTexture* Texture, int32 Count, const FTexture* Smooth)
 {
 	TSharedRef<FYJJSpriteBatchData> Batch = MakeShared<FYJJSpriteBatchData>();
 	Batch->Texture = Texture;
+	Batch->Smooth = Smooth ? Smooth : Texture;
 	Batch->Instances.SetNumUninitialized(Count);
 	const FRenderTarget* Target = Canvas->GetRenderTarget();
 	Batch->ViewSize = Target ? Target->GetSizeXY() : FIntPoint(1, 1);
@@ -92,6 +93,9 @@ void FYJJSpriteRenderItem::Draw(FRHICommandList& RHICmdList, const FYJJSpriteBat
 	FYJJSpritePS::FParameters PixelParameters;
 	PixelParameters.SpriteTexture = Batch.Texture->TextureRHI;
 	PixelParameters.SpriteSampler = Batch.Texture->SamplerStateRHI;
+	const FTexture* Smooth = Batch.Smooth->TextureRHI ? Batch.Smooth : Batch.Texture;
+	PixelParameters.SmoothTexture = Smooth->TextureRHI;
+	PixelParameters.SmoothSampler = Smooth->SamplerStateRHI;
 	PixelParameters.Gamma = Batch.Gamma;
 	SetShaderParameters(RHICmdList, PixelShader, PixelShader.GetPixelShader(), PixelParameters);
 

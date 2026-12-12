@@ -41,9 +41,12 @@ void AYJJWaveHUD::DrawUnitSprite(int32 Unit, float CenterX, float FootY, float S
 	// 크게 그리면 도트 하나가 화면 정수 픽셀이 되게 크기를 맞추고 점 샘플링 (보간으로 도트가 번지지 않게)
 	float Drawn = Size;
 	const float CellPixels = Atlas.CellUV.X * Atlas.Texture->GetSizeX();
-	const bool bSnap = SnapDotSize(Drawn, CellPixels, BigAtlasFor(Def) ? Def.BigDot : Def.Dot);
+	const bool bSmoothArt = IsSmoothDrawn(Def);
+	const bool bSnap = !bSmoothArt && SnapDotSize(Drawn, CellPixels, BigAtlasFor(Def) ? Def.BigDot : Def.Dot);
 	const FYJJQuadBatch Batch = bSnap ? BeginPointBatch(Canvas->Canvas, Atlas.Texture, 1) : BeginBatch(Canvas->Canvas, Atlas.Texture, 1);
-	const FVector2f TopLeft(CenterX - Drawn * Half, FootY - Drawn * L.FootAnchor);
+	// 매끈한 그림은 발 위치가 유닛마다 달라 그 자리에 맞춘다 (도트 그림은 공통 배치)
+	const float FootShift = bSmoothArt ? (Half - Def.FootX) * Drawn * (bFaceLeft ? -1.f : 1.f) : 0.f;
+	const FVector2f TopLeft(CenterX - Drawn * Half + FootShift, FootY - Drawn * (bSmoothArt ? FootYFor(Def) : L.FootAnchor));
 	AddQuad(Batch, bSnap ? SnapToScreen(TopLeft) : ViewOffset + TopLeft * ViewScale, FVector2f(Drawn * ViewScale), Atlas.UV(Frame, RowFor(Def)), Atlas.CellUV, FLinearColor::White, bFaceLeft);
 }
 
@@ -411,16 +414,17 @@ void AYJJWaveHUD::DrawBoxUnit(int32 Unit, float CenterX, float FootY, const FLin
 	// 큰 유닛(영웅)은 전장과 같은 큰 그림 (읽는 동안만 Units.png 작은 그림, 그 줄은 공통 배치)
 	RequestBigArt(Unit);
 	const FYJJAtlas* Big = BigAtlasFor(Def);
-	const FYJJAtlas& Atlas = Big ? *Big : UnitAtlas;
-	const FYJJAnimRange& Idle = Big ? AnimFor(Def, EYJJAnim::Idle) : (Def.BigRow != INDEX_NONE ? FYJJGameDatabase::Get().DefaultAnims[static_cast<int32>(EYJJAnim::Idle)] : Def.Anim(EYJJAnim::Idle));
+	const FYJJAtlas* SmoothRow = Big ? nullptr : SmoothAtlasFor(Def);
+	const FYJJAtlas& Atlas = Big ? *Big : (SmoothRow ? *SmoothRow : UnitAtlas);
+	const FYJJAnimRange& Idle = Big || SmoothRow ? AnimFor(Def, EYJJAnim::Idle) : (Def.BigRow != INDEX_NONE ? FYJJGameDatabase::Get().DefaultAnims[static_cast<int32>(EYJJAnim::Idle)] : Def.Anim(EYJJAnim::Idle));
 	const int32 Frame = Idle.First + FMath::FloorToInt(AnimClock * L.AnimIdleFps + CenterX) % FMath::Max(Idle.Frames, 1);
-	if (Big && Def.IsSmoothArt())
+	if ((Big && Def.IsSmoothArt()) || SmoothRow)
 	{
 		// 매끈한 그림: 도트 정수 배 없이 전장 크기에 비례해 부드럽게
 		const float Smooth = Def.DrawSize * L.BoxMapScale * ViewScale * DotScale;
 		const FVector2f SmoothTopLeft = SnapToScreen(FVector2f(CenterX, FootY)) - FVector2f(Smooth * Half - (Half - Def.FootX) * Smooth, Smooth * Def.FootY);
 		const FYJJQuadBatch SmoothBatch = BeginBatch(Canvas->Canvas, Atlas.Texture, 1);
-		AddQuad(SmoothBatch, SmoothTopLeft, FVector2f(Smooth), Atlas.UV(Frame, 0), Atlas.CellUV, Tint, false);
+		AddQuad(SmoothBatch, SmoothTopLeft, FVector2f(Smooth), Atlas.UV(Frame, RowFor(Def)), Atlas.CellUV, Tint, false);
 		return;
 	}
 	const float CellDots = Atlas.CellUV.X * Atlas.Texture->GetSizeX() / FMath::Max(Big ? Def.BigDot : Def.Dot, 1);
