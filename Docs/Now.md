@@ -2,6 +2,12 @@
 
 마지막 고침: 2026-12-12
 
+## 진행 중 (2026-12-12 새벽)
+- 솥: 사용자가 시안 21 승인 (Saved/PixelTest/HeroFx/pot_21_dot.png, 64 도트, 뚜껑 덮인 그림). 넣는 법: 뚜껑을 떼어 Buildings 칸 6(솥+불, 아가리는 어두운 타원으로 열린 모양)·7(뚜껑)로, 도트 4 → 256 칸. UILayout PotRimY/W/H 를 새 아가리에 맞추고 PotUiSize 140→128 (화면 도트 2px). generate_art gemini_pot() 이 Approved/Pot_body.png·Pot_lid.png 가 있으면 그걸 쓰게.
+- 궁수 애니 시안 (Saved/PixelTest/PixelArcher: wan_walk_7·wan_attack_7 → walk_dot_*, attack_dot_*) 보여 줌, 움직임 작음. 사용자 질문: '궁수 왜 흐려 보이냐, 쫄병과 같냐' → 도트 크기는 같음(39 도트, 도트 2). 흐린 원인 후보: 외곽선 65%(쫄병 100%), AI 중간색 많음 → 1도트 먹선 + 24색 줄이기 정리 제안.
+- 영웅 효과 시안(고춧가루 연기·뚜껑 원반) 2번씩 썼고 주문과 어긋남(폭발과 비슷, 냄비 전체를 그림) → 사용자 결정 대기.
+- 애니 수주: 궁수 다음 리그 13종·코드 그림 4종 (check_sprites --anim).
+
 ## 지금 (2026-12-12 밤 늦게)
 - 화면 숫자 검사기(audit_ui) 폐기·코드 삭제. 대신 유닛 그림 검사기 Tools/Check/check_sprites.py (CLAUDE.md 참고).
 - 사용자가 멋대로 키운 유닛 크기에 크게 화냄 → 되돌림. 크기는 숫자로 맞추지 말고 그 크기로 새로 그린다.
