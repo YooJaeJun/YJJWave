@@ -643,6 +643,13 @@ struct FYJJUILayout
 	UPROPERTY() float PlotContactW = 0.f;   // 진지 막사 밑동 접지 그림자 너비 (그림 크기 비율)
 	UPROPERTY() float PlotContactH = 0.f;   // 진지 막사 밑동 접지 그림자 높이 (그림 크기 비율)
 	UPROPERTY() float PlotContactAlpha = 0.f;   // 진지 막사 밑동 접지 그림자 진하기
+	UPROPERTY() float CampShadowCell = 0.f;   // CampShadows.png 진지 칸 크기 (반 해상도 · make_building_shadows.py CAMP_CELL 의 반)
+	UPROPERTY() float CampShadowWide = 0.f;   // CampShadows.png 그림자 덩이 너비 (진지 칸 배수 · 오른쪽으로 드리운다)
+	UPROPERTY() float CampCastAlpha = 0.f;   // 적 진지 그림자 (건물 모양) 진하기
+	UPROPERTY() float CampAoAlpha = 0.f;   // 적 진지 밑동 어둡게 진하기
+	UPROPERTY() float CampContactW = 0.f;   // 적 진지 밑동 접지 그림자 너비 (그림 크기 × 유닛 ShadowW 비율)
+	UPROPERTY() float CampContactH = 0.f;   // 적 진지 밑동 접지 그림자 높이 (그림 크기 비율)
+	UPROPERTY() float CampContactAlpha = 0.f;   // 적 진지 밑동 접지 그림자 진하기
 	UPROPERTY() float ArtTintR = 0.f;   // 큰 유닛 원화에 곱하는 땅 빛 R (쨍한 원화를 땅 톤에 맞춤)
 	UPROPERTY() float ArtTintG = 0.f;   // 땅 빛 G
 	UPROPERTY() float ArtTintB = 0.f;   // 땅 빛 B

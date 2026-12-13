@@ -310,6 +310,10 @@ private:
 	int32 PlotTier(const FYJJPlot& Plot) const;
 	/** BuildingShadows.png 에서 막사 (열, 단계) 의 그림자 (bAo = 밑동 어둡게) 자리와 크기 (UV) */
 	FVector2f BuildingShadowUV(int32 Column, int32 Tier, bool bAo, FVector2f& OutUVSize) const;
+	/** CampShadows.png 에서 적 진지의 그림자 (bAo = 밑동 어둡게) UV (u0, v0, du, dv). 왼쪽을 보면 뒤집은 그림으로 만든 줄 */
+	FVector4f CampShadowUV(int32 Type, bool bFaceLeft, bool bAo) const;
+	/** 적 진지 하나의 건물 모양 그림자 (bAo = 그림 위 밑동 어둡게) */
+	void DrawCampShadow(int32 Slot, bool bAo);
 	void DrawUnits();
 	/** Sorted[Begin, End) 작은 유닛을 인스턴싱 한 번으로 */
 	void DrawSmallUnits(int32 Begin, int32 End);
@@ -605,6 +609,8 @@ private:
 	UPROPERTY() TObjectPtr<UTexture2D> BuildingTexture;
 	/** 진지 막사 그림자·밑동 어둡게 (BuildingShadows.png, Tools/Art/make_building_shadows.py) */
 	UPROPERTY() TObjectPtr<UTexture2D> BuildingShadowTexture;
+	/** 적 진지 그림자·밑동 어둡게 (CampShadows.png, Tools/Art/make_building_shadows.py) */
+	UPROPERTY() TObjectPtr<UTexture2D> CampShadowTexture;
 	UPROPERTY() TObjectPtr<UTexture2D> UiTexture;
 	/** 길목 지형 그림 (Props.png) */
 	UPROPERTY() TObjectPtr<UTexture2D> PropTexture;
@@ -658,6 +664,8 @@ private:
 	float FootYFor(const FYJJUnitDef& Def) const { return Def.FootY > 0.f ? Def.FootY : UI().FootAnchor; }
 	/** 큰 유닛만 따로 그리는 목록 */
 	TArray<int32> BigSorted;
+	/** 이번 프레임 화면 안 적 진지 (건물 모양 그림자) */
+	TArray<int32> CampSlots;
 	/** 이번 프레임 성벽 조각 (밑동 Y 순서) */
 	TArray<FYJJWallPiece> WallPieces;
 	/** 유닛 사이에 끼워 그릴 것: (Sorted 번호, 큰 유닛이면 그 번호 / 성벽 조각이면 -(조각 번호 + 1)) */
@@ -892,8 +900,8 @@ private:
 	FVector2f PinchLastMid = FVector2f::ZeroVector;
 	static constexpr const TCHAR* WorldMapFile = TEXT("WorldMap.png");
 	/** 늘 쓰는 밉 그림 (LoadArt) */
-	enum EMipArt : int32 { MipUnits, MipFx, MipBuildings, MipUi, MipProps, MipSmoothUnits, MipBuildingShadows, NumMipArt };
-	inline static const TCHAR* const MipArtFiles[NumMipArt] = { TEXT("Units.png"), TEXT("Fx.png"), TEXT("Buildings.png"), TEXT("UI.png"), TEXT("Props.png"), TEXT("SmoothUnits.png"), TEXT("BuildingShadows.png") };
+	enum EMipArt : int32 { MipUnits, MipFx, MipBuildings, MipUi, MipProps, MipSmoothUnits, MipBuildingShadows, MipCampShadows, NumMipArt };
+	inline static const TCHAR* const MipArtFiles[NumMipArt] = { TEXT("Units.png"), TEXT("Fx.png"), TEXT("Buildings.png"), TEXT("UI.png"), TEXT("Props.png"), TEXT("SmoothUnits.png"), TEXT("BuildingShadows.png"), TEXT("CampShadows.png") };
 	static constexpr const TCHAR* GameFontFace = TEXT("Regular");
 	/** 스크린샷·확인용: "X Y 확대" 를 넣으면 카메라를 그 자리에 고정한다 (비우면 평소대로). 예: yjj.ShotCam "520 650 1.6" */
 	static TAutoConsoleVariable<FString> ShotCamVar;

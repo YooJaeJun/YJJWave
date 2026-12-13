@@ -699,6 +699,37 @@ FVector2f AYJJWaveHUD::BuildingShadowUV(int32 Column, int32 Tier, bool bAo, FVec
 	return Origin / Tex;
 }
 
+FVector4f AYJJWaveHUD::CampShadowUV(int32 Type, bool bFaceLeft, bool bAo) const
+{
+	// 열 = Units.csv 진지 줄 순서, 줄 0 그대로 · 줄 1 뒤집은 그림. 덩이 = 그림자 (칸 × Wide) + 밑동 어둡게 (칸 하나)
+	int32 Column = 0;
+	const TConstArrayView<FYJJUnitDef> Defs = YJJData::Units();
+	for (int32 Index = 0; Index < Type; ++Index)
+	{
+		Column += Defs[Index].bCamp ? 1 : 0;
+	}
+	const FYJJUILayout& L = UI();
+	const FVector2f Tex(CampShadowTexture->GetSizeX(), CampShadowTexture->GetSizeY());
+	const float Cell = L.CampShadowCell;
+	const float ShadowW = FMath::RoundToFloat(Cell * L.CampShadowWide);
+	const FVector2f Origin(Column * (ShadowW + Cell) + (bAo ? ShadowW : 0.f), bFaceLeft ? Cell : 0.f);
+	return FVector4f(Origin.X / Tex.X, Origin.Y / Tex.Y, (bAo ? Cell : ShadowW) / Tex.X, Cell / Tex.Y);
+}
+
+void AYJJWaveHUD::DrawCampShadow(int32 Slot, bool bAo)
+{
+	const FYJJHordeView& Horde = View();
+	const FYJJUnitDef& Def = YJJData::Unit(Horde.Type[Slot]);
+	const FYJJUILayout& L = UI();
+	// 그림 칸과 같은 자리: 그림자 덩이는 칸 왼쪽에서 시작해 오른쪽으로 Wide 배, 밑동 어둡게는 칸 그대로 (맞을 때 눌림도 같이)
+	const FVector4f Rect = UnitRect(Horde, Slot, Def.DrawSize * Zoom, WorldToScreen(Horde.Pos[Slot]));
+	const float Wide = bAo ? 1.f : L.CampShadowWide;
+	FYJJSpriteInstance& Sprite = FYJJSpriteRenderItem::Add(Canvas->Canvas, CampShadowTexture->GetResource(), 1)[0];
+	Sprite.Rect = FVector4f(Rect.X - Rect.Z + Rect.Z * Wide, Rect.Y, Rect.Z * Wide, Rect.W);
+	Sprite.UV = CampShadowUV(Horde.Type[Slot], Horde.FaceLeft[Slot] != 0, bAo);
+	Sprite.Color = FLinearColor(1.f, 1.f, 1.f, bAo ? L.CampAoAlpha : L.CampCastAlpha);
+}
+
 void AYJJWaveHUD::DrawUnits()
 {
 	const FYJJBattle* Current = Battle();
@@ -788,6 +819,13 @@ void AYJJWaveHUD::DrawUnits()
 				Contact.Rect = FVector4f(Feet.X, Feet.Y, HalfW * L.ContactShadowScale, HalfH * L.ContactShadowScale);
 				Contact.UV = UV;
 				Contact.Color = ContactColor;
+				if (Def.bCamp && CampShadowTexture)
+				{
+					// 적 진지는 건물: 둥근 얼룩 대신 좁고 진한 접지만 (건물 모양 그림자는 DrawCampShadow)
+					Sprite.Rect = FVector4f(Feet.X, Feet.Y, Size * Def.ShadowW * L.CampContactW * Half, Size * L.CampContactH * Half);
+					Sprite.Color = FLinearColor(1.f, 1.f, 1.f, L.CampContactAlpha);
+					Contact.Rect = FVector4f(Feet.X, Feet.Y, 0.f, 0.f);
+				}
 			}
 		});
 	}
@@ -795,9 +833,14 @@ void AYJJWaveHUD::DrawUnits()
 	// 큰 유닛(보스·영웅)은 고해상도 아틀라스라 따로 그리되, 앞뒤(y) 순서를 지키도록 작은 유닛을 큰 유닛 사이사이로 끊어 그린다.
 	// (작은 유닛을 다 그린 뒤 몰아 그리면 앞에 선 졸병까지 영웅 뒤로 깔려 영웅이 땅에서 떠 보인다)
 	BigSorted.Reset();
+	CampSlots.Reset();
 	for (int32 Index = 0; Index < Count; ++Index)
 	{
 		const FYJJUnitDef& Def = Defs[Horde.Type[Sorted[Index]]];
+		if (Def.bCamp)
+		{
+			CampSlots.Add(Sorted[Index]);
+		}
 		if (BigAtlasFor(Def))
 		{
 			BigSorted.Add(Index);
@@ -806,6 +849,14 @@ void AYJJWaveHUD::DrawUnits()
 		{
 			// 판 준비에서 못 챙긴 큰 유닛: 지금부터 읽고 그동안은 Units.png 작은 그림
 			RequestBigArt(Horde.Type[Sorted[Index]]);
+		}
+	}
+	// 적 진지 그림자: 건물 모양을 눌러 오른쪽 뒤로 (진지 막사와 같은 방식). 유닛보다 먼저 땅에 깐다
+	if (CampShadowTexture && CampShadowTexture->GetResource())
+	{
+		for (const int32 Slot : CampSlots)
+		{
+			DrawCampShadow(Slot, false);
 		}
 	}
 	// 큰 유닛과 성벽 조각을 밑동 Y 순서대로 끼워 넣는다: 성벽 조각은 그보다 아래(앞)에 선 첫 유닛 앞에서 그린다
@@ -910,6 +961,11 @@ void AYJJWaveHUD::DrawBigUnit(int32 Slot)
 		: FVector4f(UV0.X, UV0.Y, BigAtlas.CellUV.X, BigAtlas.CellUV.Y);
 	// AI 원화는 쨍해서 땅 위에 붙여 놓은 듯 뜬다 → 땅 빛(조금 어둡고 따뜻하게)을 곱한다
 	Sprite.Color = Horde.Flash[Slot] > 0.f ? YJJUI::HitTint : FLinearColor(L.ArtTintR, L.ArtTintG, L.ArtTintB, 1.f);
+	// 적 진지는 밑동을 살짝 어둡게 (그림 안에서만): 땅에 묻힌 듯 붙어 보인다
+	if (Def.bCamp && CampShadowTexture && CampShadowTexture->GetResource())
+	{
+		DrawCampShadow(Slot, true);
+	}
 }
 
 FVector4f AYJJWaveHUD::UnitRect(const FYJJHordeView& Horde, int32 Slot, float Size, const FVector2f& Feet) const

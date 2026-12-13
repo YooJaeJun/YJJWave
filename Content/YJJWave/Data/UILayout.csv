@@ -345,6 +345,13 @@ PlotAoAlpha,0.4,진지 막사 밑동 어둡게 진하기
 PlotContactW,0.5,진지 막사 밑동 접지 그림자 너비 (그림 크기 비율)
 PlotContactH,0.06,진지 막사 밑동 접지 그림자 높이 (그림 크기 비율)
 PlotContactAlpha,0.75,진지 막사 밑동 접지 그림자 진하기
+CampShadowCell,256,CampShadows.png 진지 칸 크기 (반 해상도 · make_building_shadows.py CAMP_CELL 의 반)
+CampShadowWide,1.5,CampShadows.png 그림자 덩이 너비 (진지 칸 배수 · 오른쪽으로 드리운다)
+CampCastAlpha,0.55,적 진지 그림자 (건물 모양) 진하기
+CampAoAlpha,0.4,적 진지 밑동 어둡게 진하기
+CampContactW,0.5,적 진지 밑동 접지 그림자 너비 (그림 크기 × 유닛 ShadowW 비율)
+CampContactH,0.06,적 진지 밑동 접지 그림자 높이 (그림 크기 비율)
+CampContactAlpha,0.75,적 진지 밑동 접지 그림자 진하기
 ArtTintR,0.95,큰 유닛 원화에 곱하는 땅 빛 R (쨍한 원화를 땅 톤에 맞춤)
 ArtTintG,0.92,땅 빛 G
 ArtTintB,0.85,땅 빛 B
