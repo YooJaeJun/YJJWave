@@ -328,7 +328,9 @@ void AYJJWaveGameMode::SpawnBenchmark(int32 PerTeam)
 	TArray<int32> EnemyUnits;
 	for (int32 Unit = 0; Unit < YJJData::Units().Num(); ++Unit)
 	{
-		if (!YJJData::Unit(Unit).bBoss)
+		// 실제 판처럼: 보스·영웅·진지는 한 판에 몇 개뿐이라 빼고 병사·엘리트만 섞는다
+		const FYJJUnitDef& Def = YJJData::Unit(Unit);
+		if (!Def.bBoss && !Def.bHero && !Def.bCamp)
 		{
 			(YJJData::Unit(Unit).Team == EYJJTeam::Player ? PlayerUnits : EnemyUnits).Add(Unit);
 		}

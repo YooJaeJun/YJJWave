@@ -393,6 +393,8 @@ public:
 private:
 	void BuildGrids();
 	void BuildGrid(int32 TeamId);
+	/** 큰 유닛만 넣는 굵은 격자 (밀어내기에서 이웃 3x3 칸만 본다) */
+	void BuildBigGrid();
 	/** 살아 있는 유닛을 격자 칸 순서로 앞에서부터 다시 채운다 (이웃끼리 메모리도 가깝게 → 캐시 적중) */
 	void Reorder();
 	void ThinkAndMove(int32 Slot, float Dt);
@@ -472,6 +474,8 @@ private:
 	float HeroLeash = 0.f;
 	float HeroArrive = 0.f;
 	float MaxNormalRadius = 0.f;
+	/** 큰 유닛 격자: 칸 하나 = 큰 유닛과 아무 유닛이 밀어낼 수 있는 가장 먼 거리 */
+	FYJJGrid BigGrid;
 	float StepMs = 0.f;
 	float PhaseMs[static_cast<int32>(EYJJHordePhase::Count)] = {};
 	float ReorderMs = 0.f;
@@ -512,6 +516,8 @@ private:
 	FYJJUnitSpecial NoSpecial;
 
 	static constexpr int32 ParallelChunk = 256;
+	/** 큰 유닛 격자 칸 = 가장 큰 반지름 × 이만큼 (두 유닛 반지름 합의 최대) */
+	static constexpr float BigGridSpan = 2.f;
 	/** Pending·Strike 대상이 성벽 */
 	static constexpr int32 WallTarget = -2;
 	/** 성문 안쪽 줄을 이 비율 안으로 모은다 (가장자리에 걸리지 않게) */

@@ -112,7 +112,7 @@
   - `StuckDetourTime`(0.8초) 막히면 위아래 `DetourProbe`(3칸) 떨어진 곳 중 덜 붐비는 쪽으로 `DetourAngle`(55도) 꺾어 간다. 도는 동안 제 길로 당기는 힘은 `DetourLaneScale`(0.2)배.
   - `StuckRetargetTime`(1.2초) 막히면 대상을 다시 고를 때 둘레 아군 한 마리당 `OpenEnemyCrowdCost`(20)만큼 멀게 쳐서, 덜 붙은 적을 노린다.
   - 원거리(투사체) 병사는 대상이 사거리 × `RangedHoldReach`(1.5) 안이고, 앞 `RangedScreenAhead`(60) 둘레 3x3 칸에 아군이 `RangedScreenCount`(4) 이상이면 파고들지 않고 선다.
-- 큰 유닛(반지름 20 이상)은 모두가 따로 밀어내기 검사를 한다.
+- 큰 유닛(반지름 20 이상)은 따로 굵은 격자(칸 = 가장 큰 반지름 x2 x `SeparationScale`)에 넣고, 밀어내기에서 둘레 3x3 칸만 본다.
 - 시뮬은 1/30초 고정 틱 (`SimStep`), 배속은 틱을 더 돈다 (한 프레임 최대 `MaxStepsPerFrame` 8틱).
 - 편마다 최대 `MaxUnitsPerTeam`(18000) 마리. 넘으면 생산·소환·구매를 쉰다.
 

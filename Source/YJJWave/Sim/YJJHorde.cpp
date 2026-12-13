@@ -81,13 +81,17 @@ void FYJJHorde::Reset(const FVector2f& FieldSize, int32 InCapacity)
 	Random.Initialize(RandomSeed);
 
 	MaxNormalRadius = 0.f;
+	float MaxRadius = 0.f;
 	for (const FYJJUnitDef& Def : YJJData::Units())
 	{
 		if (Def.Radius < Config.BigUnitRadius)
 		{
 			MaxNormalRadius = FMath::Max(MaxNormalRadius, Def.Radius);
 		}
+		MaxRadius = FMath::Max(MaxRadius, Def.Radius);
 	}
+	// 큰 유닛 격자 칸: 큰 유닛 + 가장 큰 유닛이 밀어내는 거리. 그래야 이웃 3x3 칸만 보면 빠짐이 없다
+	BigGrid.Init(FieldSize, FMath::Max(MaxRadius * BigGridSpan * Config.SeparationScale, Config.CellSize));
 
 	// 다시 시작할 때 이전 판 값이 남지 않게 비우고 0으로 채운다
 	auto Resize = [InCapacity](auto& Array) { Array.Reset(); Array.AddZeroed(InCapacity); };
@@ -194,6 +198,32 @@ void FYJJHorde::BuildGrids()
 {
 	// 두 편 격자는 서로 독립이라 동시에 만든다
 	ParallelFor(static_cast<int32>(EYJJTeam::Count), [this](int32 TeamId) { BuildGrid(TeamId); });
+	BuildBigGrid();
+}
+
+void FYJJHorde::BuildBigGrid()
+{
+	FMemory::Memzero(BigGrid.Start.GetData(), BigGrid.Start.Num() * sizeof(int32));
+	for (const int32 Big : BigUnits)
+	{
+		const FIntPoint C = BigGrid.CellOf(Pos[Big]);
+		++BigGrid.Start[BigGrid.Index(C.X, C.Y) + 1];
+	}
+	for (int32 Index = 1; Index < BigGrid.Start.Num(); ++Index)
+	{
+		BigGrid.Start[Index] += BigGrid.Start[Index - 1];
+	}
+	BigGrid.Items.SetNumUninitialized(BigGrid.Start.Last(), EAllowShrinking::No);
+	for (const int32 Big : BigUnits)
+	{
+		const FIntPoint C = BigGrid.CellOf(Pos[Big]);
+		BigGrid.Items[BigGrid.Start[BigGrid.Index(C.X, C.Y)]++] = Big;
+	}
+	for (int32 Index = BigGrid.Start.Num() - 1; Index > 0; --Index)
+	{
+		BigGrid.Start[Index] = BigGrid.Start[Index - 1];
+	}
+	BigGrid.Start[0] = 0;
 }
 
 void FYJJHorde::BuildGrid(int32 TeamId)
@@ -626,10 +656,19 @@ FVector2f FYJJHorde::Separation(int32 Slot) const
 			}
 		}
 	}
-	// 보스처럼 큰 유닛은 격자 고리 밖에 있어도 따로 본다
-	for (const int32 Big : BigUnits)
+	// 보스처럼 큰 유닛은 격자 고리 밖에 있어도 따로 본다. 큰 유닛 격자의 이웃 3x3 칸만
+	// (예전엔 모든 유닛이 큰 유닛 전부를 봐서, 영웅·진지·엘리트가 많으면 유닛 수 × 큰 유닛 수로 느려졌다)
+	const FIntPoint BigCell = BigGrid.CellOf(P);
+	for (int32 Y = FMath::Max(BigCell.Y - 1, 0); Y <= FMath::Min(BigCell.Y + 1, BigGrid.H - 1); ++Y)
 	{
-		PushFrom(Big);
+		for (int32 X = FMath::Max(BigCell.X - 1, 0); X <= FMath::Min(BigCell.X + 1, BigGrid.W - 1); ++X)
+		{
+			const int32 Cell = BigGrid.Index(X, Y);
+			for (int32 Item = BigGrid.Start[Cell]; Item < BigGrid.Start[Cell + 1]; ++Item)
+			{
+				PushFrom(BigGrid.Items[Item]);
+			}
+		}
 	}
 
 	Push *= Config.SeparationStiffness;
