@@ -1,6 +1,19 @@
 # 지금 하는 일 (인수인계)
 
-마지막 고침: 2026-12-12
+마지막 고침: 2026-12-13
+
+## 지금 (2026-12-13 오후) ← 여기부터 읽기
+- 사용자 지시 6개 중 1·2·3·4·6 완료, 커밋 2de935e (푸시됨):
+  1 고른 칸·선택 버튼에 깜빡이는 금테(HUD DrawPickedFrame, UILayout PickedFrameW·PickedGlowW·PickedGlowAlpha), 버튼 누르면 둘레 번쩍(DrawClickFlash, ClickFlash*).
+  2 양념 직접 골라도 Battle::ChooseCard → 0.8초(Tuning CardPlayerPickHold) 빛내고 '선택!'(Loc UI.PlayerPick) 뒤 PickCard. 오토파일럿도 ChooseCard.
+  3 월드맵 깃발 흙더미를 그림자 가운데로 (UILayout StageFlagFoot 0.9·StageFlagFootX 0.34).
+  4 적 진지 4종: PickFrame 에서 bCamp 면 늘 첫 칸(숨쉬기·맞기로 안 흔듦), BigDot 1 매끈한 손그림으로 Big_* 다시 만듦.
+  6 쫄병 AttackInterval 0.9 → 1.2.
+- 5 쫄병 공격 팔 꺾임: 이 세션에서 2번 실패(통째 회전 = 팔 꺾임 / 팔 떼어 관으로 = 손 둘·겨드랑이 미끄러짐).
+  사용자 지시로 애니 수정은 사이드 세션('궁수 손그림 원화 + 코드 변형 애니 시안')이 맡음 → 메인 세션은 쫄병·궁수 애니 파일 건드리지 말 것.
+  게임에 든 쫄병 = Saved/PixelTest/PixelUnits/GruntSmooth/grunt_anim_v1.py 결과. grunt_anim.py 는 실패한 2번째 시도.
+  사이드 세션이 사용자에게 1안(팔 붙인 채 몽둥이만 주먹 둘레로 + 몸 크게 기울이기)/2안(AI 자세 원화) 고르기 물어 둔 상태. 궁수 시안은 그쪽에서 사용자 승인됨(적용은 아직).
+- 사용자 신뢰 낮음: 그림·애니는 Claude 가 만든 것이라고 솔직히, 같은 방식 세 번째 시도 금지.
 
 ## 사용자 지시 순서 (2026-12-12 새벽, 이 순서대로)
 1. 시킨 기능부터: (a) [완료: Units.csv SwingFx·SwingTint, UILayout SwingFxScale] 영웅마다 효과 다르게 — 지금 넷 다 EYJJEffectKind::Slash(칼 초승달, YJJHorde.cpp 평타 광역·돌격·스킬). 있는 Fx 그림으로 나눔: 대장=Slash, 요리사=국물 튀김, 투척꾼=폭발 먼지, 양념 포수=불꽃/폭발 작은 것. 새 그림(고춧가루·뚜껑 원반)은 시안 2번 다 썼고 어긋나서 보류. (b) 영웅 템포(Tuning HeroCharge*, Skills.csv 영웅) 게임에서 확인. (c) 주문·영웅·병영 창 빈 공간 정리. (d) 병영 UI 아이콘 궁수 예전 그림인지 확인.
