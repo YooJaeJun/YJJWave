@@ -268,7 +268,7 @@ void FYJJAutoPilot::Tick(float RealDeltaSeconds)
 		{
 			return;
 		}
-		Battle.PickCard(Random.RandHelper(Battle.CardOffer.Num()));
+		Battle.ChooseCard(Random.RandHelper(Battle.CardOffer.Num()));
 	}
 
 	ThinkTimer -= RealDeltaSeconds * Mode->GetSpeed();

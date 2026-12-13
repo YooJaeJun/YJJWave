@@ -62,6 +62,10 @@ void AYJJWaveHUD::DrawMenuButton(EButton Kind, int32 Index, float X, float Y, fl
 	const bool bHover = Hover && Hover->Kind == static_cast<int32>(Kind) && Hover->Index == Index && Hover->Rect.Min == FVector2f(X, Y);
 	const FLinearColor Tint = bHighlight ? YJJUI::Highlight : (bHover ? FMath::Lerp(YJJUI::PanelTint, YJJUI::Highlight, Half) : YJJUI::PanelTint);
 	DrawPanel(X, Y, W, H, Tint, FMath::RoundToInt(UI().UiCard));
+	if (bHighlight)
+	{
+		DrawPickedFrame(X, Y, W, H);
+	}
 	DrawLabelCentered(Text, X + W * Half, Y + H * Half, UI().MidText, YJJUI::Paper, W - UI().PanelPad);
 	AddButton(Kind, Index, X, Y, W, H);
 }
@@ -225,7 +229,8 @@ void AYJJWaveHUD::DrawWorldMap()
 		{
 			// 밑동을 축으로 살짝 기울인다 (밑동은 땅에 그대로)
 			const FYJJQuadBatch FlagBatch = BeginBatch(Canvas->Canvas, UiAtlas.Texture, 1);
-			const FVector2f Pivot = P + FVector2f(0.f, -Size * (L.StageFlagFoot - Half)).GetRotated(FMath::RadiansToDegrees(Sway));
+			// 흙더미 가운데(StageFlagFootX·StageFlagFoot)가 P = 그림자 가운데에 오게 칸을 옮긴다
+			const FVector2f Pivot = P + FVector2f(Size * (Half - L.StageFlagFootX), -Size * (L.StageFlagFoot - Half)).GetRotated(FMath::RadiansToDegrees(Sway));
 			AddQuadRotated(FlagBatch, ViewOffset + Pivot * ViewScale, FVector2f(Size * ViewScale), Sway, UiAtlas.UV(Flag), UiAtlas.CellUV, bNew ? FMath::Lerp(FLinearColor::White, YJJUI::Highlight, Pulse * L.StageFlagGlow) : FLinearColor::White, false);
 		}
 		// 이름 + 별 (어두운 띠 위)
@@ -468,6 +473,10 @@ void AYJJWaveHUD::DrawBoxCell(int32 Index, float X, float Y, float Size, bool bP
 	const FYJJUILayout& L = UI();
 	const bool bHover = HoverButton(EButton::BookPick) && ButtonAt(ToVirtual(MouseScreen()))->Index == Index;
 	DrawPanel(X, Y, Size, Size, bPicked ? YJJUI::Highlight : (bHover ? FMath::Lerp(YJJUI::PanelTint, YJJUI::Highlight, Half) : YJJUI::PanelTint), FMath::RoundToInt(L.UiCard));
+	if (bPicked)
+	{
+		DrawPickedFrame(X, Y, Size, Size);
+	}
 	// 잠긴 것은 그림자만 (무엇이 있는지는 보이게)
 	DrawSprite(X + Size * Half, Y + Size * L.BoxFoot, bLocked ? YJJUI::WithAlpha(YJJUI::Ink, L.BoxLockedAlpha) : FLinearColor::White);
 	if (bEquipped)
@@ -482,6 +491,10 @@ void AYJJWaveHUD::DrawPartyRow(int32 Index, float X, float Y, float W, float H, 
 {
 	const FYJJUILayout& L = UI();
 	DrawPanel(X, Y, W, H, bPicked ? YJJUI::Highlight : YJJUI::PanelTint, FMath::RoundToInt(L.UiCard));
+	if (bPicked)
+	{
+		DrawPickedFrame(X, Y, W, H);
+	}
 	// 왼쪽 정사각 그림 자리, 오른쪽 이름 · 한 줄
 	const float Pad = L.PanelPad;
 	const float Box = FMath::Min(H - Pad * Twice, W * L.PartySpriteShare);
@@ -522,6 +535,10 @@ void AYJJWaveHUD::DrawBookTile(int32 Index, float X, float Y, int32 Icon, bool b
 	const float Size = InSize > 0.f ? InSize : L.BookTileSize;
 	const bool bHover = HoverButton(EButton::BookPick) && ButtonAt(ToVirtual(MouseScreen()))->Index == Index;
 	DrawPanel(X, Y, Size, Size, bPicked ? YJJUI::Highlight : (bHover ? FMath::Lerp(YJJUI::PanelTint, YJJUI::Highlight, Half) : YJJUI::PanelTint), FMath::RoundToInt(L.UiCard));
+	if (bPicked)
+	{
+		DrawPickedFrame(X, Y, Size, Size);
+	}
 	const float Inner = Size - L.PanelPad * Twice;
 	DrawIcon(Icon, X + L.PanelPad, Y + L.PanelPad, Inner);
 	if (bEquipped)

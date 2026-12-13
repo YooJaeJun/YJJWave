@@ -39,6 +39,10 @@ void AYJJWaveHUD::DrawOptions()
 	{
 		const float BH = RowH - Pad;
 		DrawPanel(BX, RowY + Pad * Half, Button, BH, bSelected ? YJJUI::Highlight : YJJUI::PanelTint, FMath::RoundToInt(L.UiCard));
+		if (bSelected)
+		{
+			DrawPickedFrame(BX, RowY + Pad * Half, Button, BH);
+		}
 		DrawLabelCentered(Text, BX + Button * Half, RowCenter(), L.MidText, YJJUI::Paper, Button - Pad * Half);
 		AddButton(EButton::Option, Index, BX, RowY + Pad * Half, Button, BH);
 	};
@@ -69,6 +73,10 @@ void AYJJWaveHUD::DrawOptions()
 			const float BX = ControlX + Index * (LangW + Pad);
 			const float BH = RowH - Pad;
 			DrawPanel(BX, RowY + Pad * Half, LangW, BH, bSelected ? YJJUI::Highlight : YJJUI::PanelTint, FMath::RoundToInt(L.UiCard));
+			if (bSelected)
+			{
+				DrawPickedFrame(BX, RowY + Pad * Half, LangW, BH);
+			}
 			DrawLabelCentered(YJJLoc::Get(*(FString(TEXT("Lang.")) + Code)), BX + LangW * Half, RowCenter(), L.MidText, YJJUI::Paper, LangW - Pad);
 			AddButton(EButton::Option, OptionLanguage + Index, BX, RowY + Pad * Half, LangW, BH);
 		}

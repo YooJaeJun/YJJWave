@@ -918,7 +918,11 @@ int32 AYJJWaveHUD::PickFrame(const FYJJHordeView& Horde, int32 Slot, float* OutS
 	// 동작 하나 = 첫 칸 + 칸 수 + 진행(0~1). 칸 안에서 남은 진행은 OutSub (큰 유닛 중간 프레임)
 	EYJJAnim Action = EYJJAnim::Idle;
 	float Fraction = 0.f;
-	if (Horde.Knock[Slot] >= L.AnimDazedImpulse)
+	if (Def.bCamp)
+	{
+		// 적 진지는 건물: 숨쉬기·맞기 칸으로 흔들면 땅에서 떠 보인다 → 늘 첫 칸 (맞을 때 눌림은 발을 붙인 채 UnitRect 가)
+	}
+	else if (Horde.Knock[Slot] >= L.AnimDazedImpulse)
 	{
 		// 세게 밀려 휘청 (헤벌레)
 		Action = EYJJAnim::Dazed;

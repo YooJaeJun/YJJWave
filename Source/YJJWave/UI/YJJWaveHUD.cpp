@@ -539,6 +539,7 @@ void AYJJWaveHUD::DrawHUD()
 		{
 			DrawOptions();
 		}
+		DrawClickFlash();
 		return;
 	}
 	DrawWorld();
@@ -576,6 +577,36 @@ void AYJJWaveHUD::DrawHUD()
 	{
 		DrawOptions();
 	}
+	DrawClickFlash();
+}
+
+void AYJJWaveHUD::DrawRing(float X, float Y, float W, float H, float Thick, const FLinearColor& Color)
+{
+	DrawBox(X - Thick, Y - Thick, W + Thick * Twice, Thick, Color);
+	DrawBox(X - Thick, Y + H, W + Thick * Twice, Thick, Color);
+	DrawBox(X - Thick, Y, Thick, H, Color);
+	DrawBox(X + W, Y, Thick, H, Color);
+}
+
+void AYJJWaveHUD::DrawPickedFrame(float X, float Y, float W, float H)
+{
+	const FYJJUILayout& L = UI();
+	const float Pulse = Half + Half * FMath::Sin(AnimClock * L.GlowSpeed);
+	DrawRing(X - L.PickedFrameW, Y - L.PickedFrameW, W + L.PickedFrameW * Twice, H + L.PickedFrameW * Twice, L.PickedGlowW, YJJUI::WithAlpha(YJJUI::Highlight, L.PickedGlowAlpha * (Half + Half * Pulse)));
+	DrawRing(X, Y, W, H, L.PickedFrameW, FMath::Lerp(YJJUI::Gold, YJJUI::Highlight, Pulse));
+}
+
+void AYJJWaveHUD::DrawClickFlash()
+{
+	const FYJJUILayout& L = UI();
+	const float T = ClickFlashStart < 0.f ? 1.f : (AnimClock - ClickFlashStart) / FMath::Max(L.ClickFlashTime, KINDA_SMALL_NUMBER);
+	if (T >= 1.f || !ClickFlashRect.bIsValid)
+	{
+		return;
+	}
+	const float Grow = L.ClickFlashGrow * T;
+	const FVector2f Size = ClickFlashRect.GetSize();
+	DrawRing(ClickFlashRect.Min.X - Grow, ClickFlashRect.Min.Y - Grow, Size.X + Grow * Twice, Size.Y + Grow * Twice, L.ClickFlashW, YJJUI::WithAlpha(YJJUI::Paper, 1.f - T));
 }
 
 // ---------------------------------------------------------------------------------------------

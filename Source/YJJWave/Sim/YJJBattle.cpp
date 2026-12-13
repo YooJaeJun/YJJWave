@@ -1,4 +1,4 @@
-﻿#include "Sim/YJJBattle.h"
+#include "Sim/YJJBattle.h"
 #include "Meta/YJJMeta.h"
 #include "Data/YJJGameData.h"
 #include "YJJWave.h"
@@ -58,6 +58,7 @@ void FYJJBattle::Reset(int32 InStage, const FYJJProgress& Progress)
 	CardOfferGrades.Reset();
 	AutoPickChoice = INDEX_NONE;
 	AutoPickLeft = 0.f;
+	bPlayerPicked = false;
 	// 영웅: 월드맵에서 고른 영웅 (없으면 첫 영웅), 액티브 스킬 셋
 	HeroIndex = YJJData::HeroIndex(Progress.Hero);
 	if (!YJJMeta::IsHeroOpen(Progress, HeroIndex))
@@ -713,7 +714,7 @@ void FYJJBattle::TickRealTime(float RealDeltaSeconds)
 		AutoPickLeft -= RealDeltaSeconds;
 		if (AutoPickLeft <= 0.f)
 		{
-			UE_LOG(LogYJJWave, Display, TEXT("[Battle] 정비 시간 끝: 양념을 저절로 골랐다"));
+			UE_LOG(LogYJJWave, Display, TEXT("[Battle] %s"), bPlayerPicked ? TEXT("고른 양념을 넣는다") : TEXT("정비 시간 끝: 양념을 저절로 골랐다"));
 			PickCard(AutoPickChoice);
 		}
 	}
@@ -738,6 +739,18 @@ void FYJJBattle::TickRealTime(float RealDeltaSeconds)
 			}
 		}
 	}
+}
+
+void FYJJBattle::ChooseCard(int32 Choice)
+{
+	// 직접 고른 것도 자동 선택처럼 그 카드를 잠깐 빛내 보여 준 뒤 넣는다 (그동안 다른 카드는 못 고른다)
+	if (!bCardPending || AutoPickChoice != INDEX_NONE || !CardOffer.IsValidIndex(Choice))
+	{
+		return;
+	}
+	AutoPickChoice = Choice;
+	AutoPickLeft = YJJData::Tune().CardPlayerPickHold;
+	bPlayerPicked = true;
 }
 
 void FYJJBattle::ApplyMeta(const FYJJProgress& Progress)
@@ -1390,6 +1403,7 @@ bool FYJJBattle::PickCard(int32 Choice)
 	CardOfferGrades.Reset();
 	AutoPickChoice = INDEX_NONE;
 	AutoPickLeft = 0.f;
+	bPlayerPicked = false;
 	UE_LOG(LogYJJWave, Display, TEXT("[Battle] 카드: %s (%s)"), *YJJData::Cards()[Card].Id.ToString(), YJJData::CardGrades().IsValidIndex(Grade) ? *YJJData::CardGrades()[Grade].Id.ToString() : TEXT("-"));
 	return true;
 }

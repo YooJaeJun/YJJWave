@@ -491,6 +491,12 @@ private:
 	void DrawDebugLine();
 	void DrawPanel(float X, float Y, float W, float H, const FLinearColor& Color, int32 Cell);
 	void DrawBox(float X, float Y, float W, float H, const FLinearColor& Color);
+	/** 사각형 바깥 둘레 테 (두께 Thick) */
+	void DrawRing(float X, float Y, float W, float H, float Thick, const FLinearColor& Color);
+	/** 고른 칸: 바깥에 깜빡이는 금테와 은은한 빛 (색만 바뀌어 잘 안 보이던 것) */
+	void DrawPickedFrame(float X, float Y, float W, float H);
+	/** 방금 누른 버튼 둘레가 번쩍이며 퍼진다 (모든 버튼 공통) */
+	void DrawClickFlash();
 	void DrawBar(float X, float Y, float W, float H, float Fraction, const FLinearColor& Color);
 	/** 게이지 안 숫자: 게이지 높이에 맞춘 크기, 세로 가운데 */
 	void DrawBarLabel(const FString& Text, float X, float Y, float W, float H);
@@ -610,6 +616,9 @@ private:
 	FYJJAtlas UnitAtlas;
 	/** 매끈한 작은 유닛 (SmoothUnits.png, Units.csv SmoothRow 줄). Units.png 와 같은 배치로 그린다 */
 	FYJJAtlas SmoothAtlas;
+	/** 방금 누른 버튼 자리 (가상 좌표)와 누른 시각 (AnimClock, 음수 = 없음) */
+	FBox2f ClickFlashRect = FBox2f(ForceInit);
+	float ClickFlashStart = -1.f;
 	/** 큰 유닛마다 한 장 (Units.csv BigRow 번호, Big_이름.png). 이번 판에 나오는 것만 올라가 있다 (나머지는 Texture 가 비어 있다) */
 	TArray<FYJJAtlas> BigAtlases;
 	/** 백그라운드로 푸는 중인 큰 유닛 그림 (BigRow, 푼 결과) */

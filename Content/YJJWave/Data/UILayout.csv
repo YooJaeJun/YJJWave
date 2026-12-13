@@ -209,7 +209,8 @@ StagePathWidth,6,스테이지 길 굵기
 StageNodeSize,84,스테이지 자리 크기
 StageFlagSize,112,월드맵 스테이지 깃발 크기
 StageFlagLift,0.4,깃발 가운데가 꽂힌 자리보다 이만큼 위 (깃발 크기 비율)
-StageFlagFoot,0.94,깃발 칸에서 깃대 밑동 높이 (칸 비율)
+StageFlagFoot,0.9,깃발 칸에서 깃대 밑동 흙더미 가운데 높이 (칸 비율 · 그림자 가운데가 여기)
+StageFlagFootX,0.34,깃발 칸에서 밑동 흙더미 가운데 가로 위치 (칸 비율 · 깃대가 왼쪽에 있다)
 StageFlagSway,0.06,새 스테이지 깃발이 밑동을 축으로 살랑이는 각도 (라디안)
 StageFlagShadowW,0.55,깃발 밑동 그림자 너비 (깃발 크기 비율)
 StageFlagBobSpeed,3.2,통통 뛰는 빠르기
@@ -504,6 +505,12 @@ ScoopDipDepth,40,솥에 들어갔을 때 오목한 곳이 아가리보다 이만
 ScoopLockPop,1.35,카드에 떨어진 재료가 처음 튀는 크기
 ScoopBackTint,0.42,아직 안 뜬 카드 뒷면 밝기 (불투명)
 AutoPickPulse,12,저절로 고른 양념 카드 깜빡임 빠르기
+PickedFrameW,4,고른 칸 둘레 금테 두께 (칸 바깥으로)
+PickedGlowW,10,고른 칸 둘레 은은한 빛 두께
+PickedGlowAlpha,0.35,고른 칸 둘레 빛 진하기 (깜빡임 최대)
+ClickFlashTime,0.3,버튼을 누르면 둘레가 번쩍이며 퍼지는 초
+ClickFlashGrow,14,누른 버튼 둘레가 퍼지는 거리
+ClickFlashW,4,누른 버튼 번쩍임 테 두께
 AutoPickDim,0.6,저절로 고를 때 안 고른 카드 위에 덮는 어둠
 ScoopNextTint,0.62,지금 뜨고 있는 자리 카드 뒷면 밝기
 ScoopShade,0.25,국자 뜨기 화면 뒤 어둡게 (전장이 덜 비치게)

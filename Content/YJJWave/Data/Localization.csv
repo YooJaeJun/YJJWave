@@ -499,6 +499,7 @@ Rank.Lost,패배,Lost,랭킹 진 판
 Rank.Date,{0}.{1},{0}/{1},랭킹 날짜 (월.일)
 UI.RankBest,점수 {0},Score {0},결과 창 랭킹 1위 (아래 줄에 UI.NewBest)
 UI.NewBest,새 최고 기록!,New best!,결과 창 랭킹 1위 둘째 줄
+UI.PlayerPick,선택!,Picked!,직접 고른 양념 카드 아래 (잠깐 보여 준 뒤 넣는다)
 UI.AutoPick,자동 선택!,Auto pick!,정비 시간이 끝나 저절로 고른 양념 카드 아래
 UI.RankPlace,점수 {0}  이 스테이지 {1}위,Score {0}  Rank #{1} on this stage,결과 창 랭킹
 UI.RankOut,점수 {0}  순위 밖,Score {0}  Not ranked,결과 창 랭킹 밖

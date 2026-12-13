@@ -883,6 +883,8 @@ void AYJJWaveHUD::HandleMouseDown(bool bRight)
 	if (const FYJJButton* Button = ButtonAt(ToVirtual(Mouse)))
 	{
 		FYJJAudio::Play(this, SoundClick);
+		ClickFlashRect = Button->Rect;
+		ClickFlashStart = AnimClock;
 		switch (static_cast<EButton>(Button->Kind))
 		{
 		case EButton::BuildCard:
@@ -1436,13 +1438,14 @@ void AYJJWaveHUD::DrawCardPick()
 		if (Since >= 0.f)
 		{
 			DrawScoopCard(Index, X, Y, Since);
-			// 저절로 고른 것: 그 카드만 밝게 깜빡이고 아래에 '자동 선택!', 나머지는 어둡게
+			// 고른 것(저절로든 직접이든): 그 카드만 밝게 깜빡이고 금테, 아래에 '자동 선택!'/'선택!', 나머지는 어둡게
 			if (Current->AutoPickChoice != INDEX_NONE)
 			{
 				if (Index == Current->AutoPickChoice)
 				{
 					const float Pulse = Half + Half * FMath::Sin(AnimClock * L.AutoPickPulse);
-					DrawLabelCentered(YJJLoc::Get(TEXT("UI.AutoPick")), X + L.CardW * Half, Y + L.CardPickH + Pad + L.MidText * Half, L.MidText, FMath::Lerp(YJJUI::Gold, YJJUI::Highlight, Pulse), L.CardW);
+					DrawPickedFrame(X, Y, L.CardW, L.CardPickH);
+					DrawLabelCentered(YJJLoc::Get(Current->bPlayerPicked ? TEXT("UI.PlayerPick") : TEXT("UI.AutoPick")), X + L.CardW * Half, Y + L.CardPickH + Pad + L.MidText * Half, L.MidText, FMath::Lerp(YJJUI::Gold, YJJUI::Highlight, Pulse), L.CardW);
 				}
 				else
 				{
@@ -1803,7 +1806,7 @@ void AYJJWaveHUD::PickSeasoning(int32 Choice)
 	{
 		return;
 	}
-	Current->PickCard(Choice);
+	Current->ChooseCard(Choice);
 }
 
 float AYJJWaveHUD::DrawSeasonings(float X, float Y, float W)

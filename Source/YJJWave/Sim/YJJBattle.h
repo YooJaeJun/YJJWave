@@ -192,10 +192,14 @@ public:
 	int32 AutoPickChoice = INDEX_NONE;
 	/** 저절로 고른 카드를 보여 줄 남은 실제 초 (0 이 되면 넣는다) */
 	float AutoPickLeft = 0.f;
+	/** AutoPickChoice 를 플레이어가 직접 골랐다 ('선택!', 아니면 '자동 선택!') */
+	bool bPlayerPicked = false;
 	TArray<int32> CardsTaken;
 	/** 넣은 카드의 등급 (CardsTaken 과 같은 순서) */
 	TArray<int32> CardGrades;
 	bool PickCard(int32 Choice);
+	/** 플레이어가 고른 카드: 자동 선택처럼 잠깐 보여 준 뒤 넣는다 (CardPlayerPickHold) */
+	void ChooseCard(int32 Choice);
 	/** 정비 시간 남은 초 (양념을 고르는 동안, 전투는 멈추지 않는다) */
 	float RefitLeft() const { return bCardPending ? CardTimeLeft : 0.f; }
 	/** 진지 칸 이웃 효과 합 (Synergies.csv) */

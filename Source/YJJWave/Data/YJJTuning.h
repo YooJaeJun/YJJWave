@@ -108,6 +108,7 @@ struct FYJJTuning
 	UPROPERTY() float RefitTime = 0.f;   // 정비 시간 (초): 웨이브가 바뀌면 전투는 계속되는 채로 이 안에 양념을 고른다 (넘기면 사라진다)
 	UPROPERTY() float RefitSlowMo = 1.f;   // 양념을 고르는 동안 게임 시간 배율 (느리게, 멈추지는 않는다)
 	UPROPERTY() float SellRefund = 0.f;
+	UPROPERTY() float CardPlayerPickHold = 0.f;   // 직접 고른 양념을 보여 주는 초
 	UPROPERTY() float CardAutoPickHold = 0.f;   // 정비 시간이 끝나 저절로 고른 양념을 보여 주는 초 (그 뒤 넣는다)   // 막사를 팔면 쓴 돈(지을 때+업그레이드)의 이 비율을 돌려받는다
 	UPROPERTY() float RefitDiscount = 0.f;   // 정비 시간 동안 짓기·강화 할인 (0.3 = 30%)
 	UPROPERTY() float FrontBonusMax = 0.f;   // 아군 앞줄이 적 끝까지 밀면 금화·영혼 +이 비율 (영웅 자리 0 ~ 오른쪽 끝 최대)
@@ -491,7 +492,8 @@ struct FYJJUILayout
 	UPROPERTY() float StageNodeSize = 0.f;   // 스테이지 자리 크기
 	UPROPERTY() float StageFlagSize = 0.f;   // 월드맵 스테이지 깃발 크기
 	UPROPERTY() float StageFlagLift = 0.f;   // 깃발 가운데가 꽂힌 자리보다 이만큼 위 (깃발 크기 비율)
-	UPROPERTY() float StageFlagFoot = 0.f;   // 깃발 칸에서 깃대 밑동 높이 (칸 비율)
+	UPROPERTY() float StageFlagFoot = 0.f;   // 깃발 칸에서 깃대 밑동 흙더미 가운데 높이 (칸 비율)
+	UPROPERTY() float StageFlagFootX = 0.f;   // 깃발 칸에서 밑동 흙더미 가운데 가로 위치
 	UPROPERTY() float StageFlagSway = 0.f;   // 새 스테이지 깃발이 밑동을 축으로 살랑이는 각도 (라디안)
 	UPROPERTY() float StageFlagShadowW = 0.f;   // 깃발 밑동 그림자 너비 (깃발 크기 비율)
 	UPROPERTY() float StageFlagBobSpeed = 0.f;   // 통통 뛰는 빠르기
@@ -803,6 +805,12 @@ struct FYJJUILayout
 	UPROPERTY() float ScoopBackTint = 0.f;   // 아직 안 뜬 카드 뒷면 밝기 (불투명)
 	UPROPERTY() float ScoopNextTint = 0.f;
 	UPROPERTY() float AutoPickPulse = 0.f;   // 저절로 고른 양념 카드 깜빡임 빠르기
+	UPROPERTY() float PickedFrameW = 0.f;   // 고른 칸 둘레 금테 두께
+	UPROPERTY() float PickedGlowW = 0.f;   // 고른 칸 둘레 빛 두께
+	UPROPERTY() float PickedGlowAlpha = 0.f;   // 고른 칸 둘레 빛 진하기
+	UPROPERTY() float ClickFlashTime = 0.f;   // 누른 버튼 번쩍임 초
+	UPROPERTY() float ClickFlashGrow = 0.f;   // 누른 버튼 둘레가 퍼지는 거리
+	UPROPERTY() float ClickFlashW = 0.f;   // 누른 버튼 번쩍임 테 두께
 	UPROPERTY() float AutoPickDim = 0.f;   // 저절로 고를 때 안 고른 카드 위에 덮는 어둠   // 지금 뜨고 있는 자리 카드 뒷면 밝기
 	UPROPERTY() float ScoopShade = 0.f;   // 국자 뜨기 화면 뒤 어둡게 (전장이 덜 비치게)
 	UPROPERTY() int32 ScoopSteamPuffs = 0;   // 국자 위 김 수
