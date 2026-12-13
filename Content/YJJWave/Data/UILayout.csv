@@ -338,6 +338,13 @@ BuildingShadowHeight,0.26,병영·성문 탑 그림자 높이 (너비 비율)
 BuildingShadowAlpha,0.6,건물 그림자 진하기
 BuildingContactScale,0.62,건물 밑동 접지 그림자 크기 (건물 그림자 비율 · 작고 진하게 → 땅에 붙어 보인다)
 BuildingContactAlpha,0.8,건물 밑동 접지 그림자 진하기
+BuildingShadowCell,128,BuildingShadows.png 건물 칸 크기 (반 해상도 · make_building_shadows.py HALF 와 같게)
+BuildingShadowWide,1.5,BuildingShadows.png 그림자 덩이 너비 (건물 칸 배수 · 오른쪽으로 드리운다)
+PlotCastAlpha,0.55,진지 막사 그림자 (건물 모양) 진하기
+PlotAoAlpha,0.4,진지 막사 밑동 어둡게 진하기
+PlotContactW,0.5,진지 막사 밑동 접지 그림자 너비 (그림 크기 비율)
+PlotContactH,0.06,진지 막사 밑동 접지 그림자 높이 (그림 크기 비율)
+PlotContactAlpha,0.75,진지 막사 밑동 접지 그림자 진하기
 ArtTintR,0.95,큰 유닛 원화에 곱하는 땅 빛 R (쨍한 원화를 땅 톤에 맞춤)
 ArtTintG,0.92,땅 빛 G
 ArtTintB,0.85,땅 빛 B

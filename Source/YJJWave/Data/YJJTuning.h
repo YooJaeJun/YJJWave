@@ -634,6 +634,13 @@ struct FYJJUILayout
 	UPROPERTY() float BuildingShadowAlpha = 0.f;   // 건물 그림자 진하기
 	UPROPERTY() float BuildingContactScale = 0.f;   // 건물 밑동 접지 그림자 크기 (건물 그림자 비율, 작고 진하게 → 땅에 붙어 보인다)
 	UPROPERTY() float BuildingContactAlpha = 0.f;   // 건물 밑동 접지 그림자 진하기
+	UPROPERTY() float BuildingShadowCell = 0.f;   // BuildingShadows.png 건물 칸 크기 (반 해상도 · make_building_shadows.py HALF 와 같게)
+	UPROPERTY() float BuildingShadowWide = 0.f;   // BuildingShadows.png 그림자 덩이 너비 (건물 칸 배수 · 오른쪽으로 드리운다)
+	UPROPERTY() float PlotCastAlpha = 0.f;   // 진지 막사 그림자 (건물 모양) 진하기
+	UPROPERTY() float PlotAoAlpha = 0.f;   // 진지 막사 밑동 어둡게 진하기
+	UPROPERTY() float PlotContactW = 0.f;   // 진지 막사 밑동 접지 그림자 너비 (그림 크기 비율)
+	UPROPERTY() float PlotContactH = 0.f;   // 진지 막사 밑동 접지 그림자 높이 (그림 크기 비율)
+	UPROPERTY() float PlotContactAlpha = 0.f;   // 진지 막사 밑동 접지 그림자 진하기
 	UPROPERTY() float ArtTintR = 0.f;   // 큰 유닛 원화에 곱하는 땅 빛 R (쨍한 원화를 땅 톤에 맞춤)
 	UPROPERTY() float ArtTintG = 0.f;   // 땅 빛 G
 	UPROPERTY() float ArtTintB = 0.f;   // 땅 빛 B

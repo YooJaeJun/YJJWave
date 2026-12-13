@@ -594,23 +594,38 @@ void AYJJWaveHUD::DrawCamp()
 	{
 		return;
 	}
-	// 병영 그림자 (땅에 붙어 보이게). 빈 건설 터는 땅에 깔린 흙이라 그림자가 없다
+	const FYJJUILayout& L = UI();
+	// 병영 그림자: 밑동에 좁고 진한 접지 그림자 + 건물 모양을 눌러 오른쪽 뒤로 드리운 그림자 (BuildingShadows.png).
+	// 둥근 얼룩만 깔면 건물이 그 위에 떠 보인다. 빈 건설 터는 땅에 깔린 흙이라 그림자가 없다
 	if (FxAtlas.Texture)
 	{
-		const FYJJQuadBatch Shadows = BeginPointBatch(Canvas->Canvas, FxAtlas.Texture, Current->Plots.Num() * ShadowsPerUnit);
+		const FYJJQuadBatch Contacts = BeginPointBatch(Canvas->Canvas, FxAtlas.Texture, Current->Plots.Num());
 		for (const FYJJPlot& Plot : Current->Plots)
 		{
+			if (Plot.Building != INDEX_NONE)
+			{
+				const FVector2f Contact = FVector2f(L.PlotContactW, L.PlotContactH) * L.PlotDrawSize * Zoom;
+				AddQuad(Contacts, WorldToScreen(Plot.Pos) - Contact * Half, Contact, FxAtlas.UV(FMath::RoundToInt(L.FxShadow)), FxAtlas.CellUV, FLinearColor(1.f, 1.f, 1.f, L.PlotContactAlpha), false);
+			}
+		}
+	}
+	const bool bCast = BuildingShadowTexture && BuildingShadowTexture->GetResource();
+	if (bCast)
+	{
+		const FYJJQuadBatch Casts = BeginBatch(Canvas->Canvas, BuildingShadowTexture, Current->Plots.Num());
+		for (int32 PlotIndex = 0; PlotIndex < Current->Plots.Num(); ++PlotIndex)
+		{
+			const FYJJPlot& Plot = Current->Plots[PlotIndex];
 			if (Plot.Building == INDEX_NONE)
 			{
 				continue;
 			}
+			const float Size = L.PlotDrawSize * Zoom * (PlotIndex == HoverPlot ? L.PlotHoverScale : 1.f);
 			const FVector2f Feet = WorldToScreen(Plot.Pos);
-			const float SW = UI().PlotDrawSize * Zoom * UI().BuildingShadowWidth;
-			const float SH = SW * UI().BuildingShadowHeight;
-			AddQuad(Shadows, Feet - FVector2f(SW * Half, SH * Half), FVector2f(SW, SH), FxAtlas.UV(FMath::RoundToInt(UI().FxShadow)), FxAtlas.CellUV, FLinearColor(1.f, 1.f, 1.f, UI().BuildingShadowAlpha), false);
-			// 밑동에 작고 진한 접지 그림자: 넓은 그림자만 있으면 건물이 땅 위에 떠 보인다
-			const FVector2f Contact = FVector2f(SW, SH) * UI().BuildingContactScale;
-			AddQuad(Shadows, Feet - Contact * Half, Contact, FxAtlas.UV(FMath::RoundToInt(UI().FxShadow)), FxAtlas.CellUV, FLinearColor(1.f, 1.f, 1.f, UI().BuildingContactAlpha), false);
+			const FVector2f TopLeft(Feet.X - Size * Half, Feet.Y - Size * L.PlotAnchor);
+			FVector2f UVSize;
+			const FVector2f UV = BuildingShadowUV(YJJData::Building(Plot.Building).AtlasCol, PlotTier(Plot), false, UVSize);
+			AddQuad(Casts, TopLeft, FVector2f(Size * L.BuildingShadowWide, Size), UV, UVSize, FLinearColor(1.f, 1.f, 1.f, L.PlotCastAlpha), false);
 		}
 	}
 	const FYJJQuadBatch Batch = bPixelSnap ? BeginPointBatch(Canvas->Canvas, BuildingAtlas.Texture, Current->Plots.Num()) : BeginBatch(Canvas->Canvas, BuildingAtlas.Texture, Current->Plots.Num());
@@ -626,12 +641,33 @@ void AYJJWaveHUD::DrawCamp()
 		const FVector2f Feet = WorldToScreen(Plot.Pos);
 		const int32 Column = Plot.Building == INDEX_NONE ? FMath::RoundToInt(UI().EmptyPlotCol) : YJJData::Building(Plot.Building).AtlasCol;
 		// 강화 단계마다 다른 그림 (줄 = Lv-1): 돌 기단 → 망루·문장 → 왕관
-		const int32 Row = Plot.Building == INDEX_NONE ? 0 : FMath::Clamp(Plot.Level - 1, 0, FMath::RoundToInt(UI().BuildingTiers) - 1);
+		const int32 Row = PlotTier(Plot);
 		const FVector2f QuadSize(Size, Size * Bounce);
 		const FVector2f TopLeft(Feet.X - QuadSize.X * Half, Feet.Y - QuadSize.Y * UI().PlotAnchor);
 		// 잠긴 땅은 흐리게 (전리품 "새 땅"으로 연다)
 		const FLinearColor Tint = Plot.bLocked ? YJJUI::WithAlpha(FLinearColor::White, UI().LockedPlotAlpha) : (bHover ? YJJUI::Highlight : FLinearColor::White);
 		AddQuad(Batch, TopLeft, QuadSize, BuildingAtlas.UV(Column, Row), BuildingAtlas.CellUV, Tint, false);
+	}
+
+	// 밑동을 살짝 어둡게 (건물 그림 안에서만): 땅에 묻힌 듯 붙어 보인다
+	if (bCast)
+	{
+		const FYJJQuadBatch Aos = BeginBatch(Canvas->Canvas, BuildingShadowTexture, Current->Plots.Num());
+		for (int32 PlotIndex = 0; PlotIndex < Current->Plots.Num(); ++PlotIndex)
+		{
+			const FYJJPlot& Plot = Current->Plots[PlotIndex];
+			if (Plot.Building == INDEX_NONE || Plot.bLocked)
+			{
+				continue;
+			}
+			const float PulseT = Plot.Pulse / FMath::Max(YJJData::Tune().PlotPulseTime, KINDA_SMALL_NUMBER);
+			const float Size = L.PlotDrawSize * Zoom * (PlotIndex == HoverPlot ? L.PlotHoverScale : 1.f);
+			const FVector2f QuadSize(Size, Size * (1.f + FMath::Sin(PulseT * UE_PI) * L.PlotBounce));
+			const FVector2f Feet = WorldToScreen(Plot.Pos);
+			FVector2f UVSize;
+			const FVector2f UV = BuildingShadowUV(YJJData::Building(Plot.Building).AtlasCol, PlotTier(Plot), true, UVSize);
+			AddQuad(Aos, FVector2f(Feet.X - QuadSize.X * Half, Feet.Y - QuadSize.Y * L.PlotAnchor), QuadSize, UV, UVSize, FLinearColor(1.f, 1.f, 1.f, L.PlotAoAlpha), false);
+		}
 	}
 
 	// 병영 레벨 글자
@@ -644,6 +680,23 @@ void AYJJWaveHUD::DrawCamp()
 			DrawLabel(YJJLoc::Format(TEXT("UI.LevelShort"), { Plot.Level }), Label.X, Label.Y, LabelSize, YJJUI::Paper, Half);
 		}
 	}
+}
+
+int32 AYJJWaveHUD::PlotTier(const FYJJPlot& Plot) const
+{
+	return Plot.Building == INDEX_NONE ? 0 : FMath::Clamp(Plot.Level - 1, 0, FMath::RoundToInt(UI().BuildingTiers) - 1);
+}
+
+FVector2f AYJJWaveHUD::BuildingShadowUV(int32 Column, int32 Tier, bool bAo, FVector2f& OutUVSize) const
+{
+	// 덩이 하나 = 그림자 (칸 × Wide) + 밑동 어둡게 (칸 하나). make_building_shadows.py 배치
+	const FYJJUILayout& L = UI();
+	const FVector2f Tex(BuildingShadowTexture->GetSizeX(), BuildingShadowTexture->GetSizeY());
+	const float Cell = L.BuildingShadowCell;
+	const float ShadowW = FMath::RoundToFloat(Cell * L.BuildingShadowWide);
+	const FVector2f Origin(Column * (ShadowW + Cell) + (bAo ? ShadowW : 0.f), Tier * Cell);
+	OutUVSize = FVector2f(bAo ? Cell : ShadowW, Cell) / Tex;
+	return Origin / Tex;
 }
 
 void AYJJWaveHUD::DrawUnits()

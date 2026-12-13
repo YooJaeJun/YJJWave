@@ -19,6 +19,7 @@ class UFont;
 class UTexture2D;
 class UTextureRenderTarget2D;
 struct FCompositeFont;
+struct FYJJPlot;
 
 /** 죽어서 날아가는 중인 몸 (땅에 닿으면 바닥에 구워진다) */
 struct FYJJDying
@@ -305,6 +306,10 @@ private:
 	void DrawWorld();
 	void DrawGround();
 	void DrawCamp();
+	/** 진지 막사 그림 줄 (강화 단계, 빈 칸은 0) */
+	int32 PlotTier(const FYJJPlot& Plot) const;
+	/** BuildingShadows.png 에서 막사 (열, 단계) 의 그림자 (bAo = 밑동 어둡게) 자리와 크기 (UV) */
+	FVector2f BuildingShadowUV(int32 Column, int32 Tier, bool bAo, FVector2f& OutUVSize) const;
 	void DrawUnits();
 	/** Sorted[Begin, End) 작은 유닛을 인스턴싱 한 번으로 */
 	void DrawSmallUnits(int32 Begin, int32 End);
@@ -594,6 +599,8 @@ private:
 	UPROPERTY() TArray<TObjectPtr<UTexture2D>> BigUnitTextures;
 	UPROPERTY() TObjectPtr<UTexture2D> FxTexture;
 	UPROPERTY() TObjectPtr<UTexture2D> BuildingTexture;
+	/** 진지 막사 그림자·밑동 어둡게 (BuildingShadows.png, Tools/Art/make_building_shadows.py) */
+	UPROPERTY() TObjectPtr<UTexture2D> BuildingShadowTexture;
 	UPROPERTY() TObjectPtr<UTexture2D> UiTexture;
 	/** 길목 지형 그림 (Props.png) */
 	UPROPERTY() TObjectPtr<UTexture2D> PropTexture;
@@ -877,8 +884,8 @@ private:
 	FVector2f PinchLastMid = FVector2f::ZeroVector;
 	static constexpr const TCHAR* WorldMapFile = TEXT("WorldMap.png");
 	/** 늘 쓰는 밉 그림 (LoadArt) */
-	enum EMipArt : int32 { MipUnits, MipFx, MipBuildings, MipUi, MipProps, MipSmoothUnits, NumMipArt };
-	inline static const TCHAR* const MipArtFiles[NumMipArt] = { TEXT("Units.png"), TEXT("Fx.png"), TEXT("Buildings.png"), TEXT("UI.png"), TEXT("Props.png"), TEXT("SmoothUnits.png") };
+	enum EMipArt : int32 { MipUnits, MipFx, MipBuildings, MipUi, MipProps, MipSmoothUnits, MipBuildingShadows, NumMipArt };
+	inline static const TCHAR* const MipArtFiles[NumMipArt] = { TEXT("Units.png"), TEXT("Fx.png"), TEXT("Buildings.png"), TEXT("UI.png"), TEXT("Props.png"), TEXT("SmoothUnits.png"), TEXT("BuildingShadows.png") };
 	static constexpr const TCHAR* GameFontFace = TEXT("Regular");
 	/** 스크린샷·확인용: "X Y 확대" 를 넣으면 카메라를 그 자리에 고정한다 (비우면 평소대로). 예: yjj.ShotCam "520 650 1.6" */
 	static TAutoConsoleVariable<FString> ShotCamVar;
