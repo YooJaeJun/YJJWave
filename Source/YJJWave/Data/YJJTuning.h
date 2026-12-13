@@ -56,6 +56,18 @@ struct FYJJTuning
 	UPROPERTY() float SeparationStiffness = 0.f;   // 겹친 만큼 밀어내는 비율 (틱마다)
 	UPROPERTY() float MaxPushPerTick = 0.f;   // 한 틱에 밀려나는 최대 거리
 	UPROPERTY() float CrowdSlide = 0.f;   // 앞이 막히면 막힌 쪽으로 가려는 속도를 이 비율만큼 빼서 옆으로 비켜 간다 (0이면 그냥 파고듦)
+	UPROPERTY() float StuckProgress = 0.f;   // 막힘: 가려는 쪽으로 이 몫(속도 비율)도 못 가면 막힌 것
+	UPROPERTY() float StuckMinWant = 0.f;   // 막힘: 가려는 속도가 이 몫보다 작으면(서 있거나 성벽 때리기) 막힘을 세지 않는다
+	UPROPERTY() float StuckRecover = 0.f;   // 막힘: 잘 나아가면 막힌 시간이 이 배속으로 줄어든다
+	UPROPERTY() float StuckDetourTime = 0.f;   // 막힘: 이만큼(초) 막히면 덜 붐비는 위나 아래로 비스듬히 돈다
+	UPROPERTY() float DetourAngle = 0.f;   // 옆으로 돌 때 꺾는 각도 (도)
+	UPROPERTY() float DetourLaneScale = 0.f;   // 옆으로 도는 동안 제 길로 당기는 힘 배율 (넓게 퍼지게)
+	UPROPERTY() float DetourProbe = 0.f;   // 돌 쪽을 고를 때 위아래 몇 칸 떨어진 곳의 붐빔을 보나
+	UPROPERTY() float StuckRetargetTime = 0.f;   // 막힘: 이만큼(초) 막히면 아군이 덜 붙은 적을 노린다
+	UPROPERTY() float OpenEnemyCrowdCost = 0.f;   // 비어 있는 적 고르기: 그 적 둘레 아군 한 마리당 이 거리만큼 멀게 친다
+	UPROPERTY() float RangedHoldReach = 0.f;   // 원거리: 대상이 사거리 × 이 값 안인데 앞이 아군으로 막히면 파고들지 않고 선다
+	UPROPERTY() float RangedScreenAhead = 0.f;   // 원거리: 앞 몇 거리의 아군을 보나
+	UPROPERTY() float RangedScreenCount = 0.f;   // 원거리: 앞 3x3 칸에 아군이 이만큼 있으면 막힌 것
 	UPROPERTY() float SeparationSmooth = 1.f;   // 밀어내기를 지난 틱과 섞는 비율 (1 = 안 섞음, 작을수록 부드럽고 덜 떨림)
 	UPROPERTY() float ReachSlack = 0.f;   // 근접 닿는 거리 여유 (밀어내기 거리 + 사거리 + 이만큼)
 	UPROPERTY() float ReachHold = 0.f;   // 싸우는 중이면 이만큼 더 멀어도 계속 때린다

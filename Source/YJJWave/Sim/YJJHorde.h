@@ -215,6 +215,18 @@ struct FYJJHordeConfig
 	float SeparationScale = 1.f;
 	float MaxPushPerTick = 0.f;
 	float CrowdSlide = 0.f;
+	float StuckProgress = 0.f;
+	float StuckMinWant = 0.f;
+	float StuckRecover = 0.f;
+	float StuckDetourTime = 0.f;
+	float DetourAngle = 0.f;
+	float DetourLaneScale = 0.f;
+	float DetourProbe = 0.f;
+	float StuckRetargetTime = 0.f;
+	float OpenEnemyCrowdCost = 0.f;
+	float RangedHoldReach = 0.f;
+	float RangedScreenAhead = 0.f;
+	float RangedScreenCount = 0.f;
 	float SeparationSmooth = 1.f;
 	float ReachSlack = 0.f;
 	float ReachHold = 0.f;
@@ -276,6 +288,8 @@ public:
 	int32 MoveLane(EYJJTeam InTeam, int32 From, int32 To, float Share, float MaxX);
 	/** 자기 길 띠로 돌아가는 세로 힘 (속도 비율) */
 	float LaneSteer(int32 Slot) const;
+	/** 막힌 시간을 재고, 오래 막혔으면 옆으로 돌 쪽을 정한다 (ThinkAndMove 끝, 제 슬롯만 쓴다) */
+	void UpdateStuck(int32 Slot, const FVector2f& From, const FVector2f& To, const FVector2f& Wanted, float MoveSpeed, float Dt, bool bCanDetour);
 	/** 세로 자리 → 길 번호 */
 	int32 LaneOf(float Y) const;
 	/** 길 가운데 y */
@@ -382,7 +396,10 @@ private:
 	/** 살아 있는 유닛을 격자 칸 순서로 앞에서부터 다시 채운다 (이웃끼리 메모리도 가깝게 → 캐시 적중) */
 	void Reorder();
 	void ThinkAndMove(int32 Slot, float Dt);
-	int32 FindNearestEnemy(int32 Slot, float Sight) const;
+	/** CrowdCost > 0 이면 둘레에 아군이 많이 붙은 적일수록 멀게 친다 (비어 있는 적 노리기) */
+	int32 FindNearestEnemy(int32 Slot, float Sight, float CrowdCost = 0.f) const;
+	/** At 둘레 3x3 칸에 있는 그 편 유닛 수 */
+	int32 CrowdAt(int32 TeamId, const FVector2f& At) const;
 	FVector2f Separation(int32 Slot) const;
 	void ApplyAttacks();
 	void Shoot(int32 Slot, int32 Target);
@@ -424,6 +441,10 @@ private:
 	TArray<FVector2f> LastHitDir;
 	/** 쓰러뜨린 공격의 공격강도 (죽을 때 날아가는 정도) */
 	TArray<float> KillImpact;
+	/** 가려는 쪽으로 못 나아간 시간 (초) */
+	TArray<float> StuckTime;
+	/** 막혀서 옆으로 도는 쪽 (+1 아래, -1 위, 0 안 돈다) */
+	TArray<int8> DetourSide;
 	/** 이번 틱 공격 대상 (INDEX_NONE 없음) */
 	TArray<int32> Pending;
 	/** 유닛별 한 번 쓰는 효과 표시 (EYJJUnitFlag 비트) */

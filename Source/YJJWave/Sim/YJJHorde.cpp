@@ -31,6 +31,18 @@ void FYJJHorde::Reset(const FVector2f& FieldSize, int32 InCapacity)
 	Config.SeparationScale = T.SeparationScale;
 	Config.MaxPushPerTick = T.MaxPushPerTick;
 	Config.CrowdSlide = T.CrowdSlide;
+	Config.StuckProgress = T.StuckProgress;
+	Config.StuckMinWant = T.StuckMinWant;
+	Config.StuckRecover = T.StuckRecover;
+	Config.StuckDetourTime = T.StuckDetourTime;
+	Config.DetourAngle = T.DetourAngle;
+	Config.DetourLaneScale = T.DetourLaneScale;
+	Config.DetourProbe = T.DetourProbe;
+	Config.StuckRetargetTime = T.StuckRetargetTime;
+	Config.OpenEnemyCrowdCost = T.OpenEnemyCrowdCost;
+	Config.RangedHoldReach = T.RangedHoldReach;
+	Config.RangedScreenAhead = T.RangedScreenAhead;
+	Config.RangedScreenCount = T.RangedScreenCount;
 	Config.SeparationSmooth = T.SeparationSmooth;
 	Config.ReachSlack = T.ReachSlack;
 	Config.ReachHold = T.ReachHold;
@@ -82,7 +94,7 @@ void FYJJHorde::Reset(const FVector2f& FieldSize, int32 InCapacity)
 	Resize(Alive); Resize(Team); Resize(Type); Resize(Pos); Resize(Vel); Resize(HP); Resize(MaxHP);
 	Resize(Flash); Resize(AttackAnim); Resize(AttackLen); Resize(WalkPhase); Resize(FaceLeft);
 	Resize(Gen); Resize(Target); Resize(TargetGen); Resize(Cooldown); Resize(Damage); Resize(AttackInterval);
-	Resize(Speed); Resize(Splash); Resize(Multishot); Resize(Impulse); Resize(SepPrev); Resize(PosNext); Resize(LastHitDir); Resize(KillImpact); Resize(Pending); Resize(Flags); Resize(Lane); Resize(Seed); Resize(Kills); Resize(Windup); Resize(Strike); Resize(StrikeGen);
+	Resize(Speed); Resize(Splash); Resize(Multishot); Resize(Impulse); Resize(SepPrev); Resize(PosNext); Resize(LastHitDir); Resize(KillImpact); Resize(StuckTime); Resize(DetourSide); Resize(Pending); Resize(Flags); Resize(Lane); Resize(Seed); Resize(Kills); Resize(Windup); Resize(Strike); Resize(StrikeGen);
 	HeroSlot = INDEX_NONE;
 
 	FreeSlots.Reset();
@@ -141,6 +153,8 @@ int32 FYJJHorde::Spawn(int32 InType, EYJJTeam InTeam, const FVector2f& InPos, co
 	SepPrev[Slot] = FVector2f::ZeroVector;
 	LastHitDir[Slot] = FVector2f::ZeroVector;
 	KillImpact[Slot] = 0.f;
+	StuckTime[Slot] = 0.f;
+	DetourSide[Slot] = 0;
 	MaxHP[Slot] = HP[Slot] = Def.HP * Stats.HP;
 	Damage[Slot] = Def.Damage * Stats.Damage;
 	AttackInterval[Slot] = Def.AttackInterval / FMath::Max(Stats.AttackSpeed, NearZero);
@@ -257,7 +271,7 @@ void FYJJHorde::Reorder()
 	Permute(Alive); Permute(Team); Permute(Type); Permute(Pos); Permute(Vel); Permute(HP); Permute(MaxHP);
 	Permute(Flash); Permute(AttackAnim); Permute(AttackLen); Permute(WalkPhase); Permute(FaceLeft); Permute(Gen); Permute(Target);
 	Permute(TargetGen); Permute(Cooldown); Permute(Damage); Permute(AttackInterval); Permute(Speed); Permute(Splash);
-	Permute(Multishot); Permute(Impulse); Permute(SepPrev); Permute(PosNext); Permute(LastHitDir); Permute(KillImpact); Permute(Flags); Permute(Lane); Permute(Seed); Permute(Kills); Permute(Windup); Permute(Strike); Permute(StrikeGen);
+	Permute(Multishot); Permute(Impulse); Permute(SepPrev); Permute(PosNext); Permute(LastHitDir); Permute(KillImpact); Permute(StuckTime); Permute(DetourSide); Permute(Flags); Permute(Lane); Permute(Seed); Permute(Kills); Permute(Windup); Permute(Strike); Permute(StrikeGen);
 	for (int32 Slot = Count; Slot < HighWaterMark; ++Slot)
 	{
 		Alive[Slot] = 0;
@@ -480,8 +494,25 @@ void FYJJHorde::CopyTo(FYJJHordeView& View) const
 	View.ReorderMs = ReorderMs;
 }
 
-int32 FYJJHorde::FindNearestEnemy(int32 Slot, float Sight) const
+int32 FYJJHorde::CrowdAt(int32 TeamId, const FVector2f& At) const
 {
+	const FYJJGrid& Grid = Grids[TeamId];
+	const FIntPoint C = Grid.CellOf(At);
+	int32 Count = 0;
+	for (int32 Y = FMath::Max(C.Y - 1, 0); Y <= FMath::Min(C.Y + 1, Grid.H - 1); ++Y)
+	{
+		for (int32 X = FMath::Max(C.X - 1, 0); X <= FMath::Min(C.X + 1, Grid.W - 1); ++X)
+		{
+			const int32 Cell = Grid.Index(X, Y);
+			Count += Grid.Start[Cell + 1] - Grid.Start[Cell];
+		}
+	}
+	return Count;
+}
+
+int32 FYJJHorde::FindNearestEnemy(int32 Slot, float Sight, float CrowdCost) const
+{
+	const int32 MyTeamId = Team[Slot];
 	const FYJJGrid& Grid = Grids[TeamIndex(Opponent(static_cast<EYJJTeam>(Team[Slot])))];
 	if (Grid.Items.Num() == 0)
 	{
@@ -518,9 +549,19 @@ int32 FYJJHorde::FindNearestEnemy(int32 Slot, float Sight) const
 				for (int32 Item = Grid.Start[Cell]; Item < Grid.Start[Cell + 1]; ++Item)
 				{
 					const int32 Other = Grid.Items[Item];
-					const float DistSq = FVector2f::DistSquared(P, Pos[Other]);
+					float DistSq = FVector2f::DistSquared(P, Pos[Other]);
 					if (DistSq < BestDistSq && (MyLane == INDEX_NONE || InLane(Pos[Other].Y, MyLane, Config.LaneChaseMargin)))
 					{
+						// 비어 있는 적 노리기: 아군이 많이 붙은 적은 그만큼 멀리 있는 셈. 거리만으로도 못 이기는 후보는 세지 않는다
+						// (늘 거리보다 크니 고리 끝내기도 그대로 맞다)
+						if (CrowdCost > 0.f)
+						{
+							DistSq = FMath::Square(FMath::Sqrt(DistSq) + CrowdAt(MyTeamId, Pos[Other]) * CrowdCost);
+							if (DistSq >= BestDistSq)
+							{
+								continue;
+							}
+						}
 						BestDistSq = DistSq;
 						Best = Other;
 					}
@@ -613,7 +654,9 @@ void FYJJHorde::ThinkAndMove(int32 Slot, float Dt)
 	if (bTargetDied || (Steps + Slot) % Config.RetargetTicks == 0)
 	{
 		const bool bInsideWall = MyTeam == EYJJTeam::Player && Slot != HeroSlot && P.X < Config.WallX;
-		int32 Found = bInsideWall ? INDEX_NONE : FindNearestEnemy(Slot, Def.Sight);
+		// 오래 막혔으면 아군이 덜 붙은 적을 노린다 (한 곳에 몰리지 않고 전선에 넓게 붙게)
+		const float CrowdCost = StuckTime[Slot] >= Config.StuckRetargetTime ? Config.OpenEnemyCrowdCost : 0.f;
+		int32 Found = bInsideWall ? INDEX_NONE : FindNearestEnemy(Slot, Def.Sight, CrowdCost);
 		// 영웅은 자리를 지킨다: 자리에서 너무 먼 적은 쫓지 않는다
 		if (Slot == HeroSlot && Found != INDEX_NONE && FVector2f::DistSquared(Pos[Found], HeroHome) > HeroLeash * HeroLeash)
 		{
@@ -647,6 +690,8 @@ void FYJJHorde::ThinkAndMove(int32 Slot, float Dt)
 	const int32 Victim = Target[Slot];
 	// 아군 병사는 전선 끝에서 멈춘다: 적 진영 깊이 있는 적은 쫓지 않고 다가오기를 기다린다 (원거리는 닿으면 쏜다)
 	const bool bHoldLine = MyTeam == EYJJTeam::Player && Slot != HeroSlot && P.X >= Config.PlayerAdvanceX;
+	// 막혀서 옆으로 도는 중이면 제 길로 덜 당긴다 (넓게 퍼지게)
+	const float LaneScale = DetourSide[Slot] != 0 ? Config.DetourLaneScale : 1.f;
 
 	if (Flags[Slot] & YJJUnitFlag::Casting)
 	{
@@ -687,7 +732,11 @@ void FYJJHorde::ThinkAndMove(int32 Slot, float Dt)
 		if (Dist > ReachTo(Foe))
 		{
 			const bool bTooDeep = bHoldLine && !bCampTarget && Pos[Foe].X > Config.PlayerAdvanceX + Config.PlayerChaseMargin;
-			Desired = bTooDeep ? FVector2f::ZeroVector : Delta * (MoveSpeed / FMath::Max(Dist, NearZero));
+			// 원거리: 사거리 가까이 왔는데 앞이 아군으로 꽉 차 있으면 파고들지 않고 뒤에서 기다린다
+			const FVector2f Toward = Delta / FMath::Max(Dist, NearZero);
+			const bool bScreened = Def.ProjectileSpeed > 0.f && Dist <= Def.Range * Config.RangedHoldReach
+				&& CrowdAt(TeamId, P + Toward * Config.RangedScreenAhead) >= Config.RangedScreenCount;
+			Desired = bTooDeep || bScreened ? FVector2f::ZeroVector : Toward * MoveSpeed;
 		}
 		else if (Cooldown[Slot] <= 0.f && Strike[Slot] == INDEX_NONE)
 		{
@@ -711,7 +760,7 @@ void FYJJHorde::ThinkAndMove(int32 Slot, float Dt)
 		// 적: 싸울 상대가 없으면 성벽으로 간다. 닿으면 성벽을 때린다
 		const float Drift = FMath::Sin(static_cast<float>(Steps) * Dt * DriftPhaseSpeed + Seed[Slot]) * Config.LateralDrift;
 		const bool bAtWall = P.X <= Config.WallX + Def.Radius + Def.Range + Config.WallReach;
-		Desired = FVector2f(bAtWall ? 0.f : -MoveSpeed, (Drift + LaneSteer(Slot)) * MoveSpeed);
+		Desired = FVector2f(bAtWall ? 0.f : -MoveSpeed, (Drift + LaneSteer(Slot) * LaneScale) * MoveSpeed);
 		FaceLeft[Slot] = 1;
 		if (bAtWall && Cooldown[Slot] <= 0.f && Strike[Slot] == INDEX_NONE)
 		{
@@ -731,8 +780,17 @@ void FYJJHorde::ThinkAndMove(int32 Slot, float Dt)
 	{
 		// 대상이 없으면 앞으로 행군 (전선 끝에서는 제자리). 슬롯마다 다른 박자로 위아래로 조금씩 흔들려 줄이 퍼진다
 		const float Drift = FMath::Sin(static_cast<float>(Steps) * Dt * DriftPhaseSpeed + Seed[Slot]) * Config.LateralDrift;
-		Desired = FVector2f(bHoldLine ? 0.f : MarchDir * MoveSpeed, (Drift + LaneSteer(Slot)) * MoveSpeed);
+		Desired = FVector2f(bHoldLine ? 0.f : MarchDir * MoveSpeed, (Drift + LaneSteer(Slot) * LaneScale) * MoveSpeed);
 		FaceLeft[Slot] = MarchDir < 0.f ? 1 : 0;
+	}
+
+	// 오래 막혔으면 덜 붐비는 위나 아래로 비스듬히 꺾는다 (밀기는 그대로, 덩어리가 옆으로 흘러나가 넓게 퍼진다)
+	const FVector2f Wanted = Desired;
+	const bool bCanDetour = Slot != HeroSlot && !Def.bCamp && !(Flags[Slot] & YJJUnitFlag::Casting) && !(MyTeam == EYJJTeam::Player && P.X < Config.WallX);
+	if (bCanDetour && DetourSide[Slot] != 0)
+	{
+		const float Angle = FMath::DegreesToRadians(Config.DetourAngle);
+		Desired = Desired * FMath::Cos(Angle) + FVector2f(0.f, DetourSide[Slot] * Desired.Size() * FMath::Sin(Angle));
 	}
 
 	// 앞이 막히면(밀려나는 쪽과 가려는 쪽이 맞서면) 파고드는 몫을 빼서 옆으로 비켜 간다 → 포개지지 않고 가로로 줄이 선다
@@ -791,6 +849,39 @@ void FYJJHorde::ThinkAndMove(int32 Slot, float Dt)
 		Next.X = P.X < Config.WallX ? FMath::Min(Next.X, Config.WallX - Def.Radius) : FMath::Max(Next.X, Config.WallX + Def.Radius);
 	}
 	PosNext[Slot] = Next;
+	UpdateStuck(Slot, P, Next, Wanted, MoveSpeed, Dt, bCanDetour);
+}
+
+void FYJJHorde::UpdateStuck(int32 Slot, const FVector2f& From, const FVector2f& To, const FVector2f& Wanted, float MoveSpeed, float Dt, bool bCanDetour)
+{
+	// 가려는 쪽으로 실제 얼마나 나아갔나 (속도 비율). 못 나아가면 막힌 시간이 쌓이고, 잘 가면 줄어든다
+	const float WantSize = Wanted.Size();
+	const float Full = MoveSpeed * Dt;
+	const bool bWants = bCanDetour && WantSize > MoveSpeed * Config.StuckMinWant && Full > NearZero;
+	const float Progress = bWants ? FVector2f::DotProduct(To - From, Wanted / WantSize) / Full : 1.f;
+	StuckTime[Slot] = Progress < Config.StuckProgress ? StuckTime[Slot] + Dt : FMath::Max(StuckTime[Slot] - Dt * Config.StuckRecover, 0.f);
+	if (StuckTime[Slot] <= 0.f)
+	{
+		DetourSide[Slot] = 0;
+	}
+	else if (DetourSide[Slot] == 0 && StuckTime[Slot] >= Config.StuckDetourTime)
+	{
+		// 위아래 중 덜 붐비는 쪽으로 (같으면 유닛마다 정해진 쪽). 전장 끝에 붙어 있으면 안쪽으로
+		const int32 TeamId = Team[Slot];
+		const float Probe = Config.DetourProbe * Config.CellSize;
+		const int32 Up = CrowdAt(TeamId, From - FVector2f(0.f, Probe));
+		const int32 Down = CrowdAt(TeamId, From + FVector2f(0.f, Probe));
+		int8 Side = Up == Down ? ((Seed[Slot] > UE_PI) ? 1 : -1) : (Down < Up ? 1 : -1);
+		if (From.Y - Probe < Config.FieldMargin)
+		{
+			Side = 1;
+		}
+		else if (From.Y + Probe > Field.Y - Config.FieldMargin)
+		{
+			Side = -1;
+		}
+		DetourSide[Slot] = Side;
+	}
 }
 
 float FYJJHorde::PushOf(float Impact) const
