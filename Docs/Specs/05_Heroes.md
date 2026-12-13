@@ -35,7 +35,7 @@
   3. 범위(Area): 둘레에 `AutoCount` 이상.
   4. 원거리(Ranged): 사거리 안에 `AutoCount` 이상.
 - 쓸 수 있는 스킬이 없고 적 앞줄이 `HeroChargeRange`(400) 안이면 돌진.
-- 스킬 열 뜻: `Cooldown` 대기, `Windup` 예고 시간(바닥 경고 원, 최소 0.3초), `Hits`·`HitInterval` 여러 번 치기, `Radius`, `Reach`(앞쪽 거리, 반경 배수), `DamageScale`(공격력 배수), `Knockback`, `Summon`·`SummonCount`, `Ultimate`(필살 연출).
+- 스킬 열 뜻: `Cooldown` 대기, `Windup` 예고 시간(바닥 경고 원, 최소 0.3초), `Hits`·`HitInterval` 여러 번 치기, `Radius`, `Reach`(앞쪽 거리, 반경 배수), `DamageScale`(공격력 배수), `Impact`(공격강도 0~10), `Summon`·`SummonCount`, `Ultimate`(필살 연출).
 | 스킬 | 종류 | 대기 | 타수 | 반경 | 피해 배수 | 특이 |
 |---|---|---|---|---|---|---|
 | 대장 회오리 HeroWhirl | 범위 | 16 | 3 | 240 | 2.2 | |
@@ -61,7 +61,7 @@
 
 ## 6. 돌진 (E)
 - 영웅이 앞으로 `HeroChargeTime`(0.5초) 동안 `HeroChargeSpeed`(900)로 달린다.
-- 지나는 길 `HeroChargeRadius`(120) 안 적에게 `HeroChargeHitInterval`(0.1초)마다 공격력 x2 + 밀쳐내기 2600.
+- 지나는 길 `HeroChargeRadius`(120) 안 적에게 `HeroChargeHitInterval`(0.1초)마다 공격력 x2, 공격강도 `HeroChargeImpact`(9.5).
 - 대기 `HeroChargeCooldown`(9초). AI 도 쓰고, 플레이어도 E 키로 쓸 수 있다.
 - 돌진·처치 애니메이션이 따로 있다 (커밋 c909195).
 

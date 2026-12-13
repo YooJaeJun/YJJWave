@@ -866,6 +866,11 @@ void AYJJWaveHUD::HandleMouseDown(bool bRight)
 	{
 		return;
 	}
+	// 앞서 누른 버튼이 아직 동작 전이면 새 입력은 받지 않는다
+	if (PendingClickKind != INDEX_NONE)
+	{
+		return;
+	}
 	const FVector2f Mouse = MouseScreen();
 	if (bRight)
 	{
@@ -891,130 +896,16 @@ void AYJJWaveHUD::HandleMouseDown(bool bRight)
 		}
 		ClickFlashRect = Button->Rect;
 		ClickFlashStart = AnimClock;
-		switch (Kind)
+		// 번쩍임을 잠깐 보여 준 뒤 동작한다 (창이 바로 닫혀 효과만 허공에 남지 않게). 웨이브 부르기는 꾹 누르기라 바로
+		if (Kind == EButton::CallWave)
 		{
-		case EButton::BuildCard:
-			// 누르면 그 카드 아래 구매 팝업, 같은 카드나 다른 카드를 누르면 닫힌다
-			// 병사 없는 건물(금고·부엌·북)은 즉시 구매가 없다
-			SelectedBuilding = Button->Index;
-			BuyPopupFor = BuyPopupFor == INDEX_NONE && YJJData::Building(Button->Index).HasUnit() ? Button->Index : INDEX_NONE;
-			break;
-		case EButton::Spell:
-			PressSpell(static_cast<EYJJSpell>(Button->Index));
-			break;
-		case EButton::CallWave:
-			// 떼는 순간 부른다 (손가락으로 꾹 누르고 있으면 정보만 보고 뗀다)
-			bWaveCallHeld = true;
-			WaveCallPressTime = AnimClock;
-			break;
-		case EButton::Tree:
-			bTreeOpen = true;
-			break;
-		case EButton::TreeClose:
-			bTreeOpen = false;
-			break;
-		case EButton::Speed:
-			Mode->CycleSpeed();
-			break;
-		case EButton::Restart:
-			Mode->Restart();
-			break;
-		case EButton::NextStage:
-			Mode->NextStage();
-			break;
-		case EButton::Card:
-			PickSeasoning(Button->Index);
-			break;
-		case EButton::Buy:
-			if (!Current->Buy(BuyPopupFor, Button->Index))
-			{
-				WarnGoldShort(Current->Gold, Current->BuyCost(BuyPopupFor, Button->Index));
-			}
-			break;
-		case EButton::PlotUpgrade:
-			if (!Current->Upgrade(RingPlot))
-			{
-				WarnGoldShort(Current->Gold, Current->UpgradeCost(RingPlot));
-			}
-			break;
-		case EButton::PlotSell:
-			Current->Sell(RingPlot);
-			RingPlot = INDEX_NONE;
-			break;
-		case EButton::Option:
-			HandleOption(Button->Index);
-			break;
-		case EButton::OpenOptions:
-			bOptionsOpen = !bOptionsOpen;
-			break;
-		case EButton::Pot:
-			OpenPot();
-			break;
-		case EButton::Charge:
-			TryHeroCharge();
-			break;
-		case EButton::HeroPick:
-			if (YJJData::Heroes().IsValidIndex(Button->Index))
-			{
-				Mode->SetHero(YJJData::Heroes()[Button->Index].Id);
-			}
-			break;
-		case EButton::MapPanel:
-			// 같은 버튼을 다시 누르면 닫는다
-			OpenMapPanel(MapPanel == static_cast<EYJJMapPanel>(Button->Index) ? EYJJMapPanel::None : static_cast<EYJJMapPanel>(Button->Index));
-			break;
-		case EButton::MapClose:
-			OpenMapPanel(EYJJMapPanel::None);
-			break;
-		case EButton::BookPick:
-			BookView = Button->Index;
-			break;
-		case EButton::BookEquip:
-			if (MapPanel == EYJJMapPanel::Heroes && YJJData::Heroes().IsValidIndex(BookView))
-			{
-				Mode->SetHero(YJJData::Heroes()[BookView].Id);
-				Mode->SaveProgress();
-			}
-			else if (MapPanel == EYJJMapPanel::Barracks)
-			{
-				Mode->ToggleLoadout(BookView);
-			}
-			else if (MapPanel == EYJJMapPanel::Dex && YJJData::Recipes().IsValidIndex(BookView))
-			{
-				Mode->SetDish(YJJData::Recipes()[BookView].Id);
-			}
-			break;
-		case EButton::TitleStart:
-			Mode->GoToWorldMap();
-			break;
-		case EButton::TitleQuit:
-			if (APlayerController* Player = GetOwningPlayerController())
-			{
-				Player->ConsoleCommand(TEXT("quit"));
-			}
-			break;
-		case EButton::WorldStage:
-			if (Mode->IsStageOpen(Button->Index))
-			{
-				Mode->StartStage(Button->Index);
-			}
-			break;
-		case EButton::WorldBack:
-			Mode->GoToTitle();
-			break;
-		case EButton::ResultMap:
-			Mode->GoToWorldMap();
-			break;
-		case EButton::Loot:
-			if (Mode->LootOffer().IsValidIndex(Button->Index))
-			{
-				const FString Name = YJJMeta::LootName(Mode->LootOffer()[Button->Index]);
-				if (Mode->PickLoot(Button->Index))
-				{
-					AddBanner(YJJLoc::Format(TEXT("Loot.Taken"), { Name }), YJJUI::Good);
-				}
-			}
-			break;
+			ActivateButton(Kind, Button->Index);
+		}
+		else
+		{
+			PendingClickKind = Button->Kind;
+			PendingClickIndex = Button->Index;
+			PendingClickAt = AnimClock + UI().ClickActDelay;
 		}
 		return;
 	}
@@ -1057,6 +948,152 @@ void AYJJWaveHUD::HandleMouseDown(bool bRight)
 	bLeftDown = true;
 	bLeftDragged = false;
 	DragLast = DragStart = Mouse;
+}
+
+void AYJJWaveHUD::RunPendingClick()
+{
+	if (PendingClickKind == INDEX_NONE || AnimClock < PendingClickAt)
+	{
+		return;
+	}
+	const EButton Kind = static_cast<EButton>(PendingClickKind);
+	PendingClickKind = INDEX_NONE;
+	ActivateButton(Kind, PendingClickIndex);
+}
+
+void AYJJWaveHUD::ActivateButton(EButton Kind, int32 Index)
+{
+	FYJJBattle* Current = EditBattle();
+	AYJJWaveGameMode* Mode = GetWorld()->GetAuthGameMode<AYJJWaveGameMode>();
+	if (!Current || !Mode)
+	{
+		return;
+	}
+	switch (Kind)
+	{
+	case EButton::BuildCard:
+		// 누르면 그 카드 아래 구매 팝업, 같은 카드나 다른 카드를 누르면 닫힌다
+		// 병사 없는 건물(금고·부엌·북)은 즉시 구매가 없다
+		SelectedBuilding = Index;
+		BuyPopupFor = BuyPopupFor == INDEX_NONE && YJJData::Building(Index).HasUnit() ? Index : INDEX_NONE;
+		break;
+	case EButton::Spell:
+		PressSpell(static_cast<EYJJSpell>(Index));
+		break;
+	case EButton::CallWave:
+		// 떼는 순간 부른다 (손가락으로 꾹 누르고 있으면 정보만 보고 뗀다)
+		bWaveCallHeld = true;
+		WaveCallPressTime = AnimClock;
+		break;
+	case EButton::Tree:
+		bTreeOpen = true;
+		break;
+	case EButton::TreeClose:
+		bTreeOpen = false;
+		break;
+	case EButton::Speed:
+		Mode->CycleSpeed();
+		break;
+	case EButton::Restart:
+		Mode->Restart();
+		break;
+	case EButton::NextStage:
+		Mode->NextStage();
+		break;
+	case EButton::Card:
+		PickSeasoning(Index);
+		break;
+	case EButton::Buy:
+		if (!Current->Buy(BuyPopupFor, Index))
+		{
+			WarnGoldShort(Current->Gold, Current->BuyCost(BuyPopupFor, Index));
+		}
+		break;
+	case EButton::PlotUpgrade:
+		if (!Current->Upgrade(RingPlot))
+		{
+			WarnGoldShort(Current->Gold, Current->UpgradeCost(RingPlot));
+		}
+		break;
+	case EButton::PlotSell:
+		Current->Sell(RingPlot);
+		RingPlot = INDEX_NONE;
+		break;
+	case EButton::Option:
+		HandleOption(Index);
+		break;
+	case EButton::OpenOptions:
+		bOptionsOpen = !bOptionsOpen;
+		break;
+	case EButton::Pot:
+		OpenPot();
+		break;
+	case EButton::Charge:
+		TryHeroCharge();
+		break;
+	case EButton::HeroPick:
+		if (YJJData::Heroes().IsValidIndex(Index))
+		{
+			Mode->SetHero(YJJData::Heroes()[Index].Id);
+		}
+		break;
+	case EButton::MapPanel:
+		// 같은 버튼을 다시 누르면 닫는다
+		OpenMapPanel(MapPanel == static_cast<EYJJMapPanel>(Index) ? EYJJMapPanel::None : static_cast<EYJJMapPanel>(Index));
+		break;
+	case EButton::MapClose:
+		OpenMapPanel(EYJJMapPanel::None);
+		break;
+	case EButton::BookPick:
+		BookView = Index;
+		break;
+	case EButton::BookEquip:
+		if (MapPanel == EYJJMapPanel::Heroes && YJJData::Heroes().IsValidIndex(BookView))
+		{
+			Mode->SetHero(YJJData::Heroes()[BookView].Id);
+			Mode->SaveProgress();
+		}
+		else if (MapPanel == EYJJMapPanel::Barracks)
+		{
+			Mode->ToggleLoadout(BookView);
+		}
+		else if (MapPanel == EYJJMapPanel::Dex && YJJData::Recipes().IsValidIndex(BookView))
+		{
+			Mode->SetDish(YJJData::Recipes()[BookView].Id);
+		}
+		break;
+	case EButton::TitleStart:
+		Mode->GoToWorldMap();
+		break;
+	case EButton::TitleQuit:
+		if (APlayerController* Player = GetOwningPlayerController())
+		{
+			Player->ConsoleCommand(TEXT("quit"));
+		}
+		break;
+	case EButton::WorldStage:
+		if (Mode->IsStageOpen(Index))
+		{
+			Mode->StartStage(Index);
+		}
+		break;
+	case EButton::WorldBack:
+		Mode->GoToTitle();
+		break;
+	case EButton::ResultMap:
+		Mode->GoToWorldMap();
+		break;
+	case EButton::Loot:
+		if (Mode->LootOffer().IsValidIndex(Index))
+		{
+			const FString Name = YJJMeta::LootName(Mode->LootOffer()[Index]);
+			if (Mode->PickLoot(Index))
+			{
+				AddBanner(YJJLoc::Format(TEXT("Loot.Taken"), { Name }), YJJUI::Good);
+			}
+		}
+		break;
+	}
 }
 
 void AYJJWaveHUD::HandleMouseUp(bool bRight)

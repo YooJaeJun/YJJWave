@@ -50,7 +50,7 @@ struct FYJJUnitRow : public FTableRowBase
 	UPROPERTY() float Radius = 0.f;
 	UPROPERTY() float Mass = 0.f;
 	UPROPERTY() float Splash = 0.f;
-	UPROPERTY() float Knockback = 0.f;
+	UPROPERTY() float Impact = 0.f;
 	UPROPERTY() float ProjectileSpeed = 0.f;
 	UPROPERTY() int32 ProjectileFrame = 0;
 	/** 투사체 그림 크기 (월드, 0 = UILayout ProjectileSize) */
@@ -276,7 +276,7 @@ struct FYJJSkillRow : public FTableRowBase
 	UPROPERTY() float Radius = 0.f;
 	UPROPERTY() float Reach = 0.f;
 	UPROPERTY() float DamageScale = 0.f;
-	UPROPERTY() float Knockback = 0.f;
+	UPROPERTY() float Impact = 0.f;
 	UPROPERTY() int32 AutoCount = 0;
 	/** 마지막 타격 뒤 제자리에서 자세를 푸는 시간 (이 동안 평타도 없다) */
 	UPROPERTY() float Recover = 0.f;

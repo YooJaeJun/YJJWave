@@ -578,6 +578,10 @@ private:
 	void AddBanner(const FString& Text, const FLinearColor& Color, FName Sound = SoundBanner);
 	/** 금화가 모자라 못 지을 때 배너로 알린다 (Gold >= Cost 면 안 띄움, 연타는 GoldShortGap 초에 한 번) */
 	void WarnGoldShort(int32 Gold, int32 Cost);
+	/** 버튼 동작 (누른 뒤 ClickActDelay 만큼 늦게) */
+	void ActivateButton(EButton Kind, int32 Index);
+	/** 늦춘 버튼 동작을 때가 되면 실행 */
+	void RunPendingClick();
 	void Shake();
 	float PerkRadius(EYJJPerkKind Kind) const;
 	FVector2f WorldToVirtual(const FVector2f& World) const;
@@ -630,6 +634,10 @@ private:
 	/** 방금 누른 버튼 자리 (가상 좌표)와 누른 시각 (AnimClock, 음수 = 없음) */
 	FBox2f ClickFlashRect = FBox2f(ForceInit);
 	float ClickFlashStart = -1.f;
+	/** 번쩍임 뒤 실행할 버튼 (EButton, INDEX_NONE = 없음)과 그 칸·시각 */
+	int32 PendingClickKind = INDEX_NONE;
+	int32 PendingClickIndex = INDEX_NONE;
+	float PendingClickAt = -1.f;
 	/** 마지막 입력이 패드면 true (마우스를 움직이거나 누르면 false) */
 	bool bPadInput = false;
 	/** 금화 부족 배너를 마지막으로 띄운 시각 (AnimClock, 음수 = 없음) */

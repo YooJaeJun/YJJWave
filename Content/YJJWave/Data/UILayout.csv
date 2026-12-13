@@ -516,6 +516,7 @@ PickedGlowAlpha,0.3,고른 칸 둘레 빛 진하기 (깜빡이지 않음)
 ClickFlashTime,0.3,버튼을 누르면 둘레가 번쩍이며 퍼지는 초
 ClickFlashGrow,14,누른 버튼 둘레가 퍼지는 거리
 ClickFlashW,4,누른 버튼 번쩍임 테 두께
+ClickActDelay,0.15,번쩍임을 보여 준 뒤 버튼이 동작하는 초 (창이 바로 닫혀 효과만 남지 않게)
 AutoPickDim,0.6,저절로 고를 때 안 고른 카드 위에 덮는 어둠
 ScoopNextTint,0.62,지금 뜨고 있는 자리 카드 뒷면 밝기
 ScoopShade,0.25,국자 뜨기 화면 뒤 어둡게 (전장이 덜 비치게)
@@ -559,6 +560,8 @@ BannerMax,3,한 번에 떠 있는 배너 최대 수 (넘치면 오래된 것부�
 ShakeTime,0.35,화면 흔들림 시간
 ShakePixels,6,화면 흔들림 세기 (픽셀)
 DeathRiseFromFling,0.6,세게 맞아 날아갈수록 더 높이 튄다 (밀쳐진 속도 비율)
+DeathImpactBase,0.3,죽을 때 튀어 오름·흩어짐 배율 = 이 값 + 공격강도 × DeathImpactPer
+DeathImpactPer,0.07,공격강도 1당 튀어 오름·흩어짐 배율
 CutBarH,90,위아래 검은 띠 높이
 CutBoxW,1100,대사 상자 너비
 CutBoxH,190,대사 상자 높이

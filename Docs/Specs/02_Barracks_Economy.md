@@ -75,7 +75,7 @@
   - 닿는 곳에 적이 없으면 한 주기를 쉬지 않고 `ThrowRetry`(0.5초) 뒤 다시 본다.
 - 날아가기: 국물 덩어리가 투석대에서 포물선으로 `ThrowFlightTime`(0.9초) 날아간다. 땅에는 떨어질 자리 고리가 점점 진해진다. 던질 때 `Swing` 소리.
 - 떨어지면 (철퍽):
-  - 반경 80 안 적 **최대 `ThrowCap`(40)마리**에게 피해 + 밀쳐내기 `ThrowKnockback`(400)/질량. 폭발 연출, `MeteorBoom` 소리.
+  - 반경 80 안 적 **최대 `ThrowCap`(40)마리**에게 피해 + 공격강도 `ThrowImpact`(4). 폭발 연출, `MeteorBoom` 소리.
   - 그 자리에 화상: 초당 피해 x`ThrowBurn`(0.25), `ThrowBurnTime`(2초).
 - 피해 = `ThrowDamage`(45) x (1 + `StatPerLevel` 0.35 x (Lv-1)) x (1 + 특성·양념 공격력(투석대 대상 + 전체) + 이웃 공격력).
   - Lv4 기본 피해 = 45 x 2.05 ≈ 92.

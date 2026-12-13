@@ -73,14 +73,16 @@ struct FYJJTuning
 	UPROPERTY() float WalkStrideScale = 0.f;   // 걸음 한 바퀴 거리 = 그림 크기 x 이 비율
 	UPROPERTY() float WalkStrideMin = 0.f;   // 걸음 한 바퀴 최소 거리
 	UPROPERTY() float WalkStrideMax = 0.f;   // 걸음 한 바퀴 최대 거리 (큰 보스도 다리가 보이게 움직인다)
-	UPROPERTY() float DeathFling = 0.f;   // 죽을 때 맞은 방향으로 날아가는 속도
+	UPROPERTY() float DeathFlingPerImpact = 0.f;   // 죽을 때 맞은 방향으로 날아가는 속도 (공격강도 1당)
+	UPROPERTY() float ImpactKnockback = 0.f;   // 공격강도 세제곱 × 이 값 = 밀쳐내는 힘
+	UPROPERTY() float ImpactPushMin = 0.f;   // 이 공격강도부터 산 유닛을 밀쳐낸다
 	// ---- 스펠 ----
-	UPROPERTY() float MeteorKnockback = 0.f;   // 유성 밀쳐내기 (질량으로 나눈다)
+	UPROPERTY() float MeteorImpact = 0.f;   // 유성 공격강도
 	UPROPERTY() float MeteorFallTime = 0.f;   // 유성이 떨어지는 시간
 	UPROPERTY() float RallyMoveSpeed = 0.f;   // 함성 중 이동 속도 배율 (공격 속도·지속·대기는 Spells.csv Lv별)
 	UPROPERTY() float BurnTick = 0.f;   // 불바다 피해 간격
 	UPROPERTY() float ThrowFlightTime = 0.f;   // 솥단지 투석대 국물이 날아가는 시간
-	UPROPERTY() float ThrowKnockback = 0.f;    // 국물 밀쳐내기 (질량으로 나눈다)
+	UPROPERTY() float ThrowImpact = 0.f;    // 국물 공격강도
 	UPROPERTY() float ThrowSamples = 0.f;      // 던질 자리 후보로 살펴보는 적 수
 	UPROPERTY() float ThrowSampleTries = 0.f;  // 후보를 찾는 시도 = 후보 수 × 이것
 	UPROPERTY() float ThrowRetry = 0.f;        // 닿는 곳에 적이 없으면 이만큼 뒤 다시 본다
@@ -131,7 +133,7 @@ struct FYJJTuning
 	UPROPERTY() float HeroChargeSpeed = 0.f;   // 내달리는 속도
 	UPROPERTY() float HeroChargeDamageScale = 0.f;   // 한 번 칠 때 피해 = 영웅 공격력 × 이 값
 	UPROPERTY() float HeroChargeRadius = 0.f;   // 앞을 쓰는 범위
-	UPROPERTY() float HeroChargeKnockback = 0.f;   // 날려 보내는 힘
+	UPROPERTY() float HeroChargeImpact = 0.f;   // 돌격 공격강도
 	UPROPERTY() float HeroChargeHitInterval = 0.f;   // 내달리는 동안 이 간격마다 친다
 	UPROPERTY() float HeroChargeRange = 0.f;   // 영웅 AI: 적 앞줄이 영웅에서 이 거리 안이면 돌격
 	UPROPERTY() float LanePull = 0.f;   // 길: 띠 밖으로 밀린 병사가 제 길로 돌아가는 세로 힘 (속도 비율)
@@ -186,7 +188,7 @@ struct FYJJTuning
 	// ---- 말풍선 대화 (Dialogues.csv) ----
 	UPROPERTY() float HeroLowShare = 0.f;   // 영웅 체력이 이 비율 아래면 HeroLow 대화
 	// ---- 국자 내려치기 (전장 클릭) ----
-	UPROPERTY() float SmackKnockback = 0.f;   // 밀쳐내기
+	UPROPERTY() float SmackImpact = 0.f;   // 국자 공격강도
 	UPROPERTY() float SmackDelay = 0.f;   // 국자가 내려오는 시간
 	UPROPERTY() float SmackDustScale = 0.f;   // 쾅 먼지 크기 (범위 배율)
 	UPROPERTY() float SmackRingTime = 0.f;   // 쾅 고리 시간
@@ -816,6 +818,7 @@ struct FYJJUILayout
 	UPROPERTY() float ClickFlashTime = 0.f;   // 누른 버튼 번쩍임 초
 	UPROPERTY() float ClickFlashGrow = 0.f;   // 누른 버튼 둘레가 퍼지는 거리
 	UPROPERTY() float ClickFlashW = 0.f;   // 누른 버튼 번쩍임 테 두께
+	UPROPERTY() float ClickActDelay = 0.f;   // 번쩍임을 보여 준 뒤 버튼이 동작하는 초
 	UPROPERTY() float AutoPickDim = 0.f;   // 저절로 고를 때 안 고른 카드 위에 덮는 어둠   // 지금 뜨고 있는 자리 카드 뒷면 밝기
 	UPROPERTY() float ScoopShade = 0.f;   // 국자 뜨기 화면 뒤 어둡게 (전장이 덜 비치게)
 	UPROPERTY() int32 ScoopSteamPuffs = 0;   // 국자 위 김 수
@@ -858,6 +861,8 @@ struct FYJJUILayout
 	UPROPERTY() float ShakeTime = 0.f;   // 화면 흔들림 시간
 	UPROPERTY() float ShakePixels = 0.f;   // 화면 흔들림 세기 (픽셀)
 	UPROPERTY() float DeathRiseFromFling = 0.f;   // 세게 맞아 날아갈수록 더 높이 튄다 (밀쳐진 속도 비율)
+	UPROPERTY() float DeathImpactBase = 0.f;   // 죽을 때 튀어 오름·흩어짐 배율 = 이 값 + 공격강도 × DeathImpactPer
+	UPROPERTY() float DeathImpactPer = 0.f;   // 공격강도 1당 튀어 오름·흩어짐 배율
 	// ---- 컷씬 ----
 	UPROPERTY() float CutBarH = 0.f;   // 위아래 검은 띠 높이
 	UPROPERTY() float CutBoxW = 0.f;   // 대사 상자 너비

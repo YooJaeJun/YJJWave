@@ -470,7 +470,7 @@ void FYJJBattle::PostStep(float Dt)
 	if (bChargeQueued)
 	{
 		bChargeQueued = false;
-		Horde.StartCharge(ChargeTarget, T.HeroChargeTime, T.HeroChargeSpeed, T.HeroChargeDamageScale, T.HeroChargeRadius, T.HeroChargeKnockback, T.HeroChargeHitInterval);
+		Horde.StartCharge(ChargeTarget, T.HeroChargeTime, T.HeroChargeSpeed, T.HeroChargeDamageScale, T.HeroChargeRadius, T.HeroChargeImpact, T.HeroChargeHitInterval);
 	}
 	if (HeroRespawnLeft > 0.f && !bGameOver)
 	{
@@ -1767,7 +1767,7 @@ void FYJJBattle::TickEffects(float Dt)
 		}
 		if (Effect.Kind == EYJJEffectKind::MeteorFall)
 		{
-			Horde.DamageArea(Effect.Pos, Effect.Radius, Effect.Power, T.MeteorKnockback, EYJJTeam::Enemy);
+			Horde.DamageArea(Effect.Pos, Effect.Radius, Effect.Power, T.MeteorImpact, EYJJTeam::Enemy);
 			RecentCraters.Add(FVector3f(Effect.Pos.X, Effect.Pos.Y, Effect.Radius));
 			Sounds.Add(SoundMeteorBoom);
 			const FYJJEffect Landed = Effect;
@@ -1784,7 +1784,7 @@ void FYJJBattle::TickEffects(float Dt)
 			// 철퍽: 최대 마리까지 피해 + 조금 밀쳐내기, 맞은 자리에 화상
 			const FYJJEffect Landed = Effect;
 			Effects.RemoveAtSwap(Index, EAllowShrinking::No);
-			Horde.DamageArea(Landed.Pos, Landed.Radius, Landed.Power, T.ThrowKnockback, EYJJTeam::Enemy, INDEX_NONE, FMath::RoundToInt(Landed.Side));
+			Horde.DamageArea(Landed.Pos, Landed.Radius, Landed.Power, T.ThrowImpact, EYJJTeam::Enemy, INDEX_NONE, FMath::RoundToInt(Landed.Side));
 			AddEffect(EYJJEffectKind::MeteorBlast, Landed.Pos, T.BlastEffectTime, Landed.Radius);
 			if (Landed.BurnPower > 0.f)
 			{
@@ -1798,7 +1798,7 @@ void FYJJBattle::TickEffects(float Dt)
 			// 쾅: 작은 범위 피해 + 크게 밀쳐내기 + 먼지 + 화면 흔들림
 			const FYJJEffect Landed = Effect;
 			Effects.RemoveAtSwap(Index, EAllowShrinking::No);
-			Horde.DamageArea(Landed.Pos, Landed.Radius, Landed.Power, T.SmackKnockback, EYJJTeam::Enemy);
+			Horde.DamageArea(Landed.Pos, Landed.Radius, Landed.Power, T.SmackImpact, EYJJTeam::Enemy);
 			AddEffect(EYJJEffectKind::Build, Landed.Pos, T.BuildEffectTime, Landed.Radius * T.SmackDustScale);
 			AddEffect(EYJJEffectKind::Rally, Landed.Pos, T.SmackRingTime, Landed.Radius);
 			Sounds.Add(SoundSmack);

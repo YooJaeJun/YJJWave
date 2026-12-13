@@ -324,7 +324,7 @@ struct FYJJUnitDef
 	float Radius = 0.f;
 	float Mass = 0.f;
 	float Splash = 0.f;         // 0이면 단일 대상
-	float Knockback = 0.f;      // 범위 공격이 밀쳐내는 힘
+	float Impact = 0.f;         // 공격강도 0~10: 밀쳐내기(강할 때만)·죽을 때 날아가는 정도
 	float ProjectileSpeed = 0.f;// 0이면 근접
 	int32 ProjectileFrame = 0;  // 투사체 그림 칸 (아틀라스 투사체 줄)
 	float ProjectileSize = 0.f; // 투사체 그림 크기 (월드, 0 = UILayout ProjectileSize)
@@ -412,7 +412,7 @@ struct FYJJSkillDef
 	float Radius = 0.f;
 	float Reach = 0.f;        // 쓰는 원 가운데를 바라보는 쪽으로 반경 × 이만큼 민다 (0 = 제자리 회오리)
 	float DamageScale = 0.f;  // 한 번 피해 = 공격력 × 이 값
-	float Knockback = 0.f;
+	float Impact = 0.f;       // 공격강도
 	int32 AutoCount = 0;      // Auto·영웅 AI: 판단 기준 수
 	float Recover = 0.f;      // 마지막 타격 뒤 자세 푸는 시간
 	bool bUltimate = false;   // 궁극기: 맞는 순간만 히트스톱·느린 화면

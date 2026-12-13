@@ -53,7 +53,8 @@ struct FYJJProjectile
 	uint32 TargetGen = 0;
 	float Damage = 0.f;
 	float Splash = 0.f;
-	float Knockback = 0.f;
+	float Impact = 0.f;
+	float PushScale = 1.f;
 	float Speed = 0.f;
 	EYJJTeam Team = EYJJTeam::Player;
 	uint8 Frame = 0;
@@ -66,6 +67,8 @@ struct FYJJDeath
 {
 	FVector2f Pos = FVector2f::ZeroVector;
 	FVector2f Fling = FVector2f::ZeroVector;
+	/** 죽인 공격의 공격강도 (튀어 오름·흩어짐) */
+	float Impact = 0.f;
 	int32 Type = 0;
 	EYJJTeam Team = EYJJTeam::Player;
 	bool bFaceLeft = false;
@@ -223,7 +226,9 @@ struct FYJJHordeConfig
 	float HitFlashTime = 0.f;
 	float AttackAnimTime = 0.f;
 	float ArrowHitRadius = 0.f;
-	float DeathFling = 0.f;
+	float DeathFlingPerImpact = 0.f;
+	float ImpactKnockback = 0.f;
+	float ImpactPushMin = 0.f;
 	float BigUnitRadius = 0.f;
 	float MultishotSpread = 0.f;
 	int32 ReorderTicks = 0;
@@ -287,7 +292,7 @@ public:
 	/** 아군 병사가 멈추는 선 (적 진지가 있으면 끝까지 밀고 간다) */
 	void SetPlayerAdvanceX(float X) { Config.PlayerAdvanceX = X; }
 	/** 영웅 돌격: Toward 쪽으로 Duration 동안 내달리며 HitInterval마다 앞의 적을 때리고 날린다 (게임 스레드, 걸음 사이에) */
-	void StartCharge(const FVector2f& Toward, float Duration, float InSpeed, float DamageScale, float Radius, float Knockback, float HitInterval);
+	void StartCharge(const FVector2f& Toward, float Duration, float InSpeed, float DamageScale, float Radius, float Impact, float HitInterval);
 	bool IsCharging() const { return ChargeLeft > 0.f; }
 
 	void Step(float Dt);
@@ -296,7 +301,8 @@ public:
 	void CopyTo(FYJJHordeView& View) const;
 
 	/** 원 안의 Victims 편에게 피해 + 바깥으로 밀쳐내기 (스펠·범위 공격). MaxHits 마리까지만 (0 = 모두). 쓰러뜨린 수를 돌려준다 */
-	int32 DamageArea(const FVector2f& Center, float Radius, float Damage, float Knockback, EYJJTeam Victims, int32 Attacker = INDEX_NONE, int32 MaxHits = 0);
+	/** Impact = 공격강도 (강하면 밀쳐낸다), PushScale = 밀쳐내는 힘 배율 (충격파 별) */
+	int32 DamageArea(const FVector2f& Center, float Radius, float Damage, float Impact, EYJJTeam Victims, int32 Attacker = INDEX_NONE, int32 MaxHits = 0, float PushScale = 1.f);
 	/** 원 안 Victims 편 수 (Cap 까지만 센다) */
 	int32 CountNear(const FVector2f& Center, float Radius, EYJJTeam Victims, int32 Cap) const;
 	/** 원 안에 그 편 보스·진지가 있나 (영웅 AI: 강한 적) */
@@ -381,7 +387,9 @@ private:
 	void ApplyAttacks();
 	void Shoot(int32 Slot, int32 Target);
 	/** 피해. Attacker(때린 유닛)가 있으면 흡혈, 근접이면 가시 반사도 */
-	void Hit(int32 Victim, float Damage, const FVector2f& From, int32 Attacker = INDEX_NONE, bool bMelee = false);
+	void Hit(int32 Victim, float Damage, const FVector2f& From, int32 Attacker = INDEX_NONE, bool bMelee = false, float Impact = 0.f);
+	/** 공격강도 → 밀쳐내는 힘 (약하면 0) */
+	float PushOf(float Impact) const;
 	const FYJJUnitSpecial& SpecialOf(int32 Slot) const;
 	/** 공격 시작: 동작을 틀고, StrikeShare 뒤에 맞는다 */
 	void BeginStrike(int32 Slot, int32 Victim);
@@ -414,6 +422,8 @@ private:
 	TArray<FVector2f> SepPrev;
 	TArray<FVector2f> PosNext;
 	TArray<FVector2f> LastHitDir;
+	/** 쓰러뜨린 공격의 공격강도 (죽을 때 날아가는 정도) */
+	TArray<float> KillImpact;
 	/** 이번 틱 공격 대상 (INDEX_NONE 없음) */
 	TArray<int32> Pending;
 	/** 유닛별 한 번 쓰는 효과 표시 (EYJJUnitFlag 비트) */
@@ -474,7 +484,7 @@ private:
 	float ChargeSpeed = 0.f;
 	float ChargeDamageScale = 0.f;
 	float ChargeRadius = 0.f;
-	float ChargeKnockback = 0.f;
+	float ChargeImpact = 0.f;
 	float ChargeHitInterval = 0.f;
 	FYJJGrid Grids[static_cast<int32>(EYJJTeam::Count)];
 	TArray<FYJJUnitSpecial> Specials;

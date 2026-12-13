@@ -42,7 +42,9 @@ void FYJJHorde::Reset(const FVector2f& FieldSize, int32 InCapacity)
 	Config.HitFlashTime = T.HitFlashTime;
 	Config.AttackAnimTime = T.AttackAnimTime;
 	Config.ArrowHitRadius = T.ArrowHitRadius;
-	Config.DeathFling = T.DeathFling;
+	Config.DeathFlingPerImpact = T.DeathFlingPerImpact;
+	Config.ImpactKnockback = T.ImpactKnockback;
+	Config.ImpactPushMin = T.ImpactPushMin;
 	Config.BigUnitRadius = T.BigUnitRadius;
 	Config.MultishotSpread = T.MultishotSpread;
 	Config.ReorderTicks = T.ReorderTicks;
@@ -80,7 +82,7 @@ void FYJJHorde::Reset(const FVector2f& FieldSize, int32 InCapacity)
 	Resize(Alive); Resize(Team); Resize(Type); Resize(Pos); Resize(Vel); Resize(HP); Resize(MaxHP);
 	Resize(Flash); Resize(AttackAnim); Resize(AttackLen); Resize(WalkPhase); Resize(FaceLeft);
 	Resize(Gen); Resize(Target); Resize(TargetGen); Resize(Cooldown); Resize(Damage); Resize(AttackInterval);
-	Resize(Speed); Resize(Splash); Resize(Multishot); Resize(Impulse); Resize(SepPrev); Resize(PosNext); Resize(LastHitDir); Resize(Pending); Resize(Flags); Resize(Lane); Resize(Seed); Resize(Kills); Resize(Windup); Resize(Strike); Resize(StrikeGen);
+	Resize(Speed); Resize(Splash); Resize(Multishot); Resize(Impulse); Resize(SepPrev); Resize(PosNext); Resize(LastHitDir); Resize(KillImpact); Resize(Pending); Resize(Flags); Resize(Lane); Resize(Seed); Resize(Kills); Resize(Windup); Resize(Strike); Resize(StrikeGen);
 	HeroSlot = INDEX_NONE;
 
 	FreeSlots.Reset();
@@ -138,6 +140,7 @@ int32 FYJJHorde::Spawn(int32 InType, EYJJTeam InTeam, const FVector2f& InPos, co
 	Impulse[Slot] = FVector2f::ZeroVector;
 	SepPrev[Slot] = FVector2f::ZeroVector;
 	LastHitDir[Slot] = FVector2f::ZeroVector;
+	KillImpact[Slot] = 0.f;
 	MaxHP[Slot] = HP[Slot] = Def.HP * Stats.HP;
 	Damage[Slot] = Def.Damage * Stats.Damage;
 	AttackInterval[Slot] = Def.AttackInterval / FMath::Max(Stats.AttackSpeed, NearZero);
@@ -254,7 +257,7 @@ void FYJJHorde::Reorder()
 	Permute(Alive); Permute(Team); Permute(Type); Permute(Pos); Permute(Vel); Permute(HP); Permute(MaxHP);
 	Permute(Flash); Permute(AttackAnim); Permute(AttackLen); Permute(WalkPhase); Permute(FaceLeft); Permute(Gen); Permute(Target);
 	Permute(TargetGen); Permute(Cooldown); Permute(Damage); Permute(AttackInterval); Permute(Speed); Permute(Splash);
-	Permute(Multishot); Permute(Impulse); Permute(SepPrev); Permute(PosNext); Permute(LastHitDir); Permute(Flags); Permute(Lane); Permute(Seed); Permute(Kills); Permute(Windup); Permute(Strike); Permute(StrikeGen);
+	Permute(Multishot); Permute(Impulse); Permute(SepPrev); Permute(PosNext); Permute(LastHitDir); Permute(KillImpact); Permute(Flags); Permute(Lane); Permute(Seed); Permute(Kills); Permute(Windup); Permute(Strike); Permute(StrikeGen);
 	for (int32 Slot = Count; Slot < HighWaterMark; ++Slot)
 	{
 		Alive[Slot] = 0;
@@ -790,7 +793,12 @@ void FYJJHorde::ThinkAndMove(int32 Slot, float Dt)
 	PosNext[Slot] = Next;
 }
 
-void FYJJHorde::Hit(int32 Victim, float Amount, const FVector2f& From, int32 Attacker, bool bMelee)
+float FYJJHorde::PushOf(float Impact) const
+{
+	return Impact >= Config.ImpactPushMin ? Impact * Impact * Impact * Config.ImpactKnockback : 0.f;
+}
+
+void FYJJHorde::Hit(int32 Victim, float Amount, const FVector2f& From, int32 Attacker, bool bMelee, float Impact)
 {
 	if (Attacker != INDEX_NONE && Alive[Attacker])
 	{
@@ -802,6 +810,11 @@ void FYJJHorde::Hit(int32 Victim, float Amount, const FVector2f& From, int32 Att
 	++HitCount;
 	const FVector2f Dir = Pos[Victim] - From;
 	LastHitDir[Victim] = Dir.GetSafeNormal();
+	// 쓰러뜨린 한 방의 공격강도. 이미 쓰러진 몸에 더 센 공격이 오면 그걸로 날아간다
+	if (HP[Victim] <= 0.f)
+	{
+		KillImpact[Victim] = bWasStanding ? Impact : FMath::Max(KillImpact[Victim], Impact);
+	}
 
 	// 중간 별 특수 효과
 	const FYJJUnitSpecial& Mine = SpecialOf(Victim);
@@ -941,8 +954,9 @@ int32 FYJJHorde::FindEnemyNear(const FVector2f& Center, float Radius, EYJJTeam V
 	return Best;
 }
 
-int32 FYJJHorde::DamageArea(const FVector2f& Center, float Radius, float Amount, float Knockback, EYJJTeam Victims, int32 Attacker, int32 MaxHits)
+int32 FYJJHorde::DamageArea(const FVector2f& Center, float Radius, float Amount, float Impact, EYJJTeam Victims, int32 Attacker, int32 MaxHits, float PushScale)
 {
+	const float Knockback = PushOf(Impact) * PushScale;
 	int32 Killed = 0;
 	int32 Hits = 0;
 	const FYJJGrid& Grid = Grids[TeamIndex(Victims)];
@@ -967,7 +981,7 @@ int32 FYJJHorde::DamageArea(const FVector2f& Center, float Radius, float Amount,
 					return Killed;
 				}
 				const bool bWasUp = HP[Other] > 0.f;
-				Hit(Other, Amount, Center, Attacker, Attacker != INDEX_NONE);
+				Hit(Other, Amount, Center, Attacker, Attacker != INDEX_NONE, Impact);
 				if (bWasUp && HP[Other] <= 0.f)
 				{
 					++Killed;
@@ -1037,7 +1051,8 @@ void FYJJHorde::Shoot(int32 Slot, int32 Victim)
 		Arrow.TargetGen = Gen[Aimed];
 		Arrow.Damage = AttackDamage(Slot);
 		Arrow.Splash = FMath::Max(Splash[Slot], SpecialOf(Slot).ArrowSplash);
-		Arrow.Knockback = Def.Knockback * SpecialOf(Slot).KnockbackScale;
+		Arrow.Impact = Def.Impact;
+		Arrow.PushScale = SpecialOf(Slot).KnockbackScale;
 		Arrow.Speed = Def.ProjectileSpeed;
 		Arrow.Team = MyTeam;
 		Arrow.Frame = static_cast<uint8>(Def.ProjectileFrame);
@@ -1067,7 +1082,7 @@ void FYJJHorde::ApplyAttacks()
 		}
 		else if (Splash[Slot] > 0.f)
 		{
-			DamageArea(Pos[Victim], Splash[Slot], AttackDamage(Slot), Def.Knockback * SpecialOf(Slot).KnockbackScale, Opponent(static_cast<EYJJTeam>(Team[Slot])), Slot);
+			DamageArea(Pos[Victim], Splash[Slot], AttackDamage(Slot), Def.Impact, Opponent(static_cast<EYJJTeam>(Team[Slot])), Slot, 0, SpecialOf(Slot).KnockbackScale);
 			if (Def.bBoss || Def.bHero)
 			{
 				Slashes.Add({ Pos[Victim], Splash[Slot], Pos[Victim].X >= Pos[Slot].X ? 1.f : -1.f, Type[Slot] });
@@ -1075,7 +1090,7 @@ void FYJJHorde::ApplyAttacks()
 		}
 		else
 		{
-			Hit(Victim, AttackDamage(Slot), Pos[Slot], Slot, true);
+			Hit(Victim, AttackDamage(Slot), Pos[Slot], Slot, true, Def.Impact);
 		}
 		if (Def.ProjectileSpeed <= 0.f && HitSparks.Num() < MaxSparks)
 		{
@@ -1085,7 +1100,7 @@ void FYJJHorde::ApplyAttacks()
 	}
 }
 
-void FYJJHorde::StartCharge(const FVector2f& Toward, float Duration, float InSpeed, float DamageScale, float Radius, float Knockback, float HitInterval)
+void FYJJHorde::StartCharge(const FVector2f& Toward, float Duration, float InSpeed, float DamageScale, float Radius, float Impact, float HitInterval)
 {
 	if (HeroSlot == INDEX_NONE || !Alive[HeroSlot])
 	{
@@ -1098,7 +1113,7 @@ void FYJJHorde::StartCharge(const FVector2f& Toward, float Duration, float InSpe
 	ChargeSpeed = InSpeed;
 	ChargeDamageScale = DamageScale;
 	ChargeRadius = Radius;
-	ChargeKnockback = Knockback;
+	ChargeImpact = Impact;
 	ChargeHitInterval = HitInterval;
 }
 
@@ -1122,7 +1137,7 @@ void FYJJHorde::TickCharge(float Dt)
 	ChargeTick = ChargeHitInterval;
 	// 영웅 바로 앞을 쓸어 버린다: 맞은 적은 돌격 방향으로 날아간다
 	const FVector2f Ahead = Pos[HeroSlot] + ChargeDir * ChargeRadius * HalfShare;
-	DamageArea(Ahead, ChargeRadius, AttackDamage(HeroSlot) * ChargeDamageScale, ChargeKnockback, EYJJTeam::Enemy, HeroSlot);
+	DamageArea(Ahead, ChargeRadius, AttackDamage(HeroSlot) * ChargeDamageScale, ChargeImpact, EYJJTeam::Enemy, HeroSlot);
 	Slashes.Add({ Ahead, ChargeRadius, ChargeDir.X >= 0.f ? 1.f : -1.f, Type[HeroSlot] });
 }
 
@@ -1304,7 +1319,7 @@ void FYJJHorde::TickSkills(float Dt)
 			Caster.HitTimer = Skill.HitInterval;
 			--Caster.HitsLeft;
 			const FVector2f Center = SkillCenter(Caster);
-			Caster.Kills += DamageArea(Center, Skill.Radius, Damage[Slot] * Skill.DamageScale, Skill.Knockback, Opponent(MyTeam), Slot);
+			Caster.Kills += DamageArea(Center, Skill.Radius, Damage[Slot] * Skill.DamageScale, Skill.Impact, Opponent(MyTeam), Slot);
 			StartAttackAnim(Slot);
 			// 붓 초승달: 앞 쓸기는 한쪽, 제자리 회오리는 양쪽
 			Slashes.Add({ Center, Skill.Radius, Caster.Dir, Type[Slot] });
@@ -1356,7 +1371,7 @@ void FYJJHorde::UpdateProjectiles(float Dt)
 		const EYJJTeam Victims = Opponent(Shot.Team);
 		if (Shot.Splash > 0.f)
 		{
-			DamageArea(Shot.Aim, Shot.Splash, Shot.Damage, Shot.Knockback, Victims);
+			DamageArea(Shot.Aim, Shot.Splash, Shot.Damage, Shot.Impact, Victims, INDEX_NONE, 0, Shot.PushScale);
 			// 영웅·보스가 던진 것은 떨어진 자리에 그 영웅의 휘두르기 효과 (투척꾼 폭탄: 냄비 먼지 쾅)
 			const FYJJUnitDef* Source = Shot.SourceType != INDEX_NONE ? &YJJData::Unit(Shot.SourceType) : nullptr;
 			if (Source && (Source->bHero || Source->bBoss))
@@ -1370,7 +1385,7 @@ void FYJJHorde::UpdateProjectiles(float Dt)
 			const int32 Victim = IsValidTarget(Shot.Target, Shot.TargetGen) ? Shot.Target : FindEnemyNear(Shot.Aim, Config.ArrowHitRadius, Victims, INDEX_NONE);
 			if (Victim != INDEX_NONE)
 			{
-				Hit(Victim, Shot.Damage * YJJData::CounterScale(Shot.SourceType, Type[Victim]), Shot.Start);
+				Hit(Victim, Shot.Damage * YJJData::CounterScale(Shot.SourceType, Type[Victim]), Shot.Start, INDEX_NONE, false, Shot.Impact);
 			}
 		}
 		Projectiles.RemoveAtSwap(Index, EAllowShrinking::No);
@@ -1409,7 +1424,8 @@ void FYJJHorde::CollectDead()
 		}
 		FYJJDeath& Death = Deaths.AddDefaulted_GetRef();
 		Death.Pos = Pos[Slot];
-		Death.Fling = LastHitDir[Slot] * Config.DeathFling + Impulse[Slot];
+		Death.Fling = LastHitDir[Slot] * (Config.DeathFlingPerImpact * KillImpact[Slot]) + Impulse[Slot];
+		Death.Impact = KillImpact[Slot];
 		Death.Type = Type[Slot];
 		Death.Team = MyTeam;
 		Death.bFaceLeft = FaceLeft[Slot] != 0;

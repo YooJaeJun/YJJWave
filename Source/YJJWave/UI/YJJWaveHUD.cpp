@@ -489,6 +489,7 @@ void AYJJWaveHUD::DrawHUD()
 	}
 	ScreenSize = FVector2f(Canvas->ClipX, Canvas->ClipY);
 	AnimClock = GetWorld()->GetRealTimeSeconds();
+	RunPendingClick();
 	// UI는 화면 높이 1080 기준으로 늘리고 왼쪽에 붙인다. 가상 너비는 화면 비율대로
 	ViewScale = ScreenSize.Y / VirtualHeight;
 	ViewOffset = FVector2f::ZeroVector;
@@ -760,9 +761,10 @@ void AYJJWaveHUD::TakeDeaths()
 		}
 		FYJJDying& Body = Dying.AddDefaulted_GetRef();
 		Body.Pos = Death.Pos;
-		Body.Vel = Death.Fling + FVector2f(Random.FRandRange(-1.f, 1.f), Random.FRandRange(-1.f, 1.f)) * UI().DeathJitter;
-		// 세게 맞아 날아갈수록 높이 튄다 (망치·유성)
-		Body.Rise = (UI().DeathRise * Random.FRandRange(UI().DeathRiseMin, 1.f) + Death.Fling.Size() * UI().DeathRiseFromFling) / FMath::Max(FMath::Sqrt(Def.Mass), 1.f);
+		// 죽인 공격이 약하면 제자리에서 털썩, 세면 멀리 튄다 (공격강도)
+		const float Strength = UI().DeathImpactBase + Death.Impact * UI().DeathImpactPer;
+		Body.Vel = Death.Fling + FVector2f(Random.FRandRange(-1.f, 1.f), Random.FRandRange(-1.f, 1.f)) * (UI().DeathJitter * Strength);
+		Body.Rise = (UI().DeathRise * Random.FRandRange(UI().DeathRiseMin, 1.f) * Strength + Death.Fling.Size() * UI().DeathRiseFromFling) / FMath::Max(FMath::Sqrt(Def.Mass), 1.f);
 		Body.Spin = Random.FRandRange(-1.f, 1.f) * UI().DeathSpin;
 		Body.Type = Death.Type;
 		Body.bFaceLeft = Death.bFaceLeft;

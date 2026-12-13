@@ -55,8 +55,10 @@ AttackAnimMax,1.3,공격 동작 최대 길이
 WalkStrideScale,0.6,걸음 한 바퀴 거리 = 그림 크기 x 이 비율
 WalkStrideMin,26,걸음 한 바퀴 최소 거리
 WalkStrideMax,60,걸음 한 바퀴 최대 거리 (큰 보스도 다리가 보이게 움직인다)
-DeathFling,140,죽을 때 맞은 방향으로 날아가는 속도
-MeteorKnockback,1800,유성 밀쳐내기 (질량으로 나눈다)
+DeathFlingPerImpact,25,죽을 때 맞은 방향으로 날아가는 속도 (죽인 공격의 공격강도 1당)
+ImpactKnockback,5.6,공격강도 세제곱 × 이 값 = 밀쳐내는 힘 (질량으로 나눈다)
+ImpactPushMin,2.5,이 공격강도부터 산 유닛을 밀쳐낸다 (약한 난전이 흔들리지 않게)
+MeteorImpact,9.5,유성 공격강도
 MeteorFallTime,0.6,유성이 떨어지는 시간
 RallyMoveSpeed,1.5,함성 중 이동 속도 배율 (공격 속도·지속·대기는 Spells.csv Lv별)
 BurnTick,0.25,불바다 피해 간격
@@ -103,7 +105,7 @@ HeroChargeTime,0.8,내달리는 시간
 HeroChargeSpeed,560,내달리는 속도
 HeroChargeDamageScale,3,한 번 칠 때 피해 = 영웅 공격력 × 이 값
 HeroChargeRadius,120,앞을 쓰는 범위
-HeroChargeKnockback,2600,날려 보내는 힘
+HeroChargeImpact,9.5,돌격 공격강도
 HeroChargeHitInterval,0.28,내달리는 동안 이 간격마다 친다
 HeroChargeRange,400,영웅 AI: 적 앞줄이 영웅에서 이 거리 안이면 돌격
 HeroSkillGap,5,영웅 AI: 스킬·돌격 하나를 쓰면 다른 것도 이 시간 동안 안 쓴다
@@ -135,7 +137,7 @@ SlashTime,0.3,영웅·보스 휘두르기 붓 초승달 시간
 PotSteamSize,120,뚜껑 열 때 김 크기 (화면 UI)
 PotOverflowSteamScale,2,끓어 넘칠 때 김 크기 배율
 HeroLowShare,0.35,영웅 체력이 이 비율 아래면 HeroLow 대화
-SmackKnockback,650,밀쳐내기
+SmackImpact,5,국자 공격강도
 SmackDelay,0.16,국자가 내려오는 시간
 SmackDustScale,2.2,쾅 먼지 크기 (범위 배율)
 SmackRingTime,0.35,쾅 고리 시간
@@ -189,7 +191,7 @@ RankStarPoint,2000,랭킹 점수: 별 하나 (이긴 판만)
 RankHeatScale,0.25,랭킹 점수: 곰탕 한 단계마다 +비율
 RankSize,10,스테이지마다 남기는 기록 수
 ThrowFlightTime,0.9,솥단지 투석대 국물이 날아가는 시간
-ThrowKnockback,400,국물 밀쳐내기 (질량으로 나눈다)
+ThrowImpact,4,국물 공격강도
 ThrowSamples,12,던질 자리 후보로 살펴보는 적 수
 ThrowSampleTries,4,후보를 찾는 시도 = 후보 수 × 이것
 ThrowRetry,0.5,닿는 곳에 적이 없으면 이만큼(초) 뒤 다시 본다

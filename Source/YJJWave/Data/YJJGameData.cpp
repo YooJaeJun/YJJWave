@@ -177,7 +177,7 @@ void FYJJGameDatabase::LoadUnits()
 		Def.Radius = Row.Radius;
 		Def.Mass = Row.Mass;
 		Def.Splash = Row.Splash;
-		Def.Knockback = Row.Knockback;
+		Def.Impact = Row.Impact;
 		Def.ProjectileSpeed = Row.ProjectileSpeed;
 		Def.ProjectileFrame = Row.ProjectileFrame;
 		Def.ProjectileSize = Row.ProjectileSize;
@@ -512,7 +512,7 @@ void FYJJGameDatabase::LoadSkills()
 		Def.Radius = Row.Radius;
 		Def.Reach = Row.Reach;
 		Def.DamageScale = Row.DamageScale;
-		Def.Knockback = Row.Knockback;
+		Def.Impact = Row.Impact;
 		Def.Recover = FMath::Max(Row.Recover, 0.f);
 		Def.AutoCount = FMath::Max(Row.AutoCount, 1);
 		Def.bUltimate = Row.Ultimate != 0;

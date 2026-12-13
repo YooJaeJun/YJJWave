@@ -101,7 +101,10 @@
 - 근접 닿는 거리 = 사거리 + (반지름 합 x `SeparationScale` 1.75) + `ReachSlack` 6. 싸우는 중이면 `ReachHold` 14 더.
 - 공격은 동작의 `AttackStrikeShare`(50%) 지점에서 들어간다. 그사이 대상이 죽으면 헛방.
 - 원거리: 투사체를 쏜다. 대상이 먼저 죽으면 `ArrowHitRadius`(18) 안 다른 적을 맞힌다.
-- 범위 공격(`Splash`)은 둘레를 치고 `Knockback`/질량 만큼 밀쳐낸다.
+- 범위 공격(`Splash`)은 둘레를 친다.
+- **공격강도** `Impact`(0~10): 모든 공격(유닛 기본 공격·스킬·주문)에 있다.
+  - `ImpactPushMin`(2.5) 이상이면 산 유닛을 `Impact³ × ImpactKnockback`(5.6) / 질량 만큼 밀쳐낸다. 쫄병(1)·방패(2)는 밀지 않는다.
+  - 쓰러뜨린 한 방의 강도만큼 죽을 때 날아간다: 속도 `DeathFlingPerImpact`(25) × 강도, 튀어 오름·흩어짐 배율 `DeathImpactBase`(0.3) + 강도 × `DeathImpactPer`(0.07). 강도 1이면 거의 제자리에서 털썩.
 - 아군 병사는 대상이 없으면 오른쪽으로 행군, 적은 성벽 쪽으로. 위아래로 조금 흔들리며 걷는다(`LateralDrift`).
 - 서로 겹치지 않게 밀어낸다 (`SeparationStiffness`, `MaxPushPerTick`, `CrowdSlide`, `SeparationSmooth`).
 - 큰 유닛(반지름 20 이상)은 모두가 따로 밀어내기 검사를 한다.
