@@ -737,6 +737,10 @@ void FYJJBattle::TickRealTime(float RealDeltaSeconds)
 			{
 				bCardPending = false;
 			}
+			else
+			{
+				Sounds.Add(SoundCardPick);
+			}
 		}
 	}
 }
@@ -751,6 +755,7 @@ void FYJJBattle::ChooseCard(int32 Choice)
 	AutoPickChoice = Choice;
 	AutoPickLeft = YJJData::Tune().CardPlayerPickHold;
 	bPlayerPicked = true;
+	Sounds.Add(SoundCardPick);
 }
 
 void FYJJBattle::ApplyMeta(const FYJJProgress& Progress)
@@ -1326,6 +1331,7 @@ void FYJJBattle::OfferCards()
 	}
 	++CardOfferSerial;
 	bCardPending = true;
+	Sounds.Add(SoundCardShow);
 	CardTimeLeft = YJJData::Tune().RefitTime;
 }
 
@@ -1912,6 +1918,10 @@ bool FYJJBattle::Build(int32 PlotIndex, int32 Building)
 	Plot.SpawnTimer = SpawnInterval(PlotIndex);
 	AddEffect(EYJJEffectKind::Build, Plot.Pos, YJJData::Tune().BuildEffectTime, YJJData::Tune().PlotSize);
 	Sounds.Add(SoundBuild);
+	if (Paid > 0)
+	{
+		Sounds.Add(SoundSpend);
+	}
 	return true;
 }
 
@@ -1943,6 +1953,7 @@ bool FYJJBattle::Upgrade(int32 PlotIndex)
 	Plots[PlotIndex].Spent += Paid;
 	++Plots[PlotIndex].Level;
 	Sounds.Add(SoundUpgrade);
+	Sounds.Add(SoundSpend);
 	AddEffect(EYJJEffectKind::Build, Plots[PlotIndex].Pos, YJJData::Tune().BuildEffectTime, YJJData::Tune().PlotSize);
 	return true;
 }
@@ -1966,6 +1977,7 @@ bool FYJJBattle::Sell(int32 PlotIndex)
 	Plot.Spent = 0;
 	Plot.SpawnTimer = 0.f;
 	Sounds.Add(SoundBuild);
+	Sounds.Add(SoundSpend);
 	AddEffect(EYJJEffectKind::Build, Plot.Pos, YJJData::Tune().BuildEffectTime, YJJData::Tune().PlotSize);
 	return true;
 }

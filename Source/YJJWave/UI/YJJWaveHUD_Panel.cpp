@@ -121,9 +121,6 @@ void AYJJWaveHUD::DrawSidePanel()
 		const int32 CardRows = FMath::Max(FMath::DivideAndRoundUp(Slots.Num(), SideCardColumns), 1);
 		const float Below = L.SpellH + L.CardGap + L.PotUiH + L.PotBoilH + L.SectionGap + L.SeasoningIcon + Pad + Pad * Half;
 		const float CardH = FMath::Min(L.CardH, (VirtualHeight - Y - Below - L.SectionGap - (CardRows - 1) * L.CardGap) / CardRows);
-		// 막사는 카드 안에 들어가는 가장 큰 정수 배 (보이는 그림 높이 = 칸 × CardBuildingArtH)
-		const float BuildingCellDots = BuildingAtlas.Texture ? BuildingAtlas.CellUV.X * BuildingAtlas.Texture->GetSizeX() / FMath::Max(L.BuildingDot, 1.f) : 0.f;
-		const float BuildingCell = BuildingCellDots * BoxDotPixels(L.PlotDrawSize, BuildingCellDots) / ViewScale;
 		for (int32 Slot = 0; Slot < Slots.Num(); ++Slot)
 		{
 			const int32 Index = Slots[Slot];
@@ -132,16 +129,17 @@ void AYJJWaveHUD::DrawSidePanel()
 			const float CY = Y + (Slot / SideCardColumns) * (CardH + L.CardGap);
 			const int32 Cost = Current->BuildCost(Index);
 			DrawPanel(CX, CY, CardW, CardH, Index == SelectedBuilding ? YJJUI::Highlight : YJJUI::PanelTint, FMath::RoundToInt(L.UiCard));
+			if (Index == SelectedBuilding)
+			{
+				DrawPickedFrame(CX, CY, CardW, CardH);
+			}
 			// 막사 그림과 그 앞에 서 있는 병사 (병사 없는 건물은 건물만)
 			// 막사는 상자 창의 정수배로 크게 뒤에, 병사는 그 앞(조금 아래)에 상자 창 크기로
 			const float FootY = CY + CardH - Pad - L.SmallText - L.CardLineGap;
-			int32 BuildingScale = FMath::Max(FMath::RoundToInt(L.CardDotScale), 1);
+			// 막사는 카드 안 빈 높이를 꽉 채우는 크기 (보이는 그림 높이 = 칸 × CardBuildingArtH), 너비는 카드의 CardBuildingMaxW 까지
 			const float BuildingRoom = FootY - L.CardBuildingLift - CY - Pad * Half;
-			while (BuildingScale > 1 && BuildingCell * BuildingScale * L.CardBuildingArtH > BuildingRoom)
-			{
-				--BuildingScale;
-			}
-			DrawBoxBuilding(Index, CX + CardW * (Def.HasUnit() ? L.CardBuildingX : Half), FootY - L.CardBuildingLift, FLinearColor::White, BuildingScale);
+			const float BuildingSize = FMath::Min(BuildingRoom / FMath::Max(L.CardBuildingArtH, KINDA_SMALL_NUMBER), CardW * L.CardBuildingMaxW);
+			DrawCardBuilding(Index, CX + CardW * (Def.HasUnit() ? L.CardBuildingX : Half), FootY - L.CardBuildingLift, BuildingSize);
 			if (Def.HasUnit())
 			{
 				DrawBoxUnit(Def.Unit, CX + CardW * L.CardUnitX, FootY, FLinearColor::White);
@@ -188,6 +186,10 @@ void AYJJWaveHUD::DrawSidePanel()
 			const bool bArmed = AimingSpell == Index;
 			const FString Key = YJJData::SpellKey(Spell);
 			DrawPanel(SX, Y, SlotW, H, bArmed ? YJJUI::Highlight : YJJUI::PanelTint, FMath::RoundToInt(L.UiCard));
+			if (bArmed)
+			{
+				DrawPickedFrame(SX, Y, SlotW, H);
+			}
 			DrawIcon(SpellIcon(Spell), SX + (SlotW - L.CardIcon) * Half, Y + Pad, L.CardIcon, bReady ? FLinearColor::White : YJJUI::Muted);
 			DrawLabel(YJJLoc::Get(TEXT("Key.") + Key), SX + Pad, Y + Pad * Half, L.SmallText, YJJUI::Paper);
 			DrawLabel(YJJLoc::Format(TEXT("Spell.Lv"), { Current->SpellLevel(Spell) }), SX + SlotW - Pad, Y + Pad * Half, L.SmallText, YJJUI::Highlight, 1.f);

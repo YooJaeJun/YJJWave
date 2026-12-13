@@ -43,9 +43,13 @@ void AYJJWavePlayerController::PlayerTick(float DeltaTime)
 		if (Touches.Num() == 0 && GetMousePosition(MouseX, MouseY))
 		{
 			const FVector2f Mouse(MouseX, MouseY);
-			if (HUD->UsingTouchPointer() && !Mouse.Equals(LastMouse))
+			if (!Mouse.Equals(LastMouse))
 			{
-				HUD->ClearTouchPointer();
+				HUD->SetPadInput(false);
+				if (HUD->UsingTouchPointer())
+				{
+					HUD->ClearTouchPointer();
+				}
 			}
 			LastMouse = Mouse;
 		}
@@ -130,6 +134,15 @@ bool AYJJWavePlayerController::InputKey(const FInputKeyEventArgs& Params)
 	if (AYJJWaveHUD* HUD = WaveHUD())
 	{
 		const bool bPressed = Params.Event == IE_Pressed || Params.Event == IE_DoubleClick;
+		// 마지막에 쓴 입력 장치: 패드 버튼을 누르면 패드, 마우스를 누르면 마우스 (금테 포커스를 보일지 정한다)
+		if (bPressed && Params.Key.IsGamepadKey())
+		{
+			HUD->SetPadInput(true);
+		}
+		else if (Params.Key.IsMouseButton())
+		{
+			HUD->SetPadInput(false);
+		}
 		if (Params.Key.IsMouseButton() && Touches.Num() == 0)
 		{
 			HUD->ClearTouchPointer();

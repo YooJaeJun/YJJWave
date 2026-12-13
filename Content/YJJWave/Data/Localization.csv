@@ -160,6 +160,7 @@ Boil.Bones,뼈 +{0}%,Bones +{0}%,
 UI.Fever,끓어 넘친다! FEVER!,Boiling over! FEVER!,배너
 UI.Massacre,학살! {0}마리,Massacre! {0},연속 처치가 단계를 넘을 때
 UI.BossDown,보스 처치!,Boss down!,
+UI.GoldShort,금화가 모자라다 ({0} 더),Not enough gold ({0} more),금화 부족 배너
 Card.Flood,쌀 한 가마니,Sack of Rice,
 Card.QuickFeet,고춧가루,Chili Powder,
 Card.ThickArmor,사골 뼈,Marrow Bone,

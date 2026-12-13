@@ -882,10 +882,16 @@ void AYJJWaveHUD::HandleMouseDown(bool bRight)
 
 	if (const FYJJButton* Button = ButtonAt(ToVirtual(Mouse)))
 	{
-		FYJJAudio::Play(this, SoundClick);
+		// 고르는 버튼(막사·주문·영웅·칸·스테이지)은 고르는 소리, 양념 카드는 판에서 고른 소리, 나머지는 딸깍
+		const EButton Kind = static_cast<EButton>(Button->Kind);
+		const bool bSelect = Kind == EButton::BuildCard || Kind == EButton::Spell || Kind == EButton::HeroPick || Kind == EButton::BookPick || Kind == EButton::WorldStage || Kind == EButton::Seasoning || Kind == EButton::Loot;
+		if (Kind != EButton::Card)
+		{
+			FYJJAudio::Play(this, bSelect ? SoundSelect : SoundClick);
+		}
 		ClickFlashRect = Button->Rect;
 		ClickFlashStart = AnimClock;
-		switch (static_cast<EButton>(Button->Kind))
+		switch (Kind)
 		{
 		case EButton::BuildCard:
 			// 누르면 그 카드 아래 구매 팝업, 같은 카드나 다른 카드를 누르면 닫힌다
@@ -920,10 +926,16 @@ void AYJJWaveHUD::HandleMouseDown(bool bRight)
 			PickSeasoning(Button->Index);
 			break;
 		case EButton::Buy:
-			Current->Buy(BuyPopupFor, Button->Index);
+			if (!Current->Buy(BuyPopupFor, Button->Index))
+			{
+				WarnGoldShort(Current->Gold, Current->BuyCost(BuyPopupFor, Button->Index));
+			}
 			break;
 		case EButton::PlotUpgrade:
-			Current->Upgrade(RingPlot);
+			if (!Current->Upgrade(RingPlot))
+			{
+				WarnGoldShort(Current->Gold, Current->UpgradeCost(RingPlot));
+			}
 			break;
 		case EButton::PlotSell:
 			Current->Sell(RingPlot);
@@ -1171,12 +1183,17 @@ void AYJJWaveHUD::ClickWorld()
 	}
 	if (Current->Plots[Plot].Building == INDEX_NONE)
 	{
-		Current->Build(Plot, SelectedBuilding);
+		// 잠긴 칸·고르지 않은 막사는 금화 탓이 아니니 알리지 않는다
+		if (!Current->Build(Plot, SelectedBuilding) && !Current->bGameOver && !Current->Plots[Plot].bLocked && Current->Loadout.Contains(SelectedBuilding))
+		{
+			WarnGoldShort(Current->Gold, Current->BuildCost(SelectedBuilding));
+		}
 	}
 	else
 	{
 		// 지은 막사는 바로 업그레이드하지 않고 링 메뉴를 연다
 		RingPlot = Plot;
+		FYJJAudio::Play(this, SoundSelect);
 	}
 }
 
@@ -1903,7 +1920,7 @@ int32 AYJJWaveHUD::NextMassacreStep(int32 After)
 	return TNumericLimits<int32>::Max();
 }
 
-void AYJJWaveHUD::AddBanner(const FString& Text, const FLinearColor& Color)
+void AYJJWaveHUD::AddBanner(const FString& Text, const FLinearColor& Color, FName Sound)
 {
 	// 한 번에 BannerMax 개까지: 넘치면 가장 오래된 것부터 내린다
 	const int32 Max = FMath::Max(FMath::RoundToInt(UI().BannerMax), 1);
@@ -1911,7 +1928,7 @@ void AYJJWaveHUD::AddBanner(const FString& Text, const FLinearColor& Color)
 	{
 		Banners.RemoveAt(0);
 	}
-	FYJJAudio::Play(this, SoundBanner);
+	FYJJAudio::Play(this, Sound);
 	FYJJBanner& Banner = Banners.AddDefaulted_GetRef();
 	Banner.Text = Text;
 	Banner.Color = Color;
@@ -1920,6 +1937,16 @@ void AYJJWaveHUD::AddBanner(const FString& Text, const FLinearColor& Color)
 void AYJJWaveHUD::Shake()
 {
 	ShakeLeft = UI().ShakeTime;
+}
+
+void AYJJWaveHUD::WarnGoldShort(int32 Gold, int32 Cost)
+{
+	if (Gold >= Cost || (GoldShortAt >= 0.f && AnimClock - GoldShortAt < UI().GoldShortGap))
+	{
+		return;
+	}
+	GoldShortAt = AnimClock;
+	AddBanner(YJJLoc::Format(TEXT("UI.GoldShort"), { FormatCount(Cost - Gold) }), YJJUI::Bad, SoundDenied);
 }
 
 void AYJJWaveHUD::UpdateBanners(float Dt)

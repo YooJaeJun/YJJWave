@@ -574,8 +574,6 @@ struct FYJJUILayout
 	UPROPERTY() float RefitBarH = 0.f;   // 정비 남은 시간 막대 높이
 	UPROPERTY() float RefitBarBackAlpha = 0.f;   // 막대 바탕 진하기
 	UPROPERTY() float RefitBarWarn = 0.f;   // 남은 비율이 이보다 적으면 빨강
-	UPROPERTY() float SynergyLinkWidth = 0.f;   // 이웃 효과 선 굵기
-	UPROPERTY() float SynergyLinkAlpha = 0.f;   // 이웃 효과 선 진하기
 	UPROPERTY() float EmptyPlotCol = 0.f;   // Buildings.png 빈 칸
 	UPROPERTY() float StallTintPerLevel = 0.f;   // 늘어짐: 단계마다 전장이 붉어지는 진하기
 	UPROPERTY() float StallTintMax = 0.f;   // 늘어짐: 붉은 기운 최대 진하기
@@ -733,7 +731,7 @@ struct FYJJUILayout
 	UPROPERTY() float CardIcon = 0.f;   // 카드 아이콘 크기
 	UPROPERTY() float CardBuildingX = 0.f;   // 병영 카드: 막사 그림 가운데 (카드 너비 비율)
 	UPROPERTY() float CardUnitX = 0.f;
-	UPROPERTY() float CardDotScale = 0.f;   // 병영 카드: 막사 도트를 상자 창 그림의 몇 배로 (정수)
+	UPROPERTY() float CardBuildingMaxW = 0.f;   // 병영 카드: 막사 그림 칸이 넘지 않는 너비 (카드 너비 비율)
 	UPROPERTY() float BoxMaxDot = 0.f;   // 상자 창 그림 도트 하나 최대 크기 (가상 px, 큰 유닛이 칸을 넘지 않게)
 	UPROPERTY() float GroundDot = 0.f;   // 땅 그림 도트 한 칸 px (타이틀 바닥을 정수 배로)
 	UPROPERTY() float CardBuildingArtH = 0.f;   // 병영 카드: 막사 그림 칸 중 발 위로 보이는 높이 비율 (카드에 들어가는 배율 고르기)
@@ -848,6 +846,7 @@ struct FYJJUILayout
 	UPROPERTY() float MilestoneFirst = 0.f;   // 첫 물량 배너: 아군이 이 수를 넘을 때
 	UPROPERTY() float MilestoneFactor = 0.f;   // 다음 물량 배너는 이 배수
 	UPROPERTY() float MassacreFirst = 0.f;   // 첫 학살 배너: 연속 처치가 이 수를 넘을 때 (다음은 100·200·300·500·1000…)
+	UPROPERTY() float GoldShortGap = 0.f;   // 금화 부족 배너를 연타해도 다시 띄우기까지 초
 	UPROPERTY() float BannerMax = 0.f;   // 한 번에 떠 있는 배너 최대 수 (넘치면 오래된 것부터 내린다)
 	UPROPERTY() float ShakeTime = 0.f;   // 화면 흔들림 시간
 	UPROPERTY() float ShakePixels = 0.f;   // 화면 흔들림 세기 (픽셀)

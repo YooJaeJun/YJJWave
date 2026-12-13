@@ -189,6 +189,8 @@ public:
 	/** 진짜 마우스를 쓰면 손가락 자리를 버리고 마우스 자리로 돌아간다 (터치 뒤 마우스가 먹통이 되지 않게) */
 	void ClearTouchPointer() { bTouchPointer = false; }
 	bool UsingTouchPointer() const { return bTouchPointer; }
+	/** 마지막 입력이 패드였나 (패드면 기본 버튼 금테 포커스를 보이고, 마우스를 쓰면 숨긴다) */
+	void SetPadInput(bool bPad) { bPadInput = bPad; }
 	/** 두 번째 손가락이 닿으면: 누르던 클릭·끌기를 취소한다 */
 	void CancelPointer() { bLeftDown = bLeftDragged = false; }
 	/** 두 손가락 확대·이동: 시작 → (손가락 사이 비율, 가운데 자리) */
@@ -452,6 +454,8 @@ private:
 	void DrawBoxUnit(int32 Unit, float CenterX, float FootY, const FLinearColor& Tint, int32 DotScale = 1);
 	/** 전투와 같은 비율의 병영 그림 (Buildings.png 1단계) */
 	void DrawBoxBuilding(int32 Building, float CenterX, float FootY, const FLinearColor& Tint, int32 DotScale = 1);
+	/** 병영 카드 막사: 정해진 칸 크기(가상 좌표)로 부드럽게 줄여 그린다 (손그림이라 정수 배에 묶지 않는다) */
+	void DrawCardBuilding(int32 Building, float CenterX, float FootY, float Size);
 	/** 상자 그림 도트 하나의 화면 px: 전투 크기 × BoxMapScale 을 가장 가까운 정수로 (최소 1) */
 	float BoxDotPixels(float DrawSize, float CellDots) const;
 	/** 병영이 하는 일 한 줄 (몇 초마다 몇 명 / 금화 / 뼈 / 투척 / 이웃) */
@@ -519,8 +523,6 @@ private:
 	void DrawLine(const FVector2f& A, const FVector2f& B, const FLinearColor& Color, float Thickness);
 	/** 출전 표시: 오른쪽 아래 모서리(Right, Bottom) 에 초록 체크 (먹선 테두리) */
 	void DrawCheckMark(float Right, float Bottom);
-	/** 두 진지 칸 병영 사이에 이웃 효과가 있는가 (어느 쪽이든) */
-	bool PlotsLinked(int32 A, int32 B) const;
 	void AddButton(EButton Kind, int32 Index, float X, float Y, float W, float H);
 	const FYJJButton* ButtonAt(const FVector2f& Virtual) const;
 	FVector2f MouseScreen() const;
@@ -568,7 +570,9 @@ private:
 	static float* OptionVolume(int32 Row);
 	void DrawBanners();
 	void UpdateBanners(float Dt);
-	void AddBanner(const FString& Text, const FLinearColor& Color);
+	void AddBanner(const FString& Text, const FLinearColor& Color, FName Sound = SoundBanner);
+	/** 금화가 모자라 못 지을 때 배너로 알린다 (Gold >= Cost 면 안 띄움, 연타는 GoldShortGap 초에 한 번) */
+	void WarnGoldShort(int32 Gold, int32 Cost);
 	void Shake();
 	float PerkRadius(EYJJPerkKind Kind) const;
 	FVector2f WorldToVirtual(const FVector2f& World) const;
@@ -619,6 +623,10 @@ private:
 	/** 방금 누른 버튼 자리 (가상 좌표)와 누른 시각 (AnimClock, 음수 = 없음) */
 	FBox2f ClickFlashRect = FBox2f(ForceInit);
 	float ClickFlashStart = -1.f;
+	/** 마지막 입력이 패드면 true (마우스를 움직이거나 누르면 false) */
+	bool bPadInput = false;
+	/** 금화 부족 배너를 마지막으로 띄운 시각 (AnimClock, 음수 = 없음) */
+	float GoldShortAt = -1.f;
 	/** 큰 유닛마다 한 장 (Units.csv BigRow 번호, Big_이름.png). 이번 판에 나오는 것만 올라가 있다 (나머지는 Texture 가 비어 있다) */
 	TArray<FYJJAtlas> BigAtlases;
 	/** 백그라운드로 푸는 중인 큰 유닛 그림 (BigRow, 푼 결과) */
@@ -852,6 +860,8 @@ private:
 	inline static const TCHAR* const LanguageCodes[NumLanguages] = { TEXT("ko"), TEXT("en") };
 	inline static const TCHAR* const VolumeKeys[NumVolumeRows] = { TEXT("Option.Music"), TEXT("Option.Sfx"), TEXT("Option.Voice"), TEXT("Option.Shake") };
 	inline static const FName SoundBanner = TEXT("Banner");
+	inline static const FName SoundSelect = TEXT("Select");
+	inline static const FName SoundDenied = TEXT("Denied");
 	static constexpr const TCHAR* BaseFontPath = TEXT("/Engine/EngineFonts/Roboto.Roboto");
 	static constexpr const TCHAR* FontFolder = TEXT("YJJWave/Fonts");
 	static constexpr const TCHAR* KoreanFontFile = TEXT("DoHyeon-Regular.ttf");

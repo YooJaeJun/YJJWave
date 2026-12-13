@@ -591,9 +591,9 @@ void AYJJWaveHUD::DrawRing(float X, float Y, float W, float H, float Thick, cons
 void AYJJWaveHUD::DrawPickedFrame(float X, float Y, float W, float H)
 {
 	const FYJJUILayout& L = UI();
-	const float Pulse = Half + Half * FMath::Sin(AnimClock * L.GlowSpeed);
-	DrawRing(X - L.PickedFrameW, Y - L.PickedFrameW, W + L.PickedFrameW * Twice, H + L.PickedFrameW * Twice, L.PickedGlowW, YJJUI::WithAlpha(YJJUI::Highlight, L.PickedGlowAlpha * (Half + Half * Pulse)));
-	DrawRing(X, Y, W, H, L.PickedFrameW, FMath::Lerp(YJJUI::Gold, YJJUI::Highlight, Pulse));
+	// 얇은 금테 + 바깥 옅은 빛. 깜빡이지 않아 눈에 덜 띄지만 테가 또렷해 고른 칸은 확실히 보인다
+	DrawRing(X - L.PickedFrameW, Y - L.PickedFrameW, W + L.PickedFrameW * Twice, H + L.PickedFrameW * Twice, L.PickedGlowW, YJJUI::WithAlpha(YJJUI::Highlight, L.PickedGlowAlpha));
+	DrawRing(X, Y, W, H, L.PickedFrameW, YJJUI::Highlight);
 }
 
 void AYJJWaveHUD::DrawClickFlash()

@@ -8,7 +8,7 @@ Death,SFX_Death,0.25,Sfx,0.06,0.8,1.25,쓰러짐
 MeteorFall,SFX_MeteorFall,0.6,Sfx,0,1,1,유성 시전
 MeteorBoom,SFX_MeteorBoom,1,Sfx,0.1,0.9,1.05,유성 폭발
 Rally,SFX_Rally,0.6,Sfx,0,1,1,돌격 함성
-Build,SFX_Build,0.5,Sfx,0.05,0.95,1.05,병영 건설
+Build,SFX_Build,0.7,Sfx,0.05,0.95,1.05,병영 건설
 Upgrade,SFX_Upgrade,0.5,Sfx,0.05,1,1,병영 강화
 Buy,SFX_Buy,0.5,Sfx,0.05,1,1.1,병사 즉시 구매
 Card,SFX_Card,0.6,Sfx,0,1,1,카드 고름
@@ -48,6 +48,11 @@ ScoopMiss,SFX_PotOverflow,0.35,Sfx,0.1,1.4,1.5,금빛 김이 피식 꺼짐 (아�
 BoilUp,SFX_BoilUp,0.45,Sfx,0.3,1,1,끓기 단계가 오름
 Fever,SFX_Fever,0.65,Sfx,0.5,1,1,FEVER 돌입
 Recipe,SFX_Recipe,0.6,Sfx,0.3,1,1,새 요리를 찾음
+CardShow,SFX_Card,0.6,Sfx,0.2,0.95,1.05,양념 카드 셋이 펼쳐짐
+CardPick,SFX_Upgrade,0.6,Sfx,0.2,1.15,1.2,양념 카드를 고름 (직접·저절로)
+Spend,SFX_Buy,0.35,Sfx,0.05,0.95,1.05,금화를 쓰거나 돌려받음 (짓기·강화·팔기)
+Select,SFX_Star,0.3,Sfx,0.05,0.8,0.9,막사·주문·칸·스테이지 고르기
+Denied,SFX_Defeat,0.4,Sfx,0.3,1.35,1.45,금화 부족 등 안 될 때
 Voice_Boar,VO_Boar_0,0.35,Voice,0.6,0.85,1.15,멧돼지
 Voice_Squirrel,VO_Squirrel_0,0.3,Voice,0.4,0.95,1.2,다람쥐
 Voice_BearChief,VO_BearChief_0,0.85,Voice,1,1,1,곰 족장

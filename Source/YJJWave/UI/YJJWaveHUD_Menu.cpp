@@ -62,7 +62,8 @@ void AYJJWaveHUD::DrawMenuButton(EButton Kind, int32 Index, float X, float Y, fl
 	const bool bHover = Hover && Hover->Kind == static_cast<int32>(Kind) && Hover->Index == Index && Hover->Rect.Min == FVector2f(X, Y);
 	const FLinearColor Tint = bHighlight ? YJJUI::Highlight : (bHover ? FMath::Lerp(YJJUI::PanelTint, YJJUI::Highlight, Half) : YJJUI::PanelTint);
 	DrawPanel(X, Y, W, H, Tint, FMath::RoundToInt(UI().UiCard));
-	if (bHighlight)
+	// 금테 포커스는 패드로 고를 때만 (마우스면 손 가는 곳이 곧 포커스라 테가 거슬린다)
+	if (bHighlight && bPadInput)
 	{
 		DrawPickedFrame(X, Y, W, H);
 	}
@@ -452,6 +453,18 @@ void AYJJWaveHUD::DrawBoxBuilding(int32 Building, float CenterX, float FootY, co
 	const FVector2f TopLeft = SnapToScreen(FVector2f(CenterX, FootY)) - FVector2f(FMath::RoundToFloat(Screen * Half), FMath::RoundToFloat(Screen * L.PlotAnchor));
 	const FYJJQuadBatch Batch = BeginPointBatch(Canvas->Canvas, BuildingAtlas.Texture, 1);
 	AddQuad(Batch, TopLeft, FVector2f(Screen), BuildingAtlas.UV(YJJData::Building(Building).AtlasCol, 0), BuildingAtlas.CellUV, Tint, false);
+}
+
+void AYJJWaveHUD::DrawCardBuilding(int32 Building, float CenterX, float FootY, float Size)
+{
+	if (!YJJData::Buildings().IsValidIndex(Building) || !BuildingAtlas.Texture || !BuildingAtlas.Texture->GetResource() || Size <= 0.f)
+	{
+		return;
+	}
+	const float Screen = Size * ViewScale;
+	const FVector2f TopLeft = SnapToScreen(FVector2f(CenterX, FootY)) - FVector2f(Screen * Half, Screen * UI().PlotAnchor);
+	const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, BuildingAtlas.Texture, 1);
+	AddQuad(Batch, TopLeft, FVector2f(Screen), BuildingAtlas.UV(YJJData::Building(Building).AtlasCol, 0), BuildingAtlas.CellUV, FLinearColor::White, false);
 }
 
 void AYJJWaveHUD::DrawCheckMark(float Right, float Bottom)

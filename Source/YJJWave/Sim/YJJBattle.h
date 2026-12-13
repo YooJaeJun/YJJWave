@@ -485,4 +485,7 @@ private:
 	inline static const FName SoundBoilUp = TEXT("BoilUp");
 	inline static const FName SoundFever = TEXT("Fever");
 	inline static const FName SoundRecipe = TEXT("Recipe");
+	inline static const FName SoundCardShow = TEXT("CardShow");
+	inline static const FName SoundCardPick = TEXT("CardPick");
+	inline static const FName SoundSpend = TEXT("Spend");
 };
