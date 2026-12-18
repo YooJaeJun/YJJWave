@@ -113,6 +113,12 @@ private:
 	int64 DenseVisibleSum = 0;
 	double DenseWaitMsSum = 0.0;
 	double DenseReorderMsSum = 0.0;
+	// 밀집 구간 프레임 나눠 보기: 게임 스레드·렌더 스레드·GPU·HUD 전체
+	double DenseGameThreadMsSum = 0.0;
+	double DenseRenderThreadMsSum = 0.0;
+	double DenseGpuMsSum = 0.0;
+	double DenseHudMsSum = 0.0;
+	int64 DenseBigDrawnSum = 0;
 	FRandomStream Random;
 	// 밸런스 기록
 	FYJJWaveSample Wave;

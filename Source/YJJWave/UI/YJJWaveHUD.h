@@ -6,6 +6,7 @@
 #include "GameFramework/HUD.h"
 #include "HAL/IConsoleManager.h"
 #include "Render/YJJPointTexture.h"
+#include "Render/YJJSpriteRenderItem.h"
 #include "Render/YJJTextureLoader.h"
 #include "Sim/YJJHorde.h"
 #include "Sim/YJJWaveTypes.h"
@@ -219,7 +220,11 @@ public:
 	void SetBuyPopup(int32 Building) { BuyPopupFor = Building; SelectedBuilding = Building == INDEX_NONE ? SelectedBuilding : Building; }
 	/** 지난 프레임 DrawUnits 의 CPU 시간 (화면 안 유닛 고르기·정렬·사각형 넣기) */
 	float LastUnitDrawMs() const { return UnitDrawMs; }
+	/** 지난 DrawHUD 전체에 걸린 CPU 시간 (유닛 그리기 포함) */
+	float LastHudDrawMs() const { return static_cast<float>(HudDrawSeconds * MsPerSecond); }
 	int32 LastVisibleUnits() const { return Sorted.Num(); }
+	/** 지난 프레임 큰 그림(고해상도 아틀라스)으로 따로 그린 유닛 수 = 작은 유닛 배치가 끊긴 횟수 */
+	int32 LastBigDrawn() const { return BigSorted.Num(); }
 	void SetTreeOpen(bool bOpen) { bTreeOpen = bOpen; }
 	/** 월드맵 영웅 고르기를 연다 (그 스테이지로 출전, INDEX_NONE 이면 닫기) */
 	/** 국자 뜨기가 다 멈췄나 (이제 카드를 고를 수 있다) */
@@ -317,8 +322,14 @@ private:
 	void DrawUnits();
 	/** Sorted[Begin, End) 작은 유닛을 인스턴싱 한 번으로 */
 	void DrawSmallUnits(int32 Begin, int32 End);
-	/** 큰 유닛 하나 (고해상도 아틀라스) */
+	/** 큰 유닛 하나 (고해상도 아틀라스, 따로 한 배치) */
 	void DrawBigUnit(int32 Slot);
+	/** 큰 유닛 사각형 하나 채우기 (TextureSlot = FYJJSpriteInstance 그림 칸). ParallelFor 안에서 부른다: 읽기만 */
+	void FillBigSprite(FYJJSpriteInstance& Sprite, const FYJJHordeView& Horde, int32 Slot, const FYJJAtlas& BigAtlas, int32 TextureSlot) const;
+	/** 이번 프레임 화면에 많은 큰 그림부터 작은 유닛 배치에 섞을 것을 고른다 (BigRowCount → BigRowSlot, BatchedBig) */
+	void PickBatchedBigArt();
+	/** 작은 유닛 배치에 섞어 그리는 큰 유닛이면 그 큰 그림 번호 (BatchedBig), 아니면 INDEX_NONE */
+	int32 BatchedBigSlot(const FYJJUnitDef& Def) const { return !Def.bCamp && BigRowSlot.IsValidIndex(Def.BigRow) ? BigRowSlot[Def.BigRow] : INDEX_NONE; }
 	/** 유닛 그림 칸: 공격 > 맞음 > 걷기 > 숨쉬기 (ParallelFor 안에서 부른다: 읽기만) */
 	/** OutSub: 그 칸 안에서 얼마나 진행했나 (0~1, 큰 유닛 중간 프레임용) */
 	int32 PickFrame(const FYJJHordeView& Horde, int32 Slot, float* OutSub = nullptr) const;
@@ -654,6 +665,8 @@ private:
 	TArray<TPair<int32, TFuture<FYJJDecodedArt>>> PendingBigArt;
 	/** 유닛 그림이 있는 아틀라스와 줄 (큰 유닛은 BigUnits.png) */
 	const FYJJAtlas* BigAtlasFor(const FYJJUnitDef& Def) const { return BigAtlases.IsValidIndex(Def.BigRow) && BigAtlases[Def.BigRow].Texture && BigAtlases[Def.BigRow].Texture->GetResource() ? &BigAtlases[Def.BigRow] : nullptr; }
+	/** 큰 유닛 그림을 다 읽었나 (일꾼 스레드에서도 부른다: GetResource 는 게임 스레드에서만 부를 수 있어 텍스처만 본다. MakeTexture 가 바로 리소스를 만든다) */
+	bool HasBigArt(const FYJJUnitDef& Def) const { return BigAtlases.IsValidIndex(Def.BigRow) && BigAtlases[Def.BigRow].Texture; }
 	const FYJJAtlas* SmoothAtlasFor(const FYJJUnitDef& Def) const { return Def.HasSmoothRow() && SmoothAtlas.Texture && SmoothAtlas.Texture->GetResource() ? &SmoothAtlas : nullptr; }
 	const FYJJAtlas& AtlasFor(const FYJJUnitDef& Def) const { const FYJJAtlas* Big = BigAtlasFor(Def); const FYJJAtlas* Smooth = SmoothAtlasFor(Def); return Big ? *Big : (Smooth ? *Smooth : UnitAtlas); }
 	/** 큰 유닛 그림은 한 장에 한 유닛이라 줄 0 */
@@ -662,8 +675,14 @@ private:
 	bool IsSmoothDrawn(const FYJJUnitDef& Def) const { return SmoothAtlasFor(Def) || (BigAtlasFor(Def) && Def.IsSmoothArt()); }
 	/** 그림 칸에서 발 세로 위치 (유닛별, 없으면 FootAnchor) */
 	float FootYFor(const FYJJUnitDef& Def) const { return Def.FootY > 0.f ? Def.FootY : UI().FootAnchor; }
-	/** 큰 유닛만 따로 그리는 목록 */
+	/** 큰 유닛만 따로 그리는 목록 (작은 유닛 배치에 섞지 못한 것: 진지·드문 큰 그림) */
 	TArray<int32> BigSorted;
+	/** 이번 프레임 화면 안 큰 유닛 수 (BigRow 마다, 진지 빼고) */
+	TArray<int32> BigRowCount;
+	/** BigRow → 작은 유닛 배치에 섞는 큰 그림 번호 (BatchedBig), 아니면 INDEX_NONE */
+	TArray<int32> BigRowSlot;
+	/** 작은 유닛 배치에 같이 묶는 큰 그림 (셰이더 BigTexture0~3) */
+	TArray<const FTexture*, TFixedAllocator<FYJJSpriteInstance::MaxBigSlots>> BatchedBig;
 	/** 이번 프레임 화면 안 적 진지 (건물 모양 그림자) */
 	TArray<int32> CampSlots;
 	/** 이번 프레임 성벽 조각 (밑동 Y 순서) */
@@ -755,6 +774,7 @@ private:
 	int32 ForcedHoverPerk = INDEX_NONE;
 	float FrameMs = 0.f;
 	float UnitDrawMs = 0.f;
+	double HudDrawSeconds = 0.0;
 	/** 숨쉬기 그림 시계 (실제 시간) */
 	float AnimClock = 0.f;
 

@@ -11,11 +11,15 @@
 #include "UnrealClient.h"
 #include "YJJSpriteShaders.h"
 
-TArray<FYJJSpriteInstance>& FYJJSpriteRenderItem::Add(FCanvas* Canvas, const FTexture* Texture, int32 Count, const FTexture* Smooth)
+TArray<FYJJSpriteInstance>& FYJJSpriteRenderItem::Add(FCanvas* Canvas, const FTexture* Texture, int32 Count, const FTexture* Smooth, TConstArrayView<const FTexture*> Big)
 {
 	TSharedRef<FYJJSpriteBatchData> Batch = MakeShared<FYJJSpriteBatchData>();
 	Batch->Texture = Texture;
 	Batch->Smooth = Smooth ? Smooth : Texture;
+	for (int32 Index = 0; Index < FYJJSpriteInstance::MaxBigSlots; ++Index)
+	{
+		Batch->Big[Index] = Big.IsValidIndex(Index) && Big[Index] ? Big[Index] : Texture;
+	}
 	Batch->Instances.SetNumUninitialized(Count);
 	const FRenderTarget* Target = Canvas->GetRenderTarget();
 	Batch->ViewSize = Target ? Target->GetSizeXY() : FIntPoint(1, 1);
@@ -93,9 +97,22 @@ void FYJJSpriteRenderItem::Draw(FRHICommandList& RHICmdList, const FYJJSpriteBat
 	FYJJSpritePS::FParameters PixelParameters;
 	PixelParameters.SpriteTexture = Batch.Texture->TextureRHI;
 	PixelParameters.SpriteSampler = Batch.Texture->SamplerStateRHI;
-	const FTexture* Smooth = Batch.Smooth->TextureRHI ? Batch.Smooth : Batch.Texture;
+	const auto Usable = [&Batch](const FTexture* Texture) { return Texture && Texture->TextureRHI ? Texture : Batch.Texture; };
+	const FTexture* Smooth = Usable(Batch.Smooth);
 	PixelParameters.SmoothTexture = Smooth->TextureRHI;
 	PixelParameters.SmoothSampler = Smooth->SamplerStateRHI;
+	const FTexture* Big0 = Usable(Batch.Big[0]);
+	const FTexture* Big1 = Usable(Batch.Big[1]);
+	const FTexture* Big2 = Usable(Batch.Big[2]);
+	const FTexture* Big3 = Usable(Batch.Big[3]);
+	PixelParameters.BigTexture0 = Big0->TextureRHI;
+	PixelParameters.BigSampler0 = Big0->SamplerStateRHI;
+	PixelParameters.BigTexture1 = Big1->TextureRHI;
+	PixelParameters.BigSampler1 = Big1->SamplerStateRHI;
+	PixelParameters.BigTexture2 = Big2->TextureRHI;
+	PixelParameters.BigSampler2 = Big2->SamplerStateRHI;
+	PixelParameters.BigTexture3 = Big3->TextureRHI;
+	PixelParameters.BigSampler3 = Big3->SamplerStateRHI;
 	PixelParameters.Gamma = Batch.Gamma;
 	SetShaderParameters(RHICmdList, PixelShader, PixelShader.GetPixelShader(), PixelParameters);
 

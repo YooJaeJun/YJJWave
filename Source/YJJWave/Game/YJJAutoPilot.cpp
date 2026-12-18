@@ -3,6 +3,8 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Misc/App.h"
+#include "RHI.h"
+#include "RenderCore.h"
 #include "Sim/YJJBattle.h"
 #include "UI/YJJWaveHUD.h"
 #include "YJJWave.h"
@@ -139,8 +141,13 @@ void FYJJAutoPilot::Tick(float RealDeltaSeconds)
 		}
 		DenseWaitMsSum += Mode->LastSimWaitMs();
 		DenseReorderMsSum += Battle.Horde.LastReorderMs();
+		DenseGameThreadMsSum += FPlatformTime::ToMilliseconds(GGameThreadTime);
+		DenseRenderThreadMsSum += FPlatformTime::ToMilliseconds(GRenderThreadTime);
+		DenseGpuMsSum += FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles());
 		if (HUD)
 		{
+			DenseHudMsSum += HUD->LastHudDrawMs();
+			DenseBigDrawnSum += HUD->LastBigDrawn();
 			DenseUnitDrawMsSum += HUD->LastUnitDrawMs();
 			DenseVisibleSum += HUD->LastVisibleUnits();
 		}
@@ -596,4 +603,6 @@ void FYJJAutoPilot::Finish(const FYJJBattle& Battle)
 	UE_LOG(LogYJJWave, Display, TEXT("[AutoPilot] PHASE 격자 %.2fms · 생각·이동(병렬) %.2fms · 전투 %.2fms · 정리 %.2fms · 재배치(마지막) %.2fms | 유닛 그리기 CPU %.2fms (화면 안 %.0f마리) | 시뮬 대기 %.2fms"),
 		DensePhaseMsSum[static_cast<int32>(EYJJHordePhase::Grid)] / DenseCount, DensePhaseMsSum[static_cast<int32>(EYJJHordePhase::Think)] / DenseCount, DensePhaseMsSum[static_cast<int32>(EYJJHordePhase::Combat)] / DenseCount, DensePhaseMsSum[static_cast<int32>(EYJJHordePhase::Cleanup)] / DenseCount, DenseReorderMsSum / DenseCount,
 		DenseUnitDrawMsSum / DenseCount, static_cast<double>(DenseVisibleSum) / DenseCount, DenseWaitMsSum / DenseCount);
+	UE_LOG(LogYJJWave, Display, TEXT("[AutoPilot] THREAD 게임 스레드 %.2fms (HUD 전체 %.2fms) · 렌더 스레드 %.2fms · GPU %.2fms | 큰 그림으로 따로 그린 유닛 %.0f마리"),
+		DenseGameThreadMsSum / DenseCount, DenseHudMsSum / DenseCount, DenseRenderThreadMsSum / DenseCount, DenseGpuMsSum / DenseCount, static_cast<double>(DenseBigDrawnSum) / DenseCount);
 }

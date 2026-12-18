@@ -11,11 +11,16 @@ class FTexture;
 struct FYJJSpriteInstance
 {
 	FVector4f Rect;     // 가운데 x, y, 반너비, 반높이 (화면 픽셀)
-	FVector4f UV;       // u0, v0, du, dv (du < 0 이면 좌우 뒤집힘). u0 에 SmoothUVOffset 을 더하면 둘째 그림(Smooth)에서 칠한다
+	FVector4f UV;       // u0, v0, du, dv (du < 0 이면 좌우 뒤집힘). u0 에 SlotOffset(칸) 을 더하면 그 그림에서 칠한다
 	FLinearColor Color;
 
-	/** 셰이더 SmoothUVOffset 과 같게: UV 는 0~1 이라 이만큼 더한 값은 둘째 그림 표시로 쓴다 */
-	static constexpr float SmoothUVOffset = 4.f;
+	/** 셰이더 SlotUVStride 와 같게: UV 는 0~1 이라 (칸 번호 × 이 값) 을 더해 어느 그림인지 표시한다 */
+	static constexpr float SlotUVStride = 4.f;
+	/** 그림 칸: 첫 그림, 매끈한 유닛, 큰 유닛 그림 (셰이더 BigTexture0~3) */
+	static constexpr int32 SlotSmooth = 1;
+	static constexpr int32 SlotFirstBig = 2;
+	static constexpr int32 MaxBigSlots = 4;
+	static constexpr float SlotOffset(int32 Slot) { return Slot * SlotUVStride; }
 };
 
 /** 렌더 스레드로 넘기는 한 덩어리 */
@@ -25,6 +30,8 @@ struct FYJJSpriteBatchData
 	const FTexture* Texture = nullptr;
 	/** 둘째 그림 (매끈한 유닛, 보간 샘플링). 없으면 첫 그림을 같이 묶는다 */
 	const FTexture* Smooth = nullptr;
+	/** 같은 배치에 섞는 큰 유닛 그림 (칸 SlotFirstBig 부터). 없으면 첫 그림을 묶는다 */
+	const FTexture* Big[FYJJSpriteInstance::MaxBigSlots] = {};
 	FIntPoint ViewSize = FIntPoint::ZeroValue;
 	float Gamma = 1.f;
 	ERHIFeatureLevel::Type FeatureLevel = ERHIFeatureLevel::SM5;
@@ -44,7 +51,7 @@ public:
 	virtual bool Render_GameThread(const FCanvas* Canvas, FCanvasRenderThreadScope& RenderScope) override;
 
 	/** 캔버스 지금 순서 자리에 덩어리 하나를 붙이고, Count 칸짜리 채울 배열을 돌려준다 */
-	static TArray<FYJJSpriteInstance>& Add(FCanvas* Canvas, const FTexture* Texture, int32 Count, const FTexture* Smooth = nullptr);
+	static TArray<FYJJSpriteInstance>& Add(FCanvas* Canvas, const FTexture* Texture, int32 Count, const FTexture* Smooth = nullptr, TConstArrayView<const FTexture*> Big = {});
 
 private:
 	static void Draw(FRHICommandList& RHICmdList, const FYJJSpriteBatchData& Batch);

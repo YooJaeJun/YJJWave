@@ -834,6 +834,7 @@ void AYJJWaveHUD::DrawUnits()
 	// (작은 유닛을 다 그린 뒤 몰아 그리면 앞에 선 졸병까지 영웅 뒤로 깔려 영웅이 땅에서 떠 보인다)
 	BigSorted.Reset();
 	CampSlots.Reset();
+	BigRowCount.Init(0, BigAtlases.Num());
 	for (int32 Index = 0; Index < Count; ++Index)
 	{
 		const FYJJUnitDef& Def = Defs[Horde.Type[Sorted[Index]]];
@@ -844,6 +845,10 @@ void AYJJWaveHUD::DrawUnits()
 		if (BigAtlasFor(Def))
 		{
 			BigSorted.Add(Index);
+			if (!Def.bCamp)
+			{
+				++BigRowCount[Def.BigRow];
+			}
 		}
 		else if (Def.BigRow != INDEX_NONE)
 		{
@@ -851,6 +856,10 @@ void AYJJWaveHUD::DrawUnits()
 			RequestBigArt(Horde.Type[Sorted[Index]]);
 		}
 	}
+	// 화면에 많은 큰 그림(승급한 베테랑·장군 등)은 작은 유닛 배치에 섞는다:
+	// 한 마리씩 따로 그리면 배치가 수천 번 끊겨 렌더 스레드·GPU 가 막힌다 (1만 대 1만에서 40fps → 섞으면 수백 fps)
+	PickBatchedBigArt();
+	BigSorted.RemoveAll([this, &Horde, &Defs](int32 Index) { return BatchedBigSlot(Defs[Horde.Type[Sorted[Index]]]) != INDEX_NONE; });
 	// 적 진지 그림자: 건물 모양을 눌러 오른쪽 뒤로 (진지 막사와 같은 방식). 유닛보다 먼저 땅에 깐다
 	if (CampShadowTexture && CampShadowTexture->GetResource())
 	{
@@ -904,8 +913,9 @@ void AYJJWaveHUD::DrawSmallUnits(int32 Begin, int32 End)
 	const FYJJUILayout& L = UI();
 	const bool bRally = Battle()->RallyLeft() > 0.f;
 	// 매끈한 작은 유닛(SmoothUnits.png)도 같은 배치에 섞어 앞뒤 순서를 지킨다 (u0 표시로 둘째 그림·보간)
+	// 많이 보이는 큰 그림도 같은 배치에 (그림 칸 SlotFirstBig 부터)
 	const FTexture* SmoothResource = SmoothAtlas.Texture ? SmoothAtlas.Texture->GetResource() : nullptr;
-	TArray<FYJJSpriteInstance>& Sprites = FYJJSpriteRenderItem::Add(Canvas->Canvas, WorldSpriteResource(UnitAtlas.Texture), End - Begin, SmoothResource);
+	TArray<FYJJSpriteInstance>& Sprites = FYJJSpriteRenderItem::Add(Canvas->Canvas, WorldSpriteResource(UnitAtlas.Texture), End - Begin, SmoothResource, BatchedBig);
 	ParallelFor(FMath::DivideAndRoundUp(End - Begin, SpriteChunk), [&](int32 Chunk)
 	{
 		const int32 ChunkEnd = FMath::Min(Begin + (Chunk + 1) * SpriteChunk, End);
@@ -913,6 +923,12 @@ void AYJJWaveHUD::DrawSmallUnits(int32 Begin, int32 End)
 		{
 			const int32 Slot = Sorted[Index];
 			const FYJJUnitDef& Def = Defs[Horde.Type[Slot]];
+			const int32 BigSlot = BatchedBigSlot(Def);
+			if (BigSlot != INDEX_NONE)
+			{
+				FillBigSprite(Sprites[Index - Begin], Horde, Slot, BigAtlases[Def.BigRow], FYJJSpriteInstance::SlotFirstBig + BigSlot);
+				continue;
+			}
 			const float Size = Def.DrawSize * Zoom;
 			const int32 Frame = PickFrame(Horde, Slot);
 			const FVector2f Feet = WorldToScreen(Horde.Pos[Slot]);
@@ -930,7 +946,7 @@ void AYJJWaveHUD::DrawSmallUnits(int32 Begin, int32 End)
 			const FYJJAtlas& Atlas = bSmooth ? SmoothAtlas : UnitAtlas;
 			const FVector2f UV0 = Atlas.UV(Frame, bSmooth ? Def.SmoothRow : Def.AtlasRow);
 			const bool bFlip = Horde.FaceLeft[Slot] != 0;
-			const float U0 = UV0.X + (bFlip ? Atlas.CellUV.X : 0.f) + (bSmooth ? FYJJSpriteInstance::SmoothUVOffset : 0.f);
+			const float U0 = UV0.X + (bFlip ? Atlas.CellUV.X : 0.f) + (bSmooth ? FYJJSpriteInstance::SlotOffset(FYJJSpriteInstance::SlotSmooth) : 0.f);
 			FYJJSpriteInstance& Sprite = Sprites[Index - Begin];
 			const FVector4f Rect = UnitRect(Horde, Slot, Size, Feet);
 			Sprite.Rect = bSmooth ? Rect : SnapRect(Rect);
@@ -944,27 +960,58 @@ void AYJJWaveHUD::DrawBigUnit(int32 Slot)
 {
 	const FYJJHordeView& Horde = View();
 	const FYJJUnitDef& Def = YJJData::Unit(Horde.Type[Slot]);
+	const FYJJAtlas& BigAtlas = *BigAtlasFor(Def);
+	// 매끈한 그림은 확대해도 보간 (점 샘플링하면 계단이 진다)
+	FYJJSpriteInstance& Sprite = FYJJSpriteRenderItem::Add(Canvas->Canvas, Def.IsSmoothArt() ? BigAtlas.Texture->GetResource() : WorldSpriteResource(BigAtlas.Texture), 1)[0];
+	FillBigSprite(Sprite, Horde, Slot, BigAtlas, 0);
+	// 적 진지는 밑동을 살짝 어둡게 (그림 안에서만): 땅에 묻힌 듯 붙어 보인다
+	if (Def.bCamp && CampShadowTexture && CampShadowTexture->GetResource())
+	{
+		DrawCampShadow(Slot, true);
+	}
+}
+
+void AYJJWaveHUD::FillBigSprite(FYJJSpriteInstance& Sprite, const FYJJHordeView& Horde, int32 Slot, const FYJJAtlas& BigAtlas, int32 TextureSlot) const
+{
+	const FYJJUnitDef& Def = YJJData::Unit(Horde.Type[Slot]);
 	const FYJJUILayout& L = UI();
 	const float Size = Def.DrawSize * Zoom;
 	const FVector2f Feet = WorldToScreen(Horde.Pos[Slot]);
 	float Sub = 0.f;
 	const int32 Frame = PickFrame(Horde, Slot, &Sub);
-	const FYJJAtlas& BigAtlas = *BigAtlasFor(Def);
 	const FVector2f UV0 = BigAtlas.UV(Frame, 0, FMath::Min(FMath::FloorToInt(Sub * BigAtlas.FrameMul), BigAtlas.FrameMul - 1));
 	const bool bFlip = Horde.FaceLeft[Slot] != 0;
-	// 매끈한 그림은 확대해도 보간 (점 샘플링하면 계단이 진다), 자리도 정수 px 로 끊지 않는다
-	const bool bSmooth = Def.IsSmoothArt();
-	FYJJSpriteInstance& Sprite = FYJJSpriteRenderItem::Add(Canvas->Canvas, bSmooth ? BigAtlas.Texture->GetResource() : WorldSpriteResource(BigAtlas.Texture), 1)[0];
-	Sprite.Rect = bSmooth ? UnitRect(Horde, Slot, Size, Feet) : SnapRect(UnitRect(Horde, Slot, Size, Feet));
-	Sprite.UV = bFlip
-		? FVector4f(UV0.X + BigAtlas.CellUV.X, UV0.Y, -BigAtlas.CellUV.X, BigAtlas.CellUV.Y)
-		: FVector4f(UV0.X, UV0.Y, BigAtlas.CellUV.X, BigAtlas.CellUV.Y);
+	// 매끈한 그림은 자리를 정수 px 로 끊지 않는다
+	const FVector4f Rect = UnitRect(Horde, Slot, Size, Feet);
+	Sprite.Rect = Def.IsSmoothArt() ? Rect : SnapRect(Rect);
+	const float U0 = UV0.X + (bFlip ? BigAtlas.CellUV.X : 0.f) + FYJJSpriteInstance::SlotOffset(TextureSlot);
+	Sprite.UV = FVector4f(U0, UV0.Y, bFlip ? -BigAtlas.CellUV.X : BigAtlas.CellUV.X, BigAtlas.CellUV.Y);
 	// AI 원화는 쨍해서 땅 위에 붙여 놓은 듯 뜬다 → 땅 빛(조금 어둡고 따뜻하게)을 곱한다
 	Sprite.Color = Horde.Flash[Slot] > 0.f ? YJJUI::HitTint : FLinearColor(L.ArtTintR, L.ArtTintG, L.ArtTintB, 1.f);
-	// 적 진지는 밑동을 살짝 어둡게 (그림 안에서만): 땅에 묻힌 듯 붙어 보인다
-	if (Def.bCamp && CampShadowTexture && CampShadowTexture->GetResource())
+}
+
+void AYJJWaveHUD::PickBatchedBigArt()
+{
+	BigRowSlot.Init(INDEX_NONE, BigAtlases.Num());
+	BatchedBig.Reset();
+	while (BatchedBig.Num() < FYJJSpriteInstance::MaxBigSlots)
 	{
-		DrawCampShadow(Slot, true);
+		int32 Best = INDEX_NONE;
+		for (int32 Row = 0; Row < BigRowCount.Num(); ++Row)
+		{
+			if (BigRowSlot[Row] == INDEX_NONE && BigRowCount[Row] > 0 && (Best == INDEX_NONE || BigRowCount[Row] > BigRowCount[Best]))
+			{
+				Best = Row;
+			}
+		}
+		if (Best == INDEX_NONE)
+		{
+			return;
+		}
+		const FYJJUnitDef* ArtOwner = YJJData::Units().FindByPredicate([Best](const FYJJUnitDef& Unit) { return Unit.BigRow == Best; });
+		UTexture2D* Texture = BigAtlases[Best].Texture;
+		BigRowSlot[Best] = BatchedBig.Num();
+		BatchedBig.Add(ArtOwner && ArtOwner->IsSmoothArt() ? Texture->GetResource() : WorldSpriteResource(Texture));
 	}
 }
 
@@ -1037,7 +1084,7 @@ int32 AYJJWaveHUD::PickFrame(const FYJJHordeView& Horde, int32 Slot, float* OutS
 const FYJJAnimRange& AYJJWaveHUD::AnimFor(const FYJJUnitDef& Def, EYJJAnim Action) const
 {
 	// 큰 유닛 그림을 아직 못 읽었으면 Units.png 의 작은 그림 줄 (예전 공통 배치)로 그린다
-	if (Def.BigRow != INDEX_NONE && !BigAtlasFor(Def))
+	if (Def.BigRow != INDEX_NONE && !HasBigArt(Def))
 	{
 		return FYJJGameDatabase::Get().DefaultAnims[static_cast<int32>(Action)];
 	}

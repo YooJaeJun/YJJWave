@@ -17,6 +17,7 @@
 #include "Kismet/KismetRenderingLibrary.h"
 #include "Meta/YJJOptions.h"
 #include "Misc/Paths.h"
+#include "ProfilingDebugging/ScopedTimers.h"
 #include "Render/YJJTextureLoader.h"
 #include "Rendering/SlateRenderer.h"
 #include "Sim/YJJBattle.h"
@@ -482,6 +483,8 @@ void AYJJWaveHUD::Tick(float DeltaSeconds)
 
 void AYJJWaveHUD::DrawHUD()
 {
+	HudDrawSeconds = 0.0;
+	FScopedDurationTimer HudTimer(HudDrawSeconds);
 	Super::DrawHUD();
 	FinishPendingArt();
 	if (!Canvas || !Battle())
