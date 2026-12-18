@@ -1,6 +1,6 @@
 ﻿Name,Unit,Action,First,Frames,Note
 Grunt_Walk,Grunt,Walk,0,8,"손그림 원화 + 코드 변형: 두 다리 번갈아 내딛기 (SmoothUnits.png)"
-Grunt_Attack,Grunt,Attack,8,8,"예비(뒤로 젖혀 몽둥이 들기) → 내려치기(5번째 = 피해 · 궤적 · 쾅) → 멈칫 → 탄성 복귀"
+Grunt_Attack,Grunt,Attack,8,8,"God Mode AI 영상 17장 중 8장: 들기 → 뒤로 젖히기 → 내려치기(5번째 = 피해 · 노란 궤적) → 내린 채 멈춤 (SmoothUnits.png)"
 Grunt_Hit,Grunt,Hit,16,2,"밀리며 눌림 · 질끈 감은 눈"
 Grunt_Dazed,Grunt,Dazed,18,4,"휘청 · 빙글 눈 · 머리 위 별"
 Grunt_Corpse,Grunt,Corpse,22,1,"X 눈으로 누움"
