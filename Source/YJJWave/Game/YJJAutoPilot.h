@@ -149,7 +149,7 @@ private:
 	static constexpr int32 ZoomShotWave = 2;
 	static constexpr float ZoomOutShot = 0.01f;
 	static constexpr float ZoomInShot = 100.f;
-	static constexpr int32 ZoomShotSteps = 3;   // 전장 전체 · 영웅 · 성문 (EZoomShot)
+	static constexpr int32 ZoomShotSteps = 4;   // 전장 전체 · 영웅 · 성문 · 아래 끝 (EZoomShot)
 	static constexpr float ZoomShotHoldTime = 0.6f;
 	/** 큰 스킬: 쾅 고리가 이만큼 퍼졌을 때, 보스 예고 원이 이만큼 찼을 때, 싹쓸이 글자가 이만큼 떴을 때 */
 	static constexpr float SkillBlastShotAt = 0.25f;
@@ -173,6 +173,6 @@ private:
 	/** 배속 확인 단계 */
 	enum ESpeedCheck : int32 { SpeedCheckIdle, SpeedCheckRunning, SpeedCheckDone };
 	/** 줌 확인 장면 순서 */
-	enum EZoomShot : int32 { ZoomShotField, ZoomShotHero, ZoomShotWall };
+	enum EZoomShot : int32 { ZoomShotField, ZoomShotHero, ZoomShotWall, ZoomShotEdge };
 	static constexpr float Percent = 100.f;
 };

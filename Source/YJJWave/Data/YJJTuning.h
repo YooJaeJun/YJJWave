@@ -24,6 +24,8 @@ struct FYJJTuning
 	UPROPERTY() float FieldWidth = 0.f;   // 전장 너비
 	UPROPERTY() float FieldHeight = 0.f;   // 전장 높이
 	UPROPERTY() float FieldMargin = 0.f;   // 유닛이 못 가는 위아래·양 끝 여백
+	UPROPERTY() float EdgeBand = 0.f;   // 위아래 끝에서 이 폭 안으로 들어오면 안쪽으로 밀려난다
+	UPROPERTY() float EdgePushSpeed = 0.f;   // 띠 맨 끝에서 안쪽으로 미는 속도
 	UPROPERTY() float CampEdgeX = 0.f;   // 진지 오른쪽 끝 x (유성은 이보다 오른쪽에만)
 	UPROPERTY() float HeroHomeX = 0.f;   // 영웅이 지키는 자리 x (세로는 가운데)
 	UPROPERTY() float HeroLeash = 0.f;   // 영웅이 자리에서 이만큼까지만 쫓아간다
@@ -631,6 +633,10 @@ struct FYJJUILayout
 	UPROPERTY() float EdgePanPixels = 0.f;   // 가장자리 폭
 	// ---- 전장 그리기 ----
 	UPROPERTY() float GroundTargetWidth = 0.f;   // 피·시체가 쌓이는 바닥 렌더 타깃 너비 (높이는 전장 비율)
+	UPROPERTY() float GroundFeather = 0.f;   // 전장 바닥이 바깥 풀밭으로 옅어지는 폭 (세계)
+	UPROPERTY() float GroundFeatherCell = 0.f;   // 옅어지는 띠를 나누는 칸 크기 (세계)
+	UPROPERTY() float GroundFeatherNoise = 0.f;   // 경계가 들쭉날쭉한 주기
+	UPROPERTY() float GroundFeatherMin = 0.f;   // 경계가 가장 안쪽으로 파고들 때 폭 비율
 	UPROPERTY() float FootAnchor = 0.f;   // 유닛 그림에서 발 위치 (위=0 아래=1)
 	UPROPERTY() float CullMargin = 0.f;   // 화면 밖 여유 (월드)
 	UPROPERTY() float SortBuckets = 0.f;   // 앞뒤 정렬 줄 수 상한

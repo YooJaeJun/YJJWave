@@ -51,6 +51,8 @@ void FYJJHorde::Reset(const FVector2f& FieldSize, int32 InCapacity)
 	Config.ImpulseDamping = T.ImpulseDamping;
 	Config.LateralDrift = T.LateralDrift;
 	Config.FieldMargin = T.FieldMargin;
+	Config.EdgeBand = T.EdgeBand;
+	Config.EdgePushSpeed = T.EdgePushSpeed;
 	Config.HitFlashTime = T.HitFlashTime;
 	Config.AttackAnimTime = T.AttackAnimTime;
 	Config.ArrowHitRadius = T.ArrowHitRadius;
@@ -834,8 +836,13 @@ void FYJJHorde::ThinkAndMove(int32 Slot, float Dt)
 
 	// 앞이 막히면(밀려나는 쪽과 가려는 쪽이 맞서면) 파고드는 몫을 빼서 옆으로 비켜 간다 → 포개지지 않고 가로로 줄이 선다
 	// 밀어내기를 지난 틱 것과 섞는다: 붐비는 곳에서 이웃끼리 서로 튕기며 덜덜 떨지 않게
-	const FVector2f Sep = FMath::Lerp(SepPrev[Slot], Separation(Slot), Config.SeparationSmooth);
+	FVector2f Sep = FMath::Lerp(SepPrev[Slot], Separation(Slot), Config.SeparationSmooth);
 	SepPrev[Slot] = Sep;
+	// 위아래 끝 띠: 안쪽으로 밀어 끝선에 한 줄로 몰리지 않고 띠 안에 퍼지게 한다 (아래 옆으로 비켜 가기에도 같이 쓰인다)
+	if (!Def.bCamp)
+	{
+		Sep.Y += EdgePush(P.Y) * Dt;
+	}
 	const float SepSize = Sep.Size();
 	if (SepSize > NearZero && !(Slot == HeroSlot && ChargeLeft > 0.f))
 	{
@@ -921,6 +928,19 @@ void FYJJHorde::UpdateStuck(int32 Slot, const FVector2f& From, const FVector2f& 
 		}
 		DetourSide[Slot] = Side;
 	}
+}
+
+float FYJJHorde::EdgePush(float Y) const
+{
+	if (Config.EdgeBand <= 0.f)
+	{
+		return 0.f;
+	}
+	const float Low = Config.FieldMargin + Config.EdgeBand;
+	const float High = Field.Y - Config.FieldMargin - Config.EdgeBand;
+	const float Depth = Y < Low ? (Low - Y) / Config.EdgeBand : (Y > High ? (High - Y) / Config.EdgeBand : 0.f);
+	const float Clamped = FMath::Clamp(Depth, -1.f, 1.f);
+	return Clamped * FMath::Abs(Clamped) * Config.EdgePushSpeed;
 }
 
 float FYJJHorde::PushOf(float Impact) const

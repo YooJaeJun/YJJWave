@@ -235,6 +235,8 @@ struct FYJJHordeConfig
 	float ImpulseDamping = 0.f;
 	float LateralDrift = 0.f;
 	float FieldMargin = 0.f;
+	float EdgeBand = 0.f;
+	float EdgePushSpeed = 0.f;
 	float HitFlashTime = 0.f;
 	float AttackAnimTime = 0.f;
 	float ArrowHitRadius = 0.f;
@@ -403,6 +405,8 @@ private:
 	/** At 둘레 3x3 칸에 있는 그 편 유닛 수 */
 	int32 CrowdAt(int32 TeamId, const FVector2f& At) const;
 	FVector2f Separation(int32 Slot) const;
+	/** 위아래 끝 띠 안에 있으면 안쪽으로 미는 세로 속도 (끝에 가까울수록 세다) */
+	float EdgePush(float Y) const;
 	void ApplyAttacks();
 	void Shoot(int32 Slot, int32 Target);
 	/** 피해. Attacker(때린 유닛)가 있으면 흡혈, 근접이면 가시 반사도 */

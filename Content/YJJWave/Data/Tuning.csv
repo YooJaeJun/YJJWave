@@ -8,6 +8,8 @@ MaxUnitsPerTeam,18000,편마다 최대 유닛 (넘으면 생산을 쉰다)
 FieldWidth,3600,전장 너비
 FieldHeight,1300,전장 높이
 FieldMargin,30,유닛이 못 가는 위아래·양 끝 여백
+EdgeBand,90,위아래 끝에서 이 폭 안으로 들어오면 안쪽으로 밀려난다 (끝에 한 줄로 몰리지 않게)
+EdgePushSpeed,70,띠 맨 끝에서 안쪽으로 미는 속도 (띠 안쪽으로 갈수록 약해진다)
 CampEdgeX,520,진지 오른쪽 끝 x (유성은 이보다 오른쪽에만)
 HeroHomeX,640,영웅이 지키는 자리 x (세로는 가운데)
 HeroLeash,380,영웅이 자리에서 이만큼까지만 쫓아간다

@@ -321,6 +321,10 @@ PanSpeed,900,키보드·가장자리 이동 속도 (화면 픽셀/초)
 EdgePan,1,1이면 화면 가장자리에 마우스를 대면 이동
 EdgePanPixels,12,가장자리 폭
 GroundTargetWidth,6144,피·시체가 쌓이는 바닥 렌더 타깃 너비 (높이는 전장 비율)
+GroundFeather,90,전장 바닥이 바깥 풀밭으로 옅어지는 폭 (세계). 직선 경계가 안 보이게
+GroundFeatherCell,30,옅어지는 띠를 나누는 칸 크기 (세계)
+GroundFeatherNoise,0.012,옅어지는 경계가 들쭉날쭉한 주기 (작을수록 굵게 굽이친다)
+GroundFeatherMin,0.3,경계가 가장 안쪽으로 파고들 때 폭 비율 (1이면 곧은 띠)
 FootAnchor,0.92,유닛 그림에서 발 위치 (위=0 아래=1)
 CullMargin,120,화면 밖 여유 (월드)
 SortBuckets,4096,앞뒤 정렬 줄 수 상한

@@ -580,11 +580,65 @@ void AYJJWaveHUD::DrawGround()
 	{
 		return;
 	}
-	const FVector2f TopLeft = WorldToScreen(FVector2f::ZeroVector);
-	const FVector2f Size = FVector2f(Current->FieldWidth, Current->FieldHeight) * Zoom;
-	FCanvasTileItem Item(FVector2D(TopLeft.X, TopLeft.Y), GroundTarget->GetResource(), FVector2D(Size.X, Size.Y), FLinearColor::White);
+	// 피가 쌓이는 전장 바닥: 가운데는 한 장으로 불투명하게, 가장자리 띠는 들쭉날쭉하게 옅어지며 바깥 풀밭에 섞인다
+	// (사각형을 그대로 덮으면 경계가 칼로 자른 듯 곧게 보인다)
+	const FYJJUILayout& L = UI();
+	const FVector2f Field(Current->FieldWidth, Current->FieldHeight);
+	const FTexture* GroundResource = GroundTarget->GetResource();
+	const int32 Cols = FMath::Max(FMath::CeilToInt(Field.X / FMath::Max(L.GroundFeatherCell, KINDA_SMALL_NUMBER)), 1);
+	const int32 Rows = FMath::Max(FMath::CeilToInt(Field.Y / FMath::Max(L.GroundFeatherCell, KINDA_SMALL_NUMBER)), 1);
+	const FVector2f CellSize(Field.X / Cols, Field.Y / Rows);
+	const int32 Band = FMath::CeilToInt(L.GroundFeather / FMath::Max(FMath::Min(CellSize.X, CellSize.Y), KINDA_SMALL_NUMBER));
+	const bool bFeather = L.GroundFeather > 0.f && Cols > Band * Alternate && Rows > Band * Alternate;
+	const FVector2f InnerMin = bFeather ? CellSize * static_cast<float>(Band) : FVector2f::ZeroVector;
+	const FVector2f InnerMax = Field - InnerMin;
+	const FVector2f TopLeft = WorldToScreen(InnerMin);
+	const FVector2f Size = (InnerMax - InnerMin) * Zoom;
+	FCanvasTileItem Item(FVector2D(TopLeft.X, TopLeft.Y), GroundResource, FVector2D(Size.X, Size.Y), FLinearColor::White);
+	Item.UV0 = FVector2D(InnerMin.X / Field.X, InnerMin.Y / Field.Y);
+	Item.UV1 = FVector2D(InnerMax.X / Field.X, InnerMax.Y / Field.Y);
 	Item.BlendMode = SE_BLEND_Opaque;
 	Canvas->DrawItem(Item);
+	if (!bFeather)
+	{
+		return;
+	}
+	TArray<FCanvasUVTri> Tris;
+	Tris.Reserve((Cols * Rows - (Cols - Band * Alternate) * (Rows - Band * Alternate)) * QuadTriangles);
+	for (int32 Row = 0; Row < Rows; ++Row)
+	{
+		for (int32 Col = 0; Col < Cols; ++Col)
+		{
+			if (Col >= Band && Col < Cols - Band && Row >= Band && Row < Rows - Band)
+			{
+				continue;
+			}
+			FVector2D Corner[QuadVertices];
+			FVector2D CornerUV[QuadVertices];
+			FLinearColor CornerColor[QuadVertices];
+			for (int32 K = 0; K < QuadVertices; ++K)
+			{
+				const FVector2f World(CellSize.X * (Col + K % Alternate), CellSize.Y * (Row + K / Alternate));
+				const float Edge = FMath::Min(FMath::Min(World.X, Field.X - World.X), FMath::Min(World.Y, Field.Y - World.Y));
+				const float Wave = FMath::PerlinNoise2D(FVector2D(World.X, World.Y) * L.GroundFeatherNoise) * Half + Half;
+				const float Width = L.GroundFeather * FMath::Lerp(L.GroundFeatherMin, 1.f, FMath::Clamp(Wave, 0.f, 1.f));
+				const FVector2f Screen = WorldToScreen(World);
+				Corner[K] = FVector2D(Screen.X, Screen.Y);
+				CornerUV[K] = FVector2D(World.X / Field.X, World.Y / Field.Y);
+				CornerColor[K] = YJJUI::WithAlpha(FLinearColor::White, FMath::Clamp(Edge / FMath::Max(Width, KINDA_SMALL_NUMBER), 0.f, 1.f));
+			}
+			for (const auto& Tri : QuadTriOrder)
+			{
+				FCanvasUVTri& Out = Tris.AddDefaulted_GetRef();
+				Out.V0_Pos = Corner[Tri[0]]; Out.V0_UV = CornerUV[Tri[0]]; Out.V0_Color = CornerColor[Tri[0]];
+				Out.V1_Pos = Corner[Tri[1]]; Out.V1_UV = CornerUV[Tri[1]]; Out.V1_Color = CornerColor[Tri[1]];
+				Out.V2_Pos = Corner[Tri[2]]; Out.V2_UV = CornerUV[Tri[2]]; Out.V2_Color = CornerColor[Tri[2]];
+			}
+		}
+	}
+	FCanvasTriangleItem Edges(Tris, GroundResource);
+	Edges.BlendMode = SE_BLEND_Translucent;
+	Canvas->DrawItem(Edges);
 }
 
 void AYJJWaveHUD::DrawCamp()

@@ -824,6 +824,9 @@ private:
 	static constexpr int32 NineSlice = 3;
 	static constexpr int32 QuadVertices = 4;
 	static constexpr int32 QuadTriangles = 2;
+	static constexpr int32 TriVertices = 3;
+	/** 사각형 네 모서리(왼위·오른위·왼아래·오른아래)를 삼각형 둘로 */
+	static constexpr int32 QuadTriOrder[QuadTriangles][TriVertices] = { { 0, 1, 2 }, { 1, 3, 2 } };
 	static constexpr int32 SpriteChunk = 1024;
 	static constexpr int32 BakeSmoothPass = 2;     // 피 → 시체 → 매끈한 시체 → 큰 유닛마다 큰 시체
 	static constexpr int32 BakeFirstBigPass = 3;
