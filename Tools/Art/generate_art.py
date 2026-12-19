@@ -1019,10 +1019,10 @@ SMOOTH_COLS = 32    # SmoothUnits.png 한 줄 칸 수: 유닛 하나 = 한 줄 (
 
 
 def smooth_rows():
-    """Units.csv SmoothRow: 이름 → 줄"""
+    """Units.csv SmoothRow: 이름 → 줄. 엘리트처럼 같은 줄을 빌려 쓰는 유닛(프레임 폴더 없음)은 빼고 그림 주인만"""
     import csv
     with open(os.path.join(DATA_DIR, "Units.csv"), encoding="utf-8-sig", newline="") as f:
-        return {r["Name"]: int(r["SmoothRow"]) for r in csv.DictReader(f) if int(r["SmoothRow"]) >= 0}
+        return {r["Name"]: int(r["SmoothRow"]) for r in csv.DictReader(f) if int(r["SmoothRow"]) >= 0 and has_drawn(r["Name"])}
 
 
 def smooth_atlas():
