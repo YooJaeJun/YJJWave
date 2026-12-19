@@ -45,6 +45,8 @@ public:
 private:
 	/** 서명할 내용 (순서·형식이 바뀌면 옛 저장이 무효가 된다) */
 	FString SignedContent() const;
+	/** 슬롯을 읽어 서명이 맞으면 돌려준다. 안 맞으면 지우지 않고 RejectedSuffix 슬롯에 옮겨 두고 nullptr */
+	static const UYJJWaveSave* LoadSigned(const FString& Slot);
 
 	static constexpr int32 UserIndex = 0;
 	static constexpr const TCHAR* DefaultSlot = TEXT("YJJWave");
@@ -53,4 +55,6 @@ private:
 	static constexpr int32 SaveVersion = 1;
 	/** 서명이 안 맞아 못 읽은 저장을 지우지 않고 옮겨 두는 슬롯 꼬리 */
 	static constexpr const TCHAR* RejectedSuffix = TEXT("_Rejected");
+	/** 직전 저장을 하나 더 두는 슬롯 꼬리: 쓰다가 끊기거나 깨지면 여기서 되살린다 */
+	static constexpr const TCHAR* BackupSuffix = TEXT("_Backup");
 };

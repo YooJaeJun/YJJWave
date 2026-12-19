@@ -59,16 +59,28 @@ FString UYJJWaveSave::SignedContent() const
 	return Content;
 }
 
-FYJJProgress UYJJWaveSave::Load()
+const UYJJWaveSave* UYJJWaveSave::LoadSigned(const FString& Slot)
 {
-	FYJJProgress Progress;
-	const UYJJWaveSave* Save = Cast<UYJJWaveSave>(UGameplayStatics::LoadGameFromSlot(SlotName(), UserIndex));
+	const UYJJWaveSave* Save = Cast<UYJJWaveSave>(UGameplayStatics::LoadGameFromSlot(Slot, UserIndex));
 	// 서명이 비었거나 안 맞으면 고친 파일로 본다. 지우지 않고 옆 슬롯에 옮겨 둔다 (잘못 거른 것이면 되살릴 수 있게)
 	if (Save && (Save->Signature.IsEmpty() || Save->Signature != YJJGuard::Sign(Save->SignedContent())))
 	{
-		UE_LOG(LogYJJWave, Warning, TEXT("[Save] %s: 서명이 없거나 안 맞는다 (파일을 고쳤다). %s%s 에 옮겨 두고 처음부터 시작"), *SlotName(), *SlotName(), RejectedSuffix);
-		UGameplayStatics::SaveGameToSlot(const_cast<UYJJWaveSave*>(Save), SlotName() + RejectedSuffix, UserIndex);
-		Save = nullptr;
+		UE_LOG(LogYJJWave, Warning, TEXT("[Save] %s: 서명이 없거나 안 맞는다 (파일을 고쳤다). %s%s 에 옮겨 둔다"), *Slot, *Slot, RejectedSuffix);
+		UGameplayStatics::SaveGameToSlot(const_cast<UYJJWaveSave*>(Save), Slot + RejectedSuffix, UserIndex);
+		return nullptr;
+	}
+	return Save;
+}
+
+FYJJProgress UYJJWaveSave::Load()
+{
+	FYJJProgress Progress;
+	const UYJJWaveSave* Save = LoadSigned(SlotName());
+	// 본 저장이 있는데 못 읽으면 (깨짐·서명 틀림) 직전 저장에서 되살린다. 본 저장이 아예 없으면 처음부터 (봇 -Fresh 처럼 일부러 지운 경우)
+	if (!Save && UGameplayStatics::DoesSaveGameExist(SlotName(), UserIndex))
+	{
+		Save = LoadSigned(SlotName() + BackupSuffix);
+		UE_LOG(LogYJJWave, Warning, TEXT("[Save] %s: 본 저장을 못 읽었다. 직전 저장 %s"), *SlotName(), Save ? TEXT("에서 되살림") : TEXT("도 없어 처음부터 시작"));
 	}
 	if (Save)
 	{
@@ -121,5 +133,7 @@ void UYJJWaveSave::Store(const FYJJProgress& Progress)
 	Save->Version = SaveVersion;
 	Save->OpenHeroes = Progress.OpenHeroes;
 	Save->Signature = YJJGuard::Sign(Save->SignedContent());
+	// 직전 저장 칸에 먼저, 그다음 본 칸: 어느 쪽을 쓰다가 끊겨도 다른 하나는 온전하다
+	UGameplayStatics::SaveGameToSlot(Save, SlotName() + BackupSuffix, UserIndex);
 	UGameplayStatics::SaveGameToSlot(Save, SlotName(), UserIndex);
 }
