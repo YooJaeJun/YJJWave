@@ -89,12 +89,9 @@ void AYJJWaveHUD::DrawIcon(int32 Cell, float X, float Y, float Size, const FLine
 	{
 		return;
 	}
-	// 크게 그리면 도트 하나가 화면 정수 픽셀이 되게 (가운데는 그대로) 맞추고 점 샘플링
-	float Drawn = Size;
-	const bool bSnap = SnapDotSize(Drawn, UiAtlas.CellUV.X * UiAtlas.Texture->GetSizeX(), UI().UiDot);
-	const FYJJQuadBatch Batch = bSnap ? BeginPointBatch(Canvas->Canvas, UiAtlas.Texture, 1) : BeginBatch(Canvas->Canvas, UiAtlas.Texture, 1);
-	const FVector2f TopLeft(X + (Size - Drawn) * Half, Y + (Size - Drawn) * Half);
-	AddQuad(Batch, bSnap ? SnapToScreen(TopLeft) : ViewOffset + TopLeft * ViewScale, FVector2f(Drawn * ViewScale), UiAtlas.UV(Cell), UiAtlas.CellUV, Color, false);
+	// UI.png 는 손그림 그대로라 크기 그대로 부드럽게 (도트 정수 배로 맞춰 점 샘플링하면 계단처럼 깨져 보인다)
+	const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, UiAtlas.Texture, 1);
+	AddQuad(Batch, ViewOffset + FVector2f(X, Y) * ViewScale, FVector2f(Size * ViewScale), UiAtlas.UV(Cell), UiAtlas.CellUV, Color, false);
 }
 
 FSlateFontInfo AYJJWaveHUD::MakeFont(const FString& Text, float Size, float Alpha, float MaxWidth, float& OutWidth)
