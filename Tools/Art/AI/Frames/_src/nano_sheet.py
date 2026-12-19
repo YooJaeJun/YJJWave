@@ -123,8 +123,14 @@ def cut_sheet(path, rows, count, walk=False):
     shadows = drop_shadows(src)
     src[..., :3][src[..., 3] == 0] = 0
     n, lab, st, cen = cv2.connectedComponentsWithStats((src[..., 3] > 0).astype(np.uint8), connectivity=8)
-    seeds = sorted([i for i in range(1, n) if st[i, cv2.CC_STAT_AREA] > SEED_AREA],
-                   key=lambda i: (int(cen[i][1] // (H / rows)), cen[i][0]))
+    cols = -(-count // rows)
+    per_cell = {}   # 한 칸에 큰 덩어리가 여럿이면 (쓰러진 몸 옆에 떨어진 방패) 가장 큰 것만 캐릭터, 나머지는 딸린 조각
+    for i in range(1, n):
+        if st[i, cv2.CC_STAT_AREA] > SEED_AREA:
+            key = (int(cen[i][1] // (H / rows)), int(cen[i][0] // (W / cols)))
+            if key not in per_cell or st[i, cv2.CC_STAT_AREA] > st[per_cell[key], cv2.CC_STAT_AREA]:
+                per_cell[key] = i
+    seeds = sorted(per_cell.values(), key=lambda i: (int(cen[i][1] // (H / rows)), cen[i][0]))
     assert len(seeds) == count, f'{path}: 캐릭터 {len(seeds)}개, {count}개여야 한다'
     owner = {}
     for i in range(1, n):
