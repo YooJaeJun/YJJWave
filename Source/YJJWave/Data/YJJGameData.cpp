@@ -210,6 +210,7 @@ void FYJJGameDatabase::LoadUnits()
 		Def.Dot = FMath::Max(Row.Dot, 1);
 		Def.BigDot = FMath::Max(Row.BigDot, 1);
 		Def.SmoothRow = Row.SmoothRow;
+		Def.ArtScale = Row.ArtScale > 0.f ? Row.ArtScale : Def.ArtScale;
 		if (Row.BigRow >= 0 && Row.BigCell <= 0.f)
 		{
 			Problem(FString::Printf(TEXT("Units.csv %s: BigRow 가 있으면 BigCell 도 있어야 한다"), *Name.ToString()));

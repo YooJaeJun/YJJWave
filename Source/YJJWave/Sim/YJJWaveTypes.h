@@ -333,6 +333,8 @@ struct FYJJUnitDef
 	bool IsSmoothArt() const { return BigRow != INDEX_NONE && BigDot <= 1; }
 	/** 매끈한 작은 유닛 그림(SmoothUnits.png 한 줄)이 있다: 수천 마리를 Units.png 와 한 번에 그리되 부드럽게 보간한다 */
 	bool HasSmoothRow() const { return SmoothRow != INDEX_NONE; }
+	/** 그림 칸 크기 (월드): 그림을 그릴 때만 쓴다 */
+	float ArtSize() const { return DrawSize * ArtScale; }
 
 	FName Id;
 	EYJJTeam Team = EYJJTeam::Player;
@@ -355,6 +357,7 @@ struct FYJJUnitDef
 	float Souls = 0.f;          // 처치 영혼 (적만)
 	int32 AtlasRow = 0;         // Units.png 줄
 	float DrawSize = 0.f;       // 그릴 크기 (월드)
+	float ArtScale = 1.f;       // 그림 칸 배율 (그림 칸 = DrawSize x 이 값, 몸 크기는 DrawSize)
 	bool bBoss = false;         // 등급 Boss
 	EYJJRank Rank = EYJJRank::Normal;
 	bool bHero = false;         // 내 영웅 (중심, 쓰러지면 패배)

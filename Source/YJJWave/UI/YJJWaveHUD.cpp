@@ -753,7 +753,7 @@ void AYJJWaveHUD::TakeDeaths()
 			// 너무 많으면 날지 않고 바로 눕는다
 			FYJJStamp& Stamp = Stamps.AddDefaulted_GetRef();
 			Stamp.Pos = Death.Pos;
-			Stamp.Size = Def.DrawSize;
+			Stamp.Size = Def.ArtSize();
 			Stamp.Cell = RowFor(Def) * AtlasFor(Def).Columns + AnimFor(Def, EYJJAnim::Corpse).First;
 			Stamp.bUnits = true;
 			Stamp.BigRow = BigAtlasFor(Def) ? Def.BigRow : INDEX_NONE;
@@ -839,7 +839,7 @@ void AYJJWaveHUD::UpdateDying(float Dt)
 		AddBlood(Body.Pos, Def.DrawSize);
 		FYJJStamp& Stamp = Stamps.AddDefaulted_GetRef();
 		Stamp.Pos = Body.Pos;
-		Stamp.Size = Def.DrawSize;
+		Stamp.Size = Def.ArtSize();
 		Stamp.Cell = RowFor(Def) * AtlasFor(Def).Columns + AnimFor(Def, EYJJAnim::Corpse).First;
 		Stamp.bUnits = true;
 		Stamp.BigRow = BigAtlasFor(Def) ? Def.BigRow : INDEX_NONE;

@@ -38,7 +38,7 @@ void AYJJWaveHUD::DrawUnitSprite(int32 Unit, float CenterX, float FootY, float S
 	const FYJJAnimRange& Idle = AnimFor(Def, EYJJAnim::Idle);
 	const int32 Frame = Idle.First + FMath::FloorToInt(AnimClock * L.AnimIdleFps + CenterX) % FMath::Max(Idle.Frames, 1);
 	// 크게 그리면 도트 하나가 화면 정수 픽셀이 되게 크기를 맞추고 점 샘플링 (보간으로 도트가 번지지 않게)
-	float Drawn = Size;
+	float Drawn = Size * Def.ArtScale;
 	const float CellPixels = Atlas.CellUV.X * Atlas.Texture->GetSizeX();
 	const bool bSmoothArt = IsSmoothDrawn(Def);
 	const bool bSnap = !bSmoothArt && SnapDotSize(Drawn, CellPixels, BigAtlasFor(Def) ? Def.BigDot : Def.Dot);
@@ -426,7 +426,7 @@ void AYJJWaveHUD::DrawBoxUnit(int32 Unit, float CenterX, float FootY, const FLin
 	if ((Big && Def.IsSmoothArt()) || SmoothRow)
 	{
 		// 매끈한 그림: 도트 정수 배 없이 전장 크기에 비례해 부드럽게
-		const float Smooth = Def.DrawSize * L.BoxMapScale * ViewScale * DotScale;
+		const float Smooth = Def.ArtSize() * L.BoxMapScale * ViewScale * DotScale;
 		const FVector2f SmoothTopLeft = SnapToScreen(FVector2f(CenterX, FootY)) - FVector2f(Smooth * Half - (Half - Def.FootX) * Smooth, Smooth * FootYFor(Def));
 		const FYJJQuadBatch SmoothBatch = BeginBatch(Canvas->Canvas, Atlas.Texture, 1);
 		AddQuad(SmoothBatch, SmoothTopLeft, FVector2f(Smooth), Atlas.UV(Frame, RowFor(Def)), Atlas.CellUV, Tint, false);
@@ -449,9 +449,10 @@ void AYJJWaveHUD::DrawBoxBuilding(int32 Building, float CenterX, float FootY, co
 	}
 	const FYJJUILayout& L = UI();
 	const float CellDots = BuildingAtlas.CellUV.X * BuildingAtlas.Texture->GetSizeX() / FMath::Max(L.BuildingDot, 1.f);
+	// 병영 그림은 손그림 그대로라 부드럽게 (점 샘플링하면 도트처럼 깨져 보인다)
 	const float Screen = CellDots * BoxDotPixels(L.PlotDrawSize, CellDots) * DotScale;
 	const FVector2f TopLeft = SnapToScreen(FVector2f(CenterX, FootY)) - FVector2f(FMath::RoundToFloat(Screen * Half), FMath::RoundToFloat(Screen * L.PlotAnchor));
-	const FYJJQuadBatch Batch = BeginPointBatch(Canvas->Canvas, BuildingAtlas.Texture, 1);
+	const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, BuildingAtlas.Texture, 1);
 	AddQuad(Batch, TopLeft, FVector2f(Screen), BuildingAtlas.UV(YJJData::Building(Building).AtlasCol, 0), BuildingAtlas.CellUV, Tint, false);
 }
 

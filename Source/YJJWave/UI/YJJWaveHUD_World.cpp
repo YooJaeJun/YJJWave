@@ -776,7 +776,7 @@ void AYJJWaveHUD::DrawCampShadow(int32 Slot, bool bAo)
 	const FYJJUnitDef& Def = YJJData::Unit(Horde.Type[Slot]);
 	const FYJJUILayout& L = UI();
 	// 그림 칸과 같은 자리: 그림자 덩이는 칸 왼쪽에서 시작해 오른쪽으로 Wide 배, 밑동 어둡게는 칸 그대로 (맞을 때 눌림도 같이)
-	const FVector4f Rect = UnitRect(Horde, Slot, Def.DrawSize * Zoom, WorldToScreen(Horde.Pos[Slot]));
+	const FVector4f Rect = UnitRect(Horde, Slot, Def.ArtSize() * Zoom, WorldToScreen(Horde.Pos[Slot]));
 	const float Wide = bAo ? 1.f : L.CampShadowWide;
 	FYJJSpriteInstance& Sprite = FYJJSpriteRenderItem::Add(Canvas->Canvas, CampShadowTexture->GetResource(), 1)[0];
 	Sprite.Rect = FVector4f(Rect.X - Rect.Z + Rect.Z * Wide, Rect.Y, Rect.Z * Wide, Rect.W);
@@ -857,7 +857,7 @@ void AYJJWaveHUD::DrawUnits()
 			{
 				const int32 Slot = Sorted[Index];
 				const FYJJUnitDef& Def = Defs[Horde.Type[Slot]];
-				const float Size = Def.DrawSize * Zoom;
+				const float Size = Def.ArtSize() * Zoom;
 				const FVector2f Feet = WorldToScreen(Horde.Pos[Slot]);
 				// 큰 유닛(AI 원화)은 발 붙은 자리를 진하게: 안 그러면 땅에서 떠 보인다
 				const bool bBig = Def.BigRow != INDEX_NONE;
@@ -983,7 +983,7 @@ void AYJJWaveHUD::DrawSmallUnits(int32 Begin, int32 End)
 				FillBigSprite(Sprites[Index - Begin], Horde, Slot, BigAtlases[Def.BigRow], FYJJSpriteInstance::SlotFirstBig + BigSlot);
 				continue;
 			}
-			const float Size = Def.DrawSize * Zoom;
+			const float Size = Def.ArtSize() * Zoom;
 			const int32 Frame = PickFrame(Horde, Slot);
 			const FVector2f Feet = WorldToScreen(Horde.Pos[Slot]);
 			// AI 원화는 쨍해서 땅 위에 붙여 놓은 듯 뜬다 → 모든 유닛에 땅 빛(조금 어둡고 따뜻하게)을 곱한다
@@ -1029,7 +1029,7 @@ void AYJJWaveHUD::FillBigSprite(FYJJSpriteInstance& Sprite, const FYJJHordeView&
 {
 	const FYJJUnitDef& Def = YJJData::Unit(Horde.Type[Slot]);
 	const FYJJUILayout& L = UI();
-	const float Size = Def.DrawSize * Zoom;
+	const float Size = Def.ArtSize() * Zoom;
 	const FVector2f Feet = WorldToScreen(Horde.Pos[Slot]);
 	float Sub = 0.f;
 	const int32 Frame = PickFrame(Horde, Slot, &Sub);
@@ -1170,8 +1170,8 @@ void AYJJWaveHUD::DrawDying()
 			{
 				continue;
 			}
-			const float Size = Def.DrawSize * Zoom;
-			const FVector2f Center = WorldToScreen(Body.Pos - FVector2f(0.f, Body.Height + Def.DrawSize * (FootYFor(Def) - Half)));
+			const float Size = Def.ArtSize() * Zoom;
+			const FVector2f Center = WorldToScreen(Body.Pos - FVector2f(0.f, Body.Height + Def.ArtSize() * (FootYFor(Def) - Half)));
 			AddQuadRotated(Batch, Center, FVector2f(Size), Body.Angle, Atlas.UV(AnimFor(Def, EYJJAnim::Hit).First, RowFor(Def)), Atlas.CellUV, FLinearColor::White, Body.bFaceLeft);
 		}
 	}
