@@ -12,6 +12,7 @@ compact 뒤에도 그대로 다시 읽히는 파일이다. 잃으면 안 되는 
   - 찍힌 화면 `Saved/Screenshots/Play_*.png`, 기록 `Saved/Logs/RunGame.log`.
   - `-Fresh` 전후로 `Saved/SaveGames/AutoPilot.sav` 를 백업·복구한다.
 - 엔진은 다른 YJJ 프로젝트와 공유한다. YJJWave 에디터가 열려 있으면 빌드하지 말고, 사용자 에디터를 묻지 않고 닫지 않는다.
+- 회귀 검사: `powershell -NoProfile -ExecutionPolicy Bypass -File Tools/Check/regress.ps1 [-NoBuild] [-NoBench]` (약 10분, 빌드 → 봇 세 스테이지 → 벤치 → 한 줄 판정, 기록 `Saved/Regress/History.csv`). 큰 변경 뒤·커밋 묶음 전에. 버그는 `Docs/QA/Bugs.md`.
 - 검증은 바뀐 부분만 짧게. 큰 변경 뒤 실제 실행 1회. UI는 check_ui 먼저.
 - 실제 화면 숫자 검사기(audit_ui)는 사용자가 쓸모없다며 폐기시킴 (2026-12-12). 그림이 어울리는지는 사용자/Gemini 가 본다.
 - 유닛 그림 검사 `Tools/Check/check_sprites.py`: 그림을 넣기 전에 돌린다. 기준은 쫄병. `--draft 시안.png` (1px=도트 하나) 로 넣기 전 시안도.

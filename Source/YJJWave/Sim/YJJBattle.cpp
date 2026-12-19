@@ -880,8 +880,9 @@ void FYJJBattle::Finish(bool bWon)
 	bGameOver = true;
 	bVictory = bWon;
 	Sounds.Add(bWon ? SoundVictory : SoundDefeat);
-	UE_LOG(LogYJJWave, Display, TEXT("[Battle] 스테이지 %d %s: 웨이브 %d/%d, 처치 %d, 시간 %.0f초, 영혼 +%.0f"),
-		Stage + 1, bWon ? TEXT("돌파") : TEXT("패배 (성벽 무너짐)"), Level, NumWaves(), Kills, Time, SoulsEarned);
+	// 회귀 검사(Tools/Check/regress.ps1)가 이 줄의 성벽 남은 비율로 난이도가 목표 안인지 본다
+	UE_LOG(LogYJJWave, Display, TEXT("[Battle] 스테이지 %d %s: 웨이브 %d/%d, 처치 %d, 시간 %.0f초, 영혼 +%.0f, 성벽 %.3f"),
+		Stage + 1, bWon ? TEXT("돌파") : TEXT("패배 (성벽 무너짐)"), Level, NumWaves(), Kills, Time, SoulsEarned, WallMaxHP > 0.f ? WallHP / WallMaxHP : 0.f);
 }
 
 void FYJJBattle::SpawnHero()
