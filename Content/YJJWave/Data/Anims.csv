@@ -1,37 +1,37 @@
-﻿Name,Unit,Action,First,Frames,Note
-Grunt_Walk,Grunt,Walk,0,8,"손그림 원화 + 코드 변형: 두 다리 번갈아 내딛기 (SmoothUnits.png)"
-Grunt_Attack,Grunt,Attack,8,8,"God Mode AI 영상 17장 중 8장: 들기 → 뒤로 젖히기 → 내려치기(5번째 = 피해 · 노란 궤적) → 내린 채 멈춤 (SmoothUnits.png)"
-Grunt_Hit,Grunt,Hit,16,2,"밀리며 눌림 · 질끈 감은 눈"
-Grunt_Dazed,Grunt,Dazed,18,4,"휘청 · 빙글 눈 · 머리 위 별"
-Grunt_Corpse,Grunt,Corpse,22,1,"X 눈으로 누움"
-Grunt_Idle,Grunt,Idle,23,4,"숨쉬기"
-Archer_Walk,Archer,Walk,0,8,"손그림 원화 + 코드 변형: 두 다리 번갈아 내딛기 (SmoothUnits.png)"
-Archer_Attack,Archer,Attack,8,8,"Ludo.ai 영상 36장 중 8장: 화살 걸기 → 당기기 → 쏘기(5번째 = 피해 · 날아가는 화살은 투사체가 대신해서 지움) → 새 화살 들며 복귀 (SmoothUnits.png)"
-Archer_Hit,Archer,Hit,16,2,"밀리며 눌림 · 질끈 감은 눈"
-Archer_Dazed,Archer,Dazed,18,4,"휘청 · 빙글 눈 · 머리 위 별"
-Archer_Corpse,Archer,Corpse,22,1,"X 눈으로 누움"
-Archer_Idle,Archer,Idle,23,4,"숨쉬기"
-Veteran_Walk,Veteran,Walk,0,8,"원화 1장 + 코드로 그린 두 다리 번갈아"
-Veteran_Attack,Veteran,Attack,8,8,"나노바나나 원화 8장 (둔기): 0 섬 1~3 뒤로 젖혀 들기 4 내려치기(궤적) 5 땅 쾅(번쩍) 6 들어 올림 7 복귀"
-Veteran_Hit,Veteran,Hit,16,2,"뒤로 밀리며 눌림 눈 질끈"
-Veteran_Dazed,Veteran,Dazed,18,4,"좌우 휘청 빙글 눈 별 셋"
-Veteran_Corpse,Veteran,Corpse,22,1,"누움 X 눈"
-Veteran_Idle,Veteran,Idle,23,4,"눌렸다 펴지는 숨쉬기"
-Boar_Walk,Boar,Walk,0,8,"리그(웃상 승인 원화 조각) 걷기를 프레임으로 구움, 공격 영상 첫 장과 같은 그림 (SmoothUnits.png)"
-Boar_Attack,Boar,Attack,8,8,"Wan 2.2 영상 33장 중 8장 (처음·끝 원화 고정, 좌우 뒤집음): 몽둥이 들기 → 내려찍기(5번째 = 피해 · 먼지) → 제자리, 다리 사이 흰 칸 지움 (SmoothUnits.png)"
-Boar_Hit,Boar,Hit,16,2,"맞아 움찔"
-Boar_Dazed,Boar,Dazed,18,2,"기우뚱"
-Boar_Corpse,Boar,Corpse,20,1,"쓰러짐"
-Boar_Idle,Boar,Idle,21,4,"숨쉬기"
-BoarElite_Walk,BoarElite,Walk,0,8,"멧돼지와 같은 그림 줄"
-BoarElite_Attack,BoarElite,Attack,8,8,"Wan 2.2 영상 33장 중 8장 · 멧돼지와 같은 그림 줄 (처음·끝 원화 고정, 좌우 뒤집음): 몽둥이 들기 → 내려찍기(5번째 = 피해 · 먼지) → 제자리 (SmoothUnits.png)"
-BoarElite_Hit,BoarElite,Hit,16,2,"맞아 움찔"
-BoarElite_Dazed,BoarElite,Dazed,18,2,"기우뚱"
-BoarElite_Corpse,BoarElite,Corpse,20,1,"쓰러짐"
-BoarElite_Idle,BoarElite,Idle,21,4,"숨쉬기"
-Brute_Walk,Brute,Walk,0,8,"리그(손그림 원화 조각) 걷기를 프레임으로 구움 (SmoothUnits.png)"
-Brute_Attack,Brute,Attack,8,8,"Wan 2.2 영상 33장 중 8장 (처음·끝 원화 고정): 망치 들기 → 앞으로 내려찍기(5번째 = 피해 · 먼지) → 제자리 (SmoothUnits.png)"
-Brute_Hit,Brute,Hit,16,2,"맞아 움찔"
-Brute_Dazed,Brute,Dazed,18,2,"기우뚱"
-Brute_Corpse,Brute,Corpse,20,1,"쓰러짐"
-Brute_Idle,Brute,Idle,21,4,"숨쉬기"
+﻿Name,Unit,Action,First,Frames,Hold,Note
+Grunt_Walk,Grunt,Walk,0,8,,손그림 원화 + 코드 변형: 두 다리 번갈아 내딛기 (SmoothUnits.png)
+Grunt_Attack,Grunt,Attack,8,8,,God Mode AI 영상 17장 중 8장: 들기 → 뒤로 젖히기 → 내려치기(5번째 = 피해 · 노란 궤적) → 내린 채 멈춤 (SmoothUnits.png)
+Grunt_Hit,Grunt,Hit,16,2,,밀리며 눌림 · 질끈 감은 눈
+Grunt_Dazed,Grunt,Dazed,18,4,,휘청 · 빙글 눈 · 머리 위 별
+Grunt_Corpse,Grunt,Corpse,22,1,,X 눈으로 누움
+Grunt_Idle,Grunt,Idle,23,4,,숨쉬기
+Archer_Walk,Archer,Walk,0,8,,손그림 원화 + 코드 변형: 두 다리 번갈아 내딛기 (SmoothUnits.png)
+Archer_Attack,Archer,Attack,8,8,,Ludo.ai 영상 36장 중 8장: 화살 걸기 → 당기기 → 쏘기(5번째 = 피해 · 날아가는 화살은 투사체가 대신해서 지움) → 새 화살 들며 복귀 (SmoothUnits.png)
+Archer_Hit,Archer,Hit,16,2,,밀리며 눌림 · 질끈 감은 눈
+Archer_Dazed,Archer,Dazed,18,4,,휘청 · 빙글 눈 · 머리 위 별
+Archer_Corpse,Archer,Corpse,22,1,,X 눈으로 누움
+Archer_Idle,Archer,Idle,23,4,,숨쉬기
+Veteran_Walk,Veteran,Walk,0,8,,원화 1장 + 코드로 그린 두 다리 번갈아
+Veteran_Attack,Veteran,Attack,8,12,2 2 2 1 3 1 1 4 2 2 2 2,"나노바나나 원화 12장 (둔기, 한 그림에 한 번에 주문): 0 섬 1~3 젖혀 들기 4 최고점 멈춤 5~6 휘두르기(궤적) 7 땅 쾅(번쩍 · 피해 = 동작 절반) 8 먼지 9~11 들어 올려 복귀. Hold = 칸마다 보이는 시간 비율"
+Veteran_Hit,Veteran,Hit,20,2,,뒤로 밀리며 눌림 눈 질끈
+Veteran_Dazed,Veteran,Dazed,22,4,,좌우 휘청 빙글 눈 별 셋
+Veteran_Corpse,Veteran,Corpse,26,1,,누움 X 눈
+Veteran_Idle,Veteran,Idle,27,4,,눌렸다 펴지는 숨쉬기
+Boar_Walk,Boar,Walk,0,8,,"리그(웃상 승인 원화 조각) 걷기를 프레임으로 구움, 공격 영상 첫 장과 같은 그림 (SmoothUnits.png)"
+Boar_Attack,Boar,Attack,8,8,,"Wan 2.2 영상 33장 중 8장 (처음·끝 원화 고정, 좌우 뒤집음): 몽둥이 들기 → 내려찍기(5번째 = 피해 · 먼지) → 제자리, 다리 사이 흰 칸 지움 (SmoothUnits.png)"
+Boar_Hit,Boar,Hit,16,2,,맞아 움찔
+Boar_Dazed,Boar,Dazed,18,2,,기우뚱
+Boar_Corpse,Boar,Corpse,20,1,,쓰러짐
+Boar_Idle,Boar,Idle,21,4,,숨쉬기
+BoarElite_Walk,BoarElite,Walk,0,8,,멧돼지와 같은 그림 줄
+BoarElite_Attack,BoarElite,Attack,8,8,,"Wan 2.2 영상 33장 중 8장 · 멧돼지와 같은 그림 줄 (처음·끝 원화 고정, 좌우 뒤집음): 몽둥이 들기 → 내려찍기(5번째 = 피해 · 먼지) → 제자리 (SmoothUnits.png)"
+BoarElite_Hit,BoarElite,Hit,16,2,,맞아 움찔
+BoarElite_Dazed,BoarElite,Dazed,18,2,,기우뚱
+BoarElite_Corpse,BoarElite,Corpse,20,1,,쓰러짐
+BoarElite_Idle,BoarElite,Idle,21,4,,숨쉬기
+Brute_Walk,Brute,Walk,0,8,,리그(손그림 원화 조각) 걷기를 프레임으로 구움 (SmoothUnits.png)
+Brute_Attack,Brute,Attack,8,8,,Wan 2.2 영상 33장 중 8장 (처음·끝 원화 고정): 망치 들기 → 앞으로 내려찍기(5번째 = 피해 · 먼지) → 제자리 (SmoothUnits.png)
+Brute_Hit,Brute,Hit,16,2,,맞아 움찔
+Brute_Dazed,Brute,Dazed,18,2,,기우뚱
+Brute_Corpse,Brute,Corpse,20,1,,쓰러짐
+Brute_Idle,Brute,Idle,21,4,,숨쉬기

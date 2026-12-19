@@ -451,7 +451,31 @@ void FYJJGameDatabase::LoadAnims()
 			Problem(FString::Printf(TEXT("Anims.csv %s: 유닛·동작 이름이나 칸이 잘못됐다"), *Name.ToString()));
 			return;
 		}
-		Units[Unit].Anims[Action] = { Row.First, Row.Frames };
+		FYJJAnimRange Range{ Row.First, Row.Frames };
+		if (!Row.Hold.IsEmpty())
+		{
+			TArray<FString> Parts;
+			Row.Hold.ParseIntoArrayWS(Parts);
+			float Total = 0.f;
+			for (const FString& Part : Parts)
+			{
+				Total += FMath::Max(FCString::Atof(*Part), 0.f);
+			}
+			if (Parts.Num() != Row.Frames || Total <= 0.f)
+			{
+				Problem(FString::Printf(TEXT("Anims.csv %s: Hold 는 칸 수(%d)만큼 양수여야 한다"), *Name.ToString(), Row.Frames));
+			}
+			else
+			{
+				float Sum = 0.f;
+				for (const FString& Part : Parts)
+				{
+					Sum += FMath::Max(FCString::Atof(*Part), 0.f);
+					Range.Ends.Add(Sum / Total);
+				}
+			}
+		}
+		Units[Unit].Anims[Action] = MoveTemp(Range);
 		Custom[Unit] = true;
 	});
 	// 줄 칸 수: 표로 정한 유닛은 마지막 동작 칸까지, 아니면 예전 공통 배치 (큰 유닛 BigLogicalCols, 작은 유닛 Units.png 한 줄)

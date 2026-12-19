@@ -1072,11 +1072,11 @@ int32 AYJJWaveHUD::PickFrame(const FYJJHordeView& Horde, int32 Slot, float* OutS
 		Fraction = FMath::Frac(AnimClock * L.AnimIdleFps / FMath::Max(AnimFor(Def, Action).Frames, 1) + Horde.WalkPhase[Slot]);
 	}
 	const FYJJAnimRange& Range = AnimFor(Def, Action);
-	const float Scaled = FMath::Clamp(Fraction, 0.f, 1.f) * Range.Frames;
-	const int32 Step = FMath::Clamp(FMath::FloorToInt(Scaled), 0, FMath::Max(Range.Frames - 1, 0));
+	float Sub = 0.f;
+	const int32 Step = Range.Step(Fraction, Sub);
 	if (OutSub)
 	{
-		*OutSub = FMath::Clamp(Scaled - Step, 0.f, 1.f);
+		*OutSub = Sub;
 	}
 	return Range.First + Step;
 }

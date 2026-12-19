@@ -30,6 +30,8 @@ struct FYJJAnimRow : public FTableRowBase
 	UPROPERTY() FString Action;
 	UPROPERTY() int32 First = 0;
 	UPROPERTY() int32 Frames = 0;
+	/** 칸마다 보이는 시간 비율 (빈칸으로 나눔, 칸 수만큼). 비면 칸마다 같게 */
+	UPROPERTY() FString Hold;
 	UPROPERTY() FString Note;
 };
 

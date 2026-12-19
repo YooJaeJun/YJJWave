@@ -296,7 +296,29 @@ struct FYJJAnimRange
 {
 	int32 First = 0;
 	int32 Frames = 1;
+	/** 칸마다 끝나는 진행 (0~1 누적, Anims.csv Hold). 비면 칸마다 같은 길이 */
+	TArray<float> Ends;
 	int32 End() const { return First + Frames; }
+	/** 동작 진행(0~1) → 칸 번호(0부터). 칸 안에서 남은 진행은 OutSub (큰 유닛 중간 프레임) */
+	int32 Step(float Fraction, float& OutSub) const
+	{
+		const float Clamped = FMath::Clamp(Fraction, 0.f, 1.f);
+		if (Ends.Num() != Frames)
+		{
+			const float Scaled = Clamped * Frames;
+			const int32 Even = FMath::Clamp(FMath::FloorToInt(Scaled), 0, FMath::Max(Frames - 1, 0));
+			OutSub = FMath::Clamp(Scaled - Even, 0.f, 1.f);
+			return Even;
+		}
+		int32 Index = 0;
+		while (Index < Frames - 1 && Clamped >= Ends[Index])
+		{
+			++Index;
+		}
+		const float Start = Index > 0 ? Ends[Index - 1] : 0.f;
+		OutSub = FMath::Clamp((Clamped - Start) / FMath::Max(Ends[Index] - Start, KINDA_SMALL_NUMBER), 0.f, 1.f);
+		return Index;
+	}
 };
 
 /** Units.csv 한 줄 (병사·몬스터 공통) */
