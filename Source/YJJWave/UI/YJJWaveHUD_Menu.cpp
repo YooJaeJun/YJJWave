@@ -427,7 +427,7 @@ void AYJJWaveHUD::DrawBoxUnit(int32 Unit, float CenterX, float FootY, const FLin
 	{
 		// 매끈한 그림: 도트 정수 배 없이 전장 크기에 비례해 부드럽게
 		const float Smooth = Def.DrawSize * L.BoxMapScale * ViewScale * DotScale;
-		const FVector2f SmoothTopLeft = SnapToScreen(FVector2f(CenterX, FootY)) - FVector2f(Smooth * Half - (Half - Def.FootX) * Smooth, Smooth * Def.FootY);
+		const FVector2f SmoothTopLeft = SnapToScreen(FVector2f(CenterX, FootY)) - FVector2f(Smooth * Half - (Half - Def.FootX) * Smooth, Smooth * FootYFor(Def));
 		const FYJJQuadBatch SmoothBatch = BeginBatch(Canvas->Canvas, Atlas.Texture, 1);
 		AddQuad(SmoothBatch, SmoothTopLeft, FVector2f(Smooth), Atlas.UV(Frame, RowFor(Def)), Atlas.CellUV, Tint, false);
 		return;

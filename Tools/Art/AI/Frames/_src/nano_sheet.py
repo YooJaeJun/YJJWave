@@ -98,13 +98,14 @@ def cut_sheet(path, rows, count):
 
 def main():
     opts = [a for a in sys.argv[1:] if a.startswith('--out=')]
-    args = [a for a in sys.argv[1:] if a not in opts]
+    cell_opt = [a for a in sys.argv[1:] if a.startswith('--cell=')]   # --cell=256: 옛 도트 유닛을 매끈한 칸으로 옮길 때
+    args = [a for a in sys.argv[1:] if a not in opts + cell_opt]
     unit, sheet, rows = args[0], args[1], int(args[2])
     actions = [(a.split(':')[0], int(a.split(':')[1])) for a in args[3:]]
     total = sum(c for _, c in actions)
     cuts = cut_sheet(sheet if os.path.isabs(sheet) else os.path.join(FRAMES, sheet), rows, total)
     row = unit_row(unit)
-    cell = unit_cell(unit, row)
+    cell = int(cell_opt[0][len('--cell='):]) if cell_opt else unit_cell(unit, row)
     foot_y = float(row['FootY']) if float(row['FootY']) > 0 else ui_value('FootAnchor')   # 게임 FootYFor 와 같게
     fx, fy = float(row['FootX']) * cell, foot_y * cell
     ref_path = os.path.join(HERE, unit, BODY_REF)
