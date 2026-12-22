@@ -1,6 +1,14 @@
 # 지금 하는 일 (인수인계)
 
-마지막 고침: 2026-12-19
+마지막 고침: 2026-12-23
+
+## 지금 (2026-12-23) ← 여기부터 읽기
+- 잔재미 기획안 `Docs/Plans/DetailFun.md` 중 1·3·4·5·6 구현 (7 시간대는 사용자가 빼라 함):
+  - 에이스 222c9a9: Tuning Ace*, 이름 Loc Ace.Name0~29, 결과 창 오늘의 에이스, 저장 Fallen·Aces.
+  - 국자 슬롯 9889da2: UILayout ScoopIntro*·ScoopReach*·ScoopBoil*·ScoopFast*, 소리 ScoopDrum·ScoopHeart·ScoopBoil. 리치 화면은 아직 사람 눈으로 못 봄.
+  - 소품·터치 a96fc1c: 표 Decor.csv·DecorPlace.csv 는 비어 있다. 그림은 아트 세션(애니)이 숲 시트 시안 중. 규격: Art/Decor_Forest.png, 칸 256 정사각형, 왼쪽 위부터 번호, 발 = 칸 아래 가운데.
+- 해골 Anims.csv 칸 빠짐 고침 5caddee.
+- 승인 대기: 공격 수치 안(공속 1.5배 느리게·한 방 세게), 단순화 기획(SimpleMode.md, 사용자 "아직 확신 없음"), 특성 곡선.
 
 ## 지금 (2026-12-19) ← 여기부터 읽기
 - 출시 로드맵 `Docs/Plans/Roadmap.md` (스팀 페이지 1월 말 · 데모 4월 · 정식 8월). 사용자 승인으로 **단계 0 (정비, 12/21~1/3)** 진행 중.
