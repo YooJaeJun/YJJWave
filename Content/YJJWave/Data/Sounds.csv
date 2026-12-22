@@ -67,3 +67,8 @@ Voice_HeroSpice,VO_HeroSpice_0,0.65,Voice,1,0.95,1.05,양념 영웅
 Voice_BoarElite,VO_Boar_0,0.35,Voice,0.6,0.6,0.75,멧돼지 우두머리 (낮게)
 Voice_SkelKnight,VO_Skeleton_0,0.3,Voice,0.4,0.6,0.75,해골 우두머리 (낮게)
 Voice_FattyElite,VO_Fatty_0,0.4,Voice,0.8,0.6,0.75,뚱보 좀비 우두머리 (낮게)
+DecorSheep,VO_Boar_0,0.35,Sfx,0.3,1.6,1.8,소품 양을 누름 (메에)
+DecorChicken,VO_Squirrel_0,0.35,Sfx,0.3,1.3,1.5,소품 닭이 푸드덕
+DecorWell,SFX_PotOverflow,0.4,Sfx,0.3,1.2,1.3,우물 두레박 풍덩
+DecorSpin,SFX_Swing,0.35,Sfx,0.2,1.2,1.4,허수아비 핑그르르
+DecorTree,SFX_Swing,0.35,Sfx,0.2,0.7,0.8,나무 흔들

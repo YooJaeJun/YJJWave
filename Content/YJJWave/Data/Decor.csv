@@ -1,1 +1,18 @@
 ﻿Name,Sheet,Cell,Size,Sway,Touch,Sound,Note
+bush_big,Decor_Forest.png,0,163,0.04,,,큰 덤불
+bush_small,Decor_Forest.png,1,124,0.05,,,작은 덤불
+hay,Decor_Forest.png,2,110,0.015,,,건초 더미
+scarecrow,Decor_Forest.png,3,146,0,Spin,DecorSpin,허수아비: 핑그르르
+well,Decor_Forest.png,4,134,0,Shake,DecorWell,우물: 두레박 풍덩
+fence_long,Decor_Forest.png,5,203,0,,,울타리 긴 것
+fence_short,Decor_Forest.png,6,139,0,,,울타리 짧은 것
+sheep,Decor_Forest.png,7,106,0,Hop,DecorSheep,양: 깡충 메에
+sheep_graze,Decor_Forest.png,8,98,0,Hop,DecorSheep,풀 뜯는 양
+chicken,Decor_Forest.png,9,83,0,Fly,DecorChicken,닭: 푸드덕 날아갔다 돌아옴
+flowers,Decor_Forest.png,10,127,0.06,,,꽃밭
+stump,Decor_Forest.png,11,102,0,,,그루터기
+cart,Decor_Forest.png,12,138,0,,,수레
+rock_big,Decor_Forest.png,13,145,0,,,큰 바위
+rocks_small,Decor_Forest.png,14,108,0,,,작은 바위 (길 안에 둬도 됨)
+apple_tree,Decor_Forest.png,15,252,0.025,Shake,DecorTree,사과나무: 흔들흔들
+grass,Decor_Forest.png,16,70,0.07,,,풀 무더기 (길 안에 둬도 됨)
