@@ -745,7 +745,7 @@ void AYJJWaveHUD::TakeDeaths()
 			if (Def.Bounty > 0 && CoinBudget >= 1.f)
 			{
 				CoinBudget -= 1.f;
-				CoinPops.Add({ Death.Pos, Def.Bounty, 0.f, static_cast<float>(Random.FRandRange(-1.f, 1.f)) });
+				CoinPops.Add({ Death.Pos, Def.Bounty + (Death.bByAce ? FMath::RoundToInt(YJJData::Tune().AceKillGold) : 0), 0.f, static_cast<float>(Random.FRandRange(-1.f, 1.f)) });
 			}
 		}
 		if (Dying.Num() >= MaxDying)

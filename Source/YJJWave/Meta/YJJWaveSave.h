@@ -36,6 +36,9 @@ public:
 	/** 저장 형식 버전 (0 = 버전 도입 전). 서명에 들어간다 */
 	UPROPERTY() int32 Version = 0;
 	UPROPERTY() TArray<FName> OpenHeroes;
+	/** 도감 기록 (서명에 들어간다) */
+	UPROPERTY() int64 Fallen = 0;
+	UPROPERTY() int32 Aces = 0;
 
 	static FYJJProgress Load();
 	static void Store(const FYJJProgress& Progress);

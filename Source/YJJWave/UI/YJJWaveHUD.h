@@ -392,6 +392,10 @@ private:
 	void DrawSpeedButton();
 	/** 영웅·보스 머리 위 작은 체력 게이지 */
 	void DrawUnitBars();
+	/** 지금 에이스 몸빛 (금빛이 숨 쉬듯 깜빡인다) */
+	FLinearColor AceTint() const;
+	/** 에이스 이름 (Tag = 이름 번호 + 1) */
+	static FString AceName(int32 Tag);
 	/** 연속 처치 숫자 (화면 오른쪽, 처치할수록 커지고 붉어진다) */
 	/** 솥 판 아래 끓기 줄: 단계 이름, 끓기 막대, 지금 받는 효과 */
 	void DrawBoilRow(float X, float Y, float W);

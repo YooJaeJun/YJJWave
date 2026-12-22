@@ -137,6 +137,11 @@ struct FYJJTuning
 	// ---- 진급 (졸병 → 베테랑 → 장군 → 영웅, 처치 수는 Units.csv PromoteKills) ----
 	UPROPERTY() float PromoteEffectTime = 0.f;   // 진급 빛줄기 연출 시간
 	UPROPERTY() float PromoteEffectScale = 0.f;   // 진급 빛줄기 크기 (진급한 유닛 DrawSize 배율)
+	UPROPERTY() float AceChance = 0.f;   // 병사가 나올 때 에이스가 될 확률
+	UPROPERTY() float AceStatScale = 1.f;   // 에이스 체력·공격력 배율
+	UPROPERTY() float AceKillGold = 0.f;   // 에이스가 적을 잡을 때마다 더 튀는 금화
+	UPROPERTY() int32 AceNameCount = 0;   // 에이스 이름 수 (Localization.csv Ace.Name0 부터)
+	UPROPERTY() float AceTextTime = 0.f;   // 에이스 전사 글자 시간
 	// ---- 왕국의 마지막 냄비 (국물 단계는 Broth.csv, 적이 주는 뼈는 Units.csv Bones) ----
 	UPROPERTY() float PotOverflowTime = 0.f;   // 마지막 단계에서 이 시간 안에 안 열면 끓어 넘쳐 뼈를 다 잃는다
 	UPROPERTY() float PotSteamTime = 0.f;   // 뚜껑 열 때 김 연출 시간
@@ -373,6 +378,16 @@ struct FYJJUILayout
 	UPROPERTY() float SkillTextRise = 0.f;   // 싹쓸이 글자가 떠오르는 높이 (화면)
 	UPROPERTY() float SkillTextPop = 0.f;   // 싹쓸이 글자 처음 커지는 정도
 	UPROPERTY() float SkillTextLift = 0.f;   // 싹쓸이 글자 시작 높이 (스킬 반경 배율)
+	UPROPERTY() float AceTintR = 1.f;   // 에이스 몸 금빛 R
+	UPROPERTY() float AceTintG = 1.f;   // 에이스 금빛 G
+	UPROPERTY() float AceTintB = 1.f;   // 에이스 금빛 B
+	UPROPERTY() float AcePulse = 0.f;   // 에이스 금빛이 숨 쉬듯 옅어지는 정도
+	UPROPERTY() float AcePulseSpeed = 0.f;   // 에이스 금빛 깜빡임 빠르기
+	UPROPERTY() float AceTagMinZoom = 0.f;   // 이 확대 이상일 때만 에이스 이름표
+	UPROPERTY() float AceTagLift = 0.f;   // 에이스 이름표 높이 (발에서 그림 크기 비율)
+	UPROPERTY() float AceTextSize = 0.f;   // 에이스 전사 글자 크기
+	UPROPERTY() float AceTextRise = 0.f;   // 에이스 전사 글자가 떠오르는 높이
+	UPROPERTY() float DexRememberAlpha = 1.f;   // 도감 "기억할 것입니다" 줄 금빛 짙기
 	UPROPERTY() float HitSquash = 0.f;   // 맞는 순간 몸이 납작해지는 정도 (가로로 퍼지고 세로로 눌림)
 	UPROPERTY() float KnockLiftScale = 0.f;   // 밀려 날아갈 때 떠오르는 높이 = 밀린 속력 × 이 값 (월드)
 	UPROPERTY() float KnockLiftMax = 0.f;   // 날아갈 때 최대 높이 (월드)

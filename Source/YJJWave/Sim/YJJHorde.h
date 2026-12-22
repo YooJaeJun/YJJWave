@@ -72,6 +72,12 @@ struct FYJJDeath
 	int32 Type = 0;
 	EYJJTeam Team = EYJJTeam::Player;
 	bool bFaceLeft = false;
+	/** 에이스였으면 이름 번호 + 1 (0 = 보통 병사) */
+	uint8 AceTag = 0;
+	/** 평생 쓰러뜨린 적 (진급해도 이어진다) */
+	uint16 LifeKills = 0;
+	/** 에이스에게 쓰러졌다 */
+	bool bByAce = false;
 };
 
 /** 이번 틱에 진급한 유닛 (소비하는 쪽이 비운다) */
@@ -171,6 +177,8 @@ struct FYJJHordeView
 	TArray<float> HP;          // 유닛 정보 칸
 	TArray<float> MaxHP;
 	TArray<float> Damage;
+	/** 에이스 이름 번호 + 1 (0 = 보통) */
+	TArray<uint8> AceTag;
 	TArray<FYJJProjectile> Projectiles;
 	int32 Count[static_cast<int32>(EYJJTeam::Count)] = { 0, 0 };
 	float Front[static_cast<int32>(EYJJTeam::Count)] = { -1.f, -1.f };
@@ -300,6 +308,8 @@ public:
 	bool InLane(float Y, int32 InLane, float Margin) const;
 	void Heal(int32 Slot, float Amount);
 	void SetMaxHP(int32 Slot, float NewMax);
+	/** 에이스로 만든다: 체력·공격력 Scale 배, Tag = 이름 번호 + 1 (게임 스레드, 걸음 사이에) */
+	void MakeAce(int32 Slot, uint8 Tag, float Scale);
 
 	/** 빈 슬롯이 없으면 INDEX_NONE */
 	int32 Spawn(int32 Type, EYJJTeam Team, const FVector2f& Pos, const FYJJSpawnStats& Stats);
@@ -367,6 +377,10 @@ public:
 	TArray<float> WalkPhase;   // 걷기 그림 넘김
 	TArray<float> AttackLen;   // 이번 공격 동작 길이 (공격 간격에 비례, 큰 유닛은 느릿하게)
 	TArray<uint8> FaceLeft;
+	/** 에이스 이름 번호 + 1 (0 = 보통 병사). 진급해도 남는다 */
+	TArray<uint8> AceTag;
+	/** 평생 쓰러뜨린 적 (진급해도 이어진다. 에이스 기록) */
+	TArray<uint16> LifeKills;
 
 	/** 이번 틱까지 죽은 유닛. 쓰는 쪽(FYJJBattle)이 비운다 */
 	TArray<FYJJDeath> Deaths;

@@ -27,4 +27,7 @@ struct FYJJProgress
 	float StockBones = 0.f;
 	/** 스테이지 번호 → 곰탕 난이도 (이길 때마다 +1) */
 	TArray<int32> Heat;
+	/** 도감 기록: 지금까지 쓰러진 아군 병사, 나온 에이스 */
+	int64 Fallen = 0;
+	int32 Aces = 0;
 };

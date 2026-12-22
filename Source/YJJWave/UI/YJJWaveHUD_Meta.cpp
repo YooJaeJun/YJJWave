@@ -186,6 +186,14 @@ void AYJJWaveHUD::DrawDexBook()
 		DrawPanel(ListX + Pad, RowY, RowW, L.PartyRowH, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanelDark));
 		DrawLabelCentered(YJJLoc::Get(TEXT("Book.DexNoDish")), ListX + Book.ListW * Half, RowY + L.PartyRowH * Half, L.SmallText, YJJUI::Muted, RowW - Pad * Twice);
 	}
+	// 왼쪽 아래: 지금까지 쓰러진 병사와 나온 에이스 (가운데 줄은 다른 색으로 조금 작게)
+	const float RecordX = ListX + Pad;
+	float RecordY = Bottom - Pad - L.TipLineH * Triple;
+	DrawLabel(YJJLoc::Format(TEXT("Book.Fallen"), { FormatCount(static_cast<double>(Progress.Fallen)) }), RecordX, RecordY, L.SmallText, YJJUI::Paper, 0.f, RowW);
+	RecordY += L.TipLineH;
+	DrawLabel(YJJLoc::Get(TEXT("Book.Remember")), RecordX, RecordY, L.SmallText, YJJUI::WithAlpha(YJJUI::Highlight, L.DexRememberAlpha), 0.f, RowW);
+	RecordY += L.TipLineH;
+	DrawLabel(YJJLoc::Format(TEXT("Book.Aces"), { FormatCount(static_cast<double>(Progress.Aces)) }), RecordX, RecordY, L.SmallText, YJJUI::Paper, 0.f, RowW);
 
 	// 가운데: 요리 상자. 못 찾은 요리는 그림자
 	int32 Found = 0;

@@ -49,6 +49,11 @@ void FYJJBattle::Reset(int32 InStage, const FYJJProgress& Progress)
 	Souls = Progress.Souls;
 	SoulsEarned = 0.0;
 	Kills = 0;
+	Fallen = 0;
+	AcesSpawned = 0;
+	BestAceTag = 0;
+	BestAceType = INDEX_NONE;
+	BestAceKills = 0;
 	Spawned[0] = Spawned[1] = 0;
 	Time = 0.f;
 	bGameOver = false;
@@ -879,10 +884,47 @@ void FYJJBattle::Finish(bool bWon)
 {
 	bGameOver = true;
 	bVictory = bWon;
+	NoteAliveAces();
 	Sounds.Add(bWon ? SoundVictory : SoundDefeat);
 	// 회귀 검사(Tools/Check/regress.ps1)가 이 줄의 성벽 남은 비율로 난이도가 목표 안인지 본다
 	UE_LOG(LogYJJWave, Display, TEXT("[Battle] 스테이지 %d %s: 웨이브 %d/%d, 처치 %d, 시간 %.0f초, 영혼 +%.0f, 성벽 %.3f"),
 		Stage + 1, bWon ? TEXT("돌파") : TEXT("패배 (성벽 무너짐)"), Level, NumWaves(), Kills, Time, SoulsEarned, WallMaxHP > 0.f ? WallHP / WallMaxHP : 0.f);
+}
+
+void FYJJBattle::RollAce(int32 Slot)
+{
+	const FYJJTuning& T = YJJData::Tune();
+	const FYJJUnitDef& Def = YJJData::Unit(Horde.Type[Slot]);
+	if (Def.bHero || Def.bBoss || Def.bCamp || T.AceNameCount <= 0 || Random.FRand() >= T.AceChance)
+	{
+		return;
+	}
+	const int32 Tag = 1 + Random.RandRange(0, FMath::Min(T.AceNameCount, static_cast<int32>(MAX_uint8) - 1) - 1);
+	Horde.MakeAce(Slot, static_cast<uint8>(Tag), T.AceStatScale);
+	++AcesSpawned;
+	AddEffect(EYJJEffectKind::Promote, Horde.Pos[Slot], T.PromoteEffectTime, Def.DrawSize * T.PromoteEffectScale);
+	Sounds.Add(SoundAce);
+}
+
+void FYJJBattle::NoteAce(int32 Tag, int32 Type, int32 LifeKills)
+{
+	if (LifeKills > BestAceKills || BestAceTag == 0)
+	{
+		BestAceTag = Tag;
+		BestAceType = Type;
+		BestAceKills = LifeKills;
+	}
+}
+
+void FYJJBattle::NoteAliveAces()
+{
+	for (int32 Slot = 0; Slot < Horde.HighWater(); ++Slot)
+	{
+		if (Horde.Alive[Slot] && Horde.AceTag[Slot] != 0)
+		{
+			NoteAce(Horde.AceTag[Slot], Horde.Type[Slot], Horde.LifeKills[Slot]);
+		}
+	}
 }
 
 void FYJJBattle::SpawnHero()
@@ -1620,9 +1662,11 @@ void FYJJBattle::TickPlots(float Dt)
 		for (int32 Index = 0; Index < Count && Horde.Num(EYJJTeam::Player) < Cap; ++Index)
 		{
 			const FVector2f Offset(Random.FRandRange(0.f, T.SpawnScatter), Random.FRandRange(-T.SpawnScatter, T.SpawnScatter));
-			if (Horde.Spawn(Def.Unit, EYJJTeam::Player, Plot.Pos + Offset, Stats) != INDEX_NONE)
+			const int32 Slot = Horde.Spawn(Def.Unit, EYJJTeam::Player, Plot.Pos + Offset, Stats);
+			if (Slot != INDEX_NONE)
 			{
 				++Spawned[static_cast<int32>(EYJJTeam::Player)];
+				RollAce(Slot);
 			}
 		}
 	}
@@ -1695,6 +1739,11 @@ void FYJJBattle::CollectRewards()
 			const float GoldMult = (Random.FRand() < GoldBurstChance ? GoldBurstMult : 1.f) * Pay;
 			const float SoulMult = (Random.FRand() < SoulBurstChance ? SoulBurstMult : 1.f) * Pay;
 			Gold += Def.Bounty * GoldScale * GoldMult;
+			// 에이스가 잡으면 금화가 더 튄다
+			if (Death.bByAce)
+			{
+				Gold += YJJData::Tune().AceKillGold * GoldScale;
+			}
 			// 뼈는 냄비로 (마지막 단계에서는 더 들어가지 않는다). 화면 아래 솥 숫자가 오른다
 			AddBones(Def.Bones * Pay * ModifierScale(EYJJModifierKind::Bones) * BoilScale(&FYJJBoilStage::Bones));
 			Souls += Def.Souls * SoulScale * SoulMult * ModifierScale(EYJJModifierKind::Souls);
@@ -1705,7 +1754,19 @@ void FYJJBattle::CollectRewards()
 				PropDown(Death.Pos);
 			}
 		}
-		else if (Def.bHero && !bGameOver)
+		else if (!Def.bHero && !Def.bCamp)
+		{
+			++Fallen;
+			// 에이스 전사: 그 자리에 이름과 평생 처치 수가 떴다 사라진다
+			if (Death.AceTag != 0)
+			{
+				const FYJJTuning& T = YJJData::Tune();
+				AddEffect(EYJJEffectKind::AceFallen, Death.Pos, T.AceTextTime, Def.DrawSize, static_cast<float>(Death.LifeKills)).Tag = Death.AceTag;
+				Sounds.Add(SoundAceFallen);
+				NoteAce(Death.AceTag, Death.Type, Death.LifeKills);
+			}
+		}
+		if (Def.bHero && Death.Team == EYJJTeam::Player && !bGameOver)
 		{
 			// 영웅은 쓰러져도 판이 끝나지 않는다: 잠시 뒤 성문 앞에서 다시
 			HeroRespawnLeft = YJJData::Tune().HeroRespawnTime;
@@ -1874,9 +1935,11 @@ void FYJJBattle::SpawnSquad(int32 Building, int32 Count)
 	{
 		// 바로 사면 영웅이 지키는 길 성문 앞에 나온다
 		const FVector2f Pos(CampEdgeX + T.GateExit + Random.FRandRange(0.f, T.SpawnScatter), Horde.LaneCenter(HeroLane) + Random.FRandRange(-T.BuySpread, T.BuySpread));
-		if (Horde.Spawn(YJJData::Building(Building).Unit, EYJJTeam::Player, Pos, Stats) != INDEX_NONE)
+		const int32 Slot = Horde.Spawn(YJJData::Building(Building).Unit, EYJJTeam::Player, Pos, Stats);
+		if (Slot != INDEX_NONE)
 		{
 			++Spawned[static_cast<int32>(EYJJTeam::Player)];
+			RollAce(Slot);
 		}
 	}
 	AddEffect(EYJJEffectKind::Build, FVector2f(CampEdgeX, Horde.LaneCenter(HeroLane)), T.BuildEffectTime, T.PlotSize);

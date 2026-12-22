@@ -518,3 +518,39 @@ Lane.Bot,아래,bottom,길 이름
 Unit.BoarElite,멧돼지 우두머리,Boar Chief,엘리트
 Unit.SkelKnight,해골 기사,Skeleton Knight,엘리트
 Unit.FattyElite,뚱보 우두머리,Fat Boss Zombie,엘리트
+Ace.Name0,돌쇠,Rocky,에이스 이름
+Ace.Name1,마당쇠,Yard,에이스 이름
+Ace.Name2,칠복,Lucky,에이스 이름
+Ace.Name3,팔복,Clover,에이스 이름
+Ace.Name4,만득,Manny,에이스 이름
+Ace.Name5,개똥,Dusty,에이스 이름
+Ace.Name6,삼돌,Stony,에이스 이름
+Ace.Name7,억쇠,Brick,에이스 이름
+Ace.Name8,덕배,Duke,에이스 이름
+Ace.Name9,춘삼,Sammy,에이스 이름
+Ace.Name10,갑돌,Gabby,에이스 이름
+Ace.Name11,막동,Max,에이스 이름
+Ace.Name12,복남,Benny,에이스 이름
+Ace.Name13,순돌,Sunny,에이스 이름
+Ace.Name14,칠성,Seven,에이스 이름
+Ace.Name15,봉팔,Bongo,에이스 이름
+Ace.Name16,길동,Gil,에이스 이름
+Ace.Name17,판돌,Pete,에이스 이름
+Ace.Name18,무쇠,Iron,에이스 이름
+Ace.Name19,꺽쇠,Hook,에이스 이름
+Ace.Name20,똘이,Toto,에이스 이름
+Ace.Name21,깨복,Sesame,에이스 이름
+Ace.Name22,오복,Five,에이스 이름
+Ace.Name23,영구,Young,에이스 이름
+Ace.Name24,맹구,Mango,에이스 이름
+Ace.Name25,두꺼비,Toad,에이스 이름
+Ace.Name26,먹쇠,Chomp,에이스 이름
+Ace.Name27,곰돌,Teddy,에이스 이름
+Ace.Name28,뚝배기,Clay,에이스 이름
+Ace.Name29,국밥,Broth,에이스 이름
+UI.AceTag,에이스 {0},Ace {0},에이스 머리 위 이름표
+UI.AceFallen,"에이스 {0}, {1}킬로 전사","Ace {0} falls, {1} kills",에이스가 쓰러진 자리 글자
+UI.BestAce,"오늘의 에이스: {0} ({1}, {2}킬)","Ace of the day: {0} ({1}, {2} kills)",결과 창
+Book.Fallen,전사자: {0},Fallen: {0},도감 기록
+Book.Remember,우리는 그들을 기억할 것입니다.,We will remember them.,도감 기록 (다른 색)
+Book.Aces,에이스 배출: {0},Aces: {0},도감 기록

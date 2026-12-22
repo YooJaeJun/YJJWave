@@ -100,7 +100,7 @@ void FYJJHorde::Reset(const FVector2f& FieldSize, int32 InCapacity)
 	Resize(Alive); Resize(Team); Resize(Type); Resize(Pos); Resize(Vel); Resize(HP); Resize(MaxHP);
 	Resize(Flash); Resize(AttackAnim); Resize(AttackLen); Resize(WalkPhase); Resize(FaceLeft);
 	Resize(Gen); Resize(Target); Resize(TargetGen); Resize(Cooldown); Resize(Damage); Resize(AttackInterval);
-	Resize(Speed); Resize(Splash); Resize(Multishot); Resize(Impulse); Resize(SepPrev); Resize(PosNext); Resize(LastHitDir); Resize(KillImpact); Resize(StuckTime); Resize(DetourSide); Resize(Pending); Resize(Flags); Resize(Lane); Resize(Seed); Resize(Kills); Resize(Windup); Resize(Strike); Resize(StrikeGen);
+	Resize(Speed); Resize(Splash); Resize(Multishot); Resize(Impulse); Resize(SepPrev); Resize(PosNext); Resize(LastHitDir); Resize(KillImpact); Resize(StuckTime); Resize(DetourSide); Resize(Pending); Resize(Flags); Resize(Lane); Resize(Seed); Resize(Kills); Resize(AceTag); Resize(LifeKills); Resize(Windup); Resize(Strike); Resize(StrikeGen);
 	HeroSlot = INDEX_NONE;
 
 	FreeSlots.Reset();
@@ -175,6 +175,8 @@ int32 FYJJHorde::Spawn(int32 InType, EYJJTeam InTeam, const FVector2f& InPos, co
 	Flags[Slot] = 0;
 	Lane[Slot] = static_cast<uint8>(LaneOf(Pos[Slot].Y));
 	Kills[Slot] = 0;
+	AceTag[Slot] = 0;
+	LifeKills[Slot] = 0;
 	Windup[Slot] = 0.f;
 	Strike[Slot] = INDEX_NONE;
 	StrikeGen[Slot] = 0;
@@ -303,7 +305,7 @@ void FYJJHorde::Reorder()
 	Permute(Alive); Permute(Team); Permute(Type); Permute(Pos); Permute(Vel); Permute(HP); Permute(MaxHP);
 	Permute(Flash); Permute(AttackAnim); Permute(AttackLen); Permute(WalkPhase); Permute(FaceLeft); Permute(Gen); Permute(Target);
 	Permute(TargetGen); Permute(Cooldown); Permute(Damage); Permute(AttackInterval); Permute(Speed); Permute(Splash);
-	Permute(Multishot); Permute(Impulse); Permute(SepPrev); Permute(PosNext); Permute(LastHitDir); Permute(KillImpact); Permute(StuckTime); Permute(DetourSide); Permute(Flags); Permute(Lane); Permute(Seed); Permute(Kills); Permute(Windup); Permute(Strike); Permute(StrikeGen);
+	Permute(Multishot); Permute(Impulse); Permute(SepPrev); Permute(PosNext); Permute(LastHitDir); Permute(KillImpact); Permute(StuckTime); Permute(DetourSide); Permute(Flags); Permute(Lane); Permute(Seed); Permute(Kills); Permute(AceTag); Permute(LifeKills); Permute(Windup); Permute(Strike); Permute(StrikeGen);
 	for (int32 Slot = Count; Slot < HighWaterMark; ++Slot)
 	{
 		Alive[Slot] = 0;
@@ -477,6 +479,7 @@ void FYJJHorde::CopyTo(FYJJHordeView& View) const
 	Copy(View.HP, HP);
 	Copy(View.MaxHP, MaxHP);
 	Copy(View.Damage, Damage);
+	Copy(View.AceTag, AceTag);
 	Copy(View.AttackAnim, AttackAnim);
 	Copy(View.WalkPhase, WalkPhase);
 	Copy(View.AttackLen, AttackLen);
@@ -930,6 +933,18 @@ void FYJJHorde::UpdateStuck(int32 Slot, const FVector2f& From, const FVector2f& 
 	}
 }
 
+void FYJJHorde::MakeAce(int32 Slot, uint8 Tag, float Scale)
+{
+	if (!Alive.IsValidIndex(Slot) || !Alive[Slot])
+	{
+		return;
+	}
+	MaxHP[Slot] *= Scale;
+	HP[Slot] = MaxHP[Slot];
+	Damage[Slot] *= Scale;
+	AceTag[Slot] = Tag;
+}
+
 float FYJJHorde::EdgePush(float Y) const
 {
 	if (Config.EdgeBand <= 0.f)
@@ -987,6 +1002,11 @@ void FYJJHorde::Hit(int32 Victim, float Amount, const FVector2f& From, int32 Att
 	if (bWasStanding && HP[Victim] <= 0.f && Team[Attacker] != Team[Victim])
 	{
 		Kills[Attacker] = static_cast<uint16>(FMath::Min<int32>(Kills[Attacker] + 1, MAX_uint16));
+		LifeKills[Attacker] = static_cast<uint16>(FMath::Min<int32>(LifeKills[Attacker] + 1, MAX_uint16));
+		if (AceTag[Attacker] != 0)
+		{
+			Flags[Victim] |= YJJUnitFlag::KilledByAce;
+		}
 		const FYJJUnitDef& Def = YJJData::Unit(Type[Attacker]);
 		if (Def.PromoteTo != INDEX_NONE && Kills[Attacker] >= Def.PromoteKills && HP[Attacker] > 0.f)
 		{
@@ -1579,6 +1599,9 @@ void FYJJHorde::CollectDead()
 		Death.Type = Type[Slot];
 		Death.Team = MyTeam;
 		Death.bFaceLeft = FaceLeft[Slot] != 0;
+		Death.AceTag = AceTag[Slot];
+		Death.LifeKills = LifeKills[Slot];
+		Death.bByAce = (Flags[Slot] & YJJUnitFlag::KilledByAce) != 0;
 
 		Alive[Slot] = 0;
 		++Gen[Slot];

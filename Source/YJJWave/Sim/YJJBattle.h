@@ -40,6 +40,7 @@ enum class EYJJEffectKind : uint8
 	SkillText,    // 싹쓸이 글자 (Power = 쓰러뜨린 수)
 	DamageNumber, // 영웅·보스 타격 피해 숫자 (Power = 피해, Side 1 아군이 때림 -1 적이 때림)
 	SoupFall,     // 솥단지 투석대가 던진 국물이 날아가는 중 (From → Pos, 끝나면 터진다. Power = 피해, Side = 최대 마리)
+	AceFallen,    // 에이스 전사 글자 (Power = 평생 처치, Tag = 이름 번호 + 1)
 };
 
 /** 화면 연출 + 늦게 터지는 스킬 (MeteorFall·SmackFall 끝, Burn 동안의 피해) */
@@ -60,6 +61,8 @@ struct FYJJEffect
 	float Side = 0.f;
 	/** SoupFall: 던진 자리 */
 	FVector2f From = FVector2f::ZeroVector;
+	/** AceFallen: 이름 번호 + 1 */
+	int32 Tag = 0;
 };
 
 /**
@@ -259,7 +262,16 @@ public:
 	float LevelTime = 0.f;
 	float Time = 0.f;
 	int32 Kills = 0;
-	/** 아군 앞줄이 밀고 나간 만큼 금화·영혼 배율 (1 ~ 1+FrontBonusMax) */
+	/** 이번 판에 쓰러진 아군 병사 (영웅·진지 빼고) 와 나온 에이스 수 (도감 누적) */
+	int32 Fallen = 0;
+	int32 AcesSpawned = 0;
+	/** 이번 판 가장 많이 잡은 에이스 (결과 창 "오늘의 에이스". Tag 0 = 없음) */
+	int32 BestAceTag = 0;
+	int32 BestAceType = INDEX_NONE;
+	int32 BestAceKills = 0;
+	/** 판 끝까지 살아남은 에이스까지 셌다 (결과 창) */
+	void NoteAliveAces();
+	/** 아군 가장 앞줄이 밀고 나간 만큼 금화·영혼 배율 (1 ~ 1+FrontBonusMax) */
 	float FrontBonus = 1.f;
 	int32 Spawned[static_cast<int32>(EYJJTeam::Count)] = { 0, 0 };
 	bool bGameOver = false;
@@ -313,6 +325,9 @@ private:
 	void TickEnemies(float Dt);
 	void TickEffects(float Dt);
 	void CollectRewards();
+	/** 막 나온 병사를 드물게 에이스로 (체력·공격력 배율, 이름) */
+	void RollAce(int32 Slot);
+	void NoteAce(int32 Tag, int32 Type, int32 LifeKills);
 	void CheckVictory();
 	void StartLevel(int32 NewLevel);
 	/** 그 길의 살아 있는 맨 앞 겹 뒤에서 (그 길이 비었으면 가까운 열린 길) */
@@ -480,6 +495,8 @@ private:
 	inline static const FName SoundUpgrade = TEXT("Upgrade");
 	inline static const FName SoundBuy = TEXT("Buy");
 	inline static const FName SoundPromote = TEXT("Promote");
+	inline static const FName SoundAce = TEXT("Ace");
+	inline static const FName SoundAceFallen = TEXT("AceFallen");
 	inline static const FName SoundPotOpen = TEXT("PotOpen");
 	inline static const FName SoundPotOverflow = TEXT("PotOverflow");
 	inline static const FName SoundBoilUp = TEXT("BoilUp");

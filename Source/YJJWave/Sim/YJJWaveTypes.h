@@ -221,6 +221,8 @@ namespace YJJUnitFlag
 	inline constexpr uint8 Revived = 1 << 1;
 	/** 큰 범위 스킬을 쓰는 중 (멈춰서 기를 모으고 쓴다) */
 	inline constexpr uint8 Casting = 1 << 2;
+	/** 에이스에게 쓰러졌다 (금화가 더 튄다) */
+	inline constexpr uint8 KilledByAce = 1 << 3;
 }
 
 /** 주문 (Spells.csv Spell 열 이름과 같다) */

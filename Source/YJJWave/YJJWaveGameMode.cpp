@@ -147,6 +147,9 @@ void AYJJWaveGameMode::SettleResult()
 		Progress.Heat[Battle.Stage] = FMath::Min(Before + 1, FMath::RoundToInt(T.HeatMax));
 		HeatRaised = Progress.Heat[Battle.Stage] > Before ? Progress.Heat[Battle.Stage] : 0;
 	}
+	// 도감 기록: 쓰러진 병사와 나온 에이스
+	Progress.Fallen += Battle.Fallen;
+	Progress.Aces += Battle.AcesSpawned;
 	// 지면 모은 뼈 일부가 다음 판 냄비로 (뼈 육수)
 	Progress.StockBones = Battle.StockBonesOut();
 	// 전리품: 깬 판만 (그 스테이지 고유 전리품 우선, 진 판은 뼈 육수만)

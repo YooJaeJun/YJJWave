@@ -412,9 +412,10 @@ void AYJJWaveHUD::DrawGameOver()
 	// 랭킹 점수 줄, 곰탕·뼈 육수 줄과 전리품 카드 줄만큼 창이 길어진다
 	const AYJJWaveGameMode* MetaMode = GetWorld()->GetAuthGameMode<AYJJWaveGameMode>();
 	const int32 MetaLines = MetaMode ? 1 + (MetaMode->HeatRaisedTo() > 0 ? 1 : 0) + (MetaMode->NewHeroJoined() != INDEX_NONE ? 1 : 0) + (MetaMode->GetProgress().StockBones > 0.f ? 1 : 0) : 0;
+	const int32 AceLines = Current->BestAceTag != 0 ? 1 : 0;
 	const float LootArea = MetaMode && MetaMode->LootPicksLeft() > 0 ? L.MidText + L.PanelPad * Twice + L.PanelPad * Half + L.LootCardH : 0.f;
 	const float W = L.GameOverW * Scale;
-	const float H = (L.ResultWinH + MetaLines * L.TipLineH + LootArea) * Scale;
+	const float H = (L.ResultWinH + (MetaLines + AceLines) * L.TipLineH + LootArea) * Scale;
 	const float X = WorldCenterVirtualX() - W * Half;
 	const float Y = (VirtualHeight - H) * Half;
 	DrawPanel(X, Y, W, H, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanel));
@@ -446,6 +447,13 @@ void AYJJWaveHUD::DrawGameOver()
 	DrawValueLabel(YJJLoc::Format(TEXT("UI.GameOverStats"), { YJJLoc::Get(Current->StageDef().NameKey), FormatCount(Current->Kills), FMath::RoundToInt(Current->Time), FormatCount(Current->SoulsEarned) }),
 		X + Pad * Twice, RowY + (1.f - StatsT) * Slide, L.MidText, YJJUI::WithAlpha(YJJUI::Paper, StatsT), W - Pad * Quadruple);
 	RowY += L.MidText + Pad;
+	// 오늘의 에이스: 가장 많이 잡은 에이스 하나
+	if (AceLines > 0)
+	{
+		DrawLabel(YJJLoc::Format(TEXT("UI.BestAce"), { AceName(Current->BestAceTag), YJJLoc::Get(YJJData::Unit(Current->BestAceType).NameKey), Current->BestAceKills }),
+			X + Pad * Twice, RowY + (1.f - StatsT) * Slide, L.SmallText, YJJUI::WithAlpha(YJJUI::Highlight, StatsT), 0.f, W - Pad * Quadruple);
+		RowY += L.TipLineH;
+	}
 	Clock += Step;
 
 	// 곰탕·뼈 육수·전리품 (다 고르기 전에는 버튼이 없다)

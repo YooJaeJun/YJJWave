@@ -528,6 +528,17 @@ void AYJJWaveHUD::DrawSkillTexts()
 	}
 	// 스킬 한 번에 많이 쓰러뜨리면 그 자리에서 글자가 툭 커졌다가 떠오르며 사라진다
 	const FYJJUILayout& L = UI();
+	// 에이스 전사: 이름과 평생 처치 수가 천천히 떠오르며 사라진다
+	for (const FYJJEffect& Effect : Battle()->Effects)
+	{
+		if (Effect.Kind != EYJJEffectKind::AceFallen)
+		{
+			continue;
+		}
+		const float T = FMath::Clamp(Effect.Age / FMath::Max(Effect.Life, KINDA_SMALL_NUMBER), 0.f, 1.f);
+		const FVector2f At = WorldToVirtual(Effect.Pos - FVector2f(0.f, Effect.Radius * L.AceTagLift)) - FVector2f(0.f, L.AceTextRise * T);
+		DrawLabel(YJJLoc::Format(TEXT("UI.AceFallen"), { AceName(Effect.Tag), FMath::RoundToInt(Effect.Power) }), At.X, At.Y, L.AceTextSize, YJJUI::WithAlpha(YJJUI::Highlight, 1.f - T * T), Half);
+	}
 	for (const FYJJEffect& Effect : Battle()->Effects)
 	{
 		if (Effect.Kind != EYJJEffectKind::SkillText)
@@ -560,6 +571,26 @@ void AYJJWaveHUD::DrawUnitBars()
 		{
 			DrawLabel(YJJLoc::Get(Def.NameKey), Top.X, Y - L.UnitBarNameGap - L.SmallText, L.SmallText, YJJUI::BossText, Half);
 		}
+	}
+	// 에이스 이름표: 가까이 볼 때만 (멀리서는 금빛 몸으로 알아본다)
+	const FYJJHordeView& Horde = View();
+	if (Zoom / ViewScale < L.AceTagMinZoom)
+	{
+		return;
+	}
+	for (int32 Slot = 0; Slot < Horde.HighWater; ++Slot)
+	{
+		if (!Horde.Alive[Slot] || Horde.AceTag[Slot] == 0)
+		{
+			continue;
+		}
+		const FYJJUnitDef& Def = YJJData::Unit(Horde.Type[Slot]);
+		const FVector2f Top = WorldToVirtual(Horde.Pos[Slot] - FVector2f(0.f, Def.DrawSize * L.AceTagLift));
+		if (Top.X < 0.f || Top.X > VirtualW || Top.Y < 0.f || Top.Y > VirtualHeight)
+		{
+			continue;
+		}
+		DrawLabel(YJJLoc::Format(TEXT("UI.AceTag"), { AceName(Horde.AceTag[Slot]) }), Top.X, Top.Y - L.SmallText, L.SmallText, YJJUI::Highlight, Half);
 	}
 }
 
@@ -966,6 +997,7 @@ void AYJJWaveHUD::DrawSmallUnits(int32 Begin, int32 End)
 	const TConstArrayView<FYJJUnitDef> Defs = YJJData::Units();
 	const FYJJUILayout& L = UI();
 	const bool bRally = Battle()->RallyLeft() > 0.f;
+	const FLinearColor AceColor = AceTint();
 	// 매끈한 작은 유닛(SmoothUnits.png)도 같은 배치에 섞어 앞뒤 순서를 지킨다 (u0 표시로 둘째 그림·보간)
 	// 많이 보이는 큰 그림도 같은 배치에 (그림 칸 SlotFirstBig 부터)
 	const FTexture* SmoothResource = SmoothAtlas.Texture ? SmoothAtlas.Texture->GetResource() : nullptr;
@@ -991,6 +1023,10 @@ void AYJJWaveHUD::DrawSmallUnits(int32 Begin, int32 End)
 			if (Horde.Flash[Slot] > 0.f)
 			{
 				Color = YJJUI::HitTint;
+			}
+			else if (Horde.AceTag[Slot] != 0)
+			{
+				Color = AceColor;
 			}
 			else if (bRally && Horde.Team[Slot] == static_cast<uint8>(EYJJTeam::Player))
 			{
@@ -1041,7 +1077,21 @@ void AYJJWaveHUD::FillBigSprite(FYJJSpriteInstance& Sprite, const FYJJHordeView&
 	const float U0 = UV0.X + (bFlip ? BigAtlas.CellUV.X : 0.f) + FYJJSpriteInstance::SlotOffset(TextureSlot);
 	Sprite.UV = FVector4f(U0, UV0.Y, bFlip ? -BigAtlas.CellUV.X : BigAtlas.CellUV.X, BigAtlas.CellUV.Y);
 	// AI 원화는 쨍해서 땅 위에 붙여 놓은 듯 뜬다 → 땅 빛(조금 어둡고 따뜻하게)을 곱한다
-	Sprite.Color = Horde.Flash[Slot] > 0.f ? YJJUI::HitTint : FLinearColor(L.ArtTintR, L.ArtTintG, L.ArtTintB, 1.f);
+	Sprite.Color = Horde.Flash[Slot] > 0.f ? YJJUI::HitTint : (Horde.AceTag[Slot] != 0 ? AceTint() : FLinearColor(L.ArtTintR, L.ArtTintG, L.ArtTintB, 1.f));
+}
+
+FLinearColor AYJJWaveHUD::AceTint() const
+{
+	const FYJJUILayout& L = UI();
+	const FLinearColor Gold(L.AceTintR, L.AceTintG, L.AceTintB, 1.f);
+	const FLinearColor Ground(L.ArtTintR, L.ArtTintG, L.ArtTintB, 1.f);
+	const float Wave = FMath::Sin(static_cast<float>(GetWorld()->GetRealTimeSeconds()) * L.AcePulseSpeed) * Half + Half;
+	return FMath::Lerp(Gold, Ground, Wave * L.AcePulse);
+}
+
+FString AYJJWaveHUD::AceName(int32 Tag)
+{
+	return YJJLoc::Get(*FString::Printf(TEXT("Ace.Name%d"), Tag - 1));
 }
 
 void AYJJWaveHUD::PickBatchedBigArt()

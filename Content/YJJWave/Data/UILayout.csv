@@ -83,6 +83,16 @@ SkillTextSize,34,싹쓸이 글자 크기
 SkillTextRise,70,싹쓸이 글자가 떠오르는 높이 (화면)
 SkillTextPop,0.6,싹쓸이 글자 처음 커지는 정도
 SkillTextLift,0.6,싹쓸이 글자 시작 높이 (스킬 반경 배율)
+AceTintR,1.15,에이스 몸 금빛 R (그림에 곱한다)
+AceTintG,0.98,에이스 금빛 G
+AceTintB,0.5,에이스 금빛 B
+AcePulse,0.35,에이스 금빛이 숨 쉬듯 옅어지는 정도 (0 = 늘 같은 빛)
+AcePulseSpeed,4,에이스 금빛 깜빡임 빠르기
+AceTagMinZoom,1,이 확대 이상일 때만 에이스 이름표
+AceTagLift,1.02,에이스 이름표 높이 (발에서 그림 크기 비율)
+AceTextSize,26,에이스 전사 글자 크기
+AceTextRise,60,에이스 전사 글자가 떠오르는 높이 (화면)
+DexRememberAlpha,0.75,도감 "기억할 것입니다" 줄 금빛 짙기
 HitSquash,0.22,맞는 순간 몸이 납작해지는 정도 (가로로 퍼지고 세로로 눌림)
 KnockLiftScale,0.06,밀려 날아갈 때 떠오르는 높이 = 밀린 속력 × 이 값 (월드)
 KnockLiftMax,46,날아갈 때 최대 높이 (월드)

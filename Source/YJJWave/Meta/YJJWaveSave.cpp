@@ -34,6 +34,11 @@ FString UYJJWaveSave::SignedContent() const
 			Content += Opened.ToString() + TEXT(",");
 		}
 	}
+	// 도감 기록은 있을 때만 붙인다 (기록 도입 전 저장의 서명이 그대로 맞게)
+	if (Fallen > 0 || Aces > 0)
+	{
+		Content += FString::Printf(TEXT("|r%lld,%d|"), Fallen, Aces);
+	}
 	// 판과 판 사이 것은 하나라도 있을 때만 붙인다 (전리품 도입 전 저장의 서명이 그대로 맞게)
 	if (Loot.Num() + OpenBuildings.Num() + OpenCards.Num() + Recipes.Num() + Heat.Num() == 0 && StockBones == 0.f)
 	{
@@ -98,6 +103,8 @@ FYJJProgress UYJJWaveSave::Load()
 		Progress.Loadout = Save->Loadout;
 		Progress.Dish = Save->Dish;
 		Progress.OpenHeroes = Save->OpenHeroes;
+		Progress.Fallen = Save->Fallen;
+		Progress.Aces = Save->Aces;
 		// 영웅 지급 도입 전 저장: 이미 고른 영웅은 깬 스테이지가 모자라도 계속 쓴다
 		if (Save->Version < 1 && !Save->Hero.IsNone() && !YJJMeta::IsHeroOpen(Progress, YJJData::HeroIndex(Save->Hero)))
 		{
@@ -132,6 +139,8 @@ void UYJJWaveSave::Store(const FYJJProgress& Progress)
 	Save->Dish = Progress.Dish;
 	Save->Version = SaveVersion;
 	Save->OpenHeroes = Progress.OpenHeroes;
+	Save->Fallen = Progress.Fallen;
+	Save->Aces = Progress.Aces;
 	Save->Signature = YJJGuard::Sign(Save->SignedContent());
 	// 직전 저장 칸에 먼저, 그다음 본 칸: 어느 쪽을 쓰다가 끊겨도 다른 하나는 온전하다
 	UGameplayStatics::SaveGameToSlot(Save, SlotName() + BackupSuffix, UserIndex);

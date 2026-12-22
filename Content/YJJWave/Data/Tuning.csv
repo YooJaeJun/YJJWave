@@ -111,6 +111,11 @@ RaiseEffectTime,0.7,되살아나는 연기 연출 시간
 RaiseEffectSize,60,되살아나는 연기 크기
 PromoteEffectTime,1,진급 빛줄기 연출 시간
 PromoteEffectScale,1.6,진급 빛줄기 크기 (진급한 유닛 DrawSize 배율)
+AceChance,0.003,병사가 나올 때 에이스가 될 확률 (영웅·보스 빼고)
+AceStatScale,2,에이스 체력·공격력 배율
+AceKillGold,3,에이스가 적을 잡을 때마다 더 튀는 금화
+AceNameCount,30,에이스 이름 수 (Localization.csv Ace.Name0 부터)
+AceTextTime,2.4,에이스 전사 글자 시간
 PotOverflowTime,12,마지막 단계에서 이 시간 안에 안 열면 끓어 넘쳐 뼈를 다 잃는다
 PotSteamTime,1.2,뚜껑 열 때 김 연출 시간
 CampSpawnScatter,60,적 진지에서 나오는 적이 퍼지는 거리
