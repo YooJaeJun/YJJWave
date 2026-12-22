@@ -71,3 +71,15 @@ HeroSpice_Hit,HeroSpice,Hit,20,2,,나노바나나 숨쉬기4·맞기2·기절4·
 HeroSpice_Dazed,HeroSpice,Dazed,22,4,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
 HeroSpice_Corpse,HeroSpice,Corpse,26,1,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
 HeroSpice_Idle,HeroSpice,Idle,27,4,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+Skeleton_Walk,Skeleton,Walk,0,8,"리그(웃상 승인 원화 조각) 걷기를 프레임으로 구움 (SmoothUnits.png)"
+Skeleton_Attack,Skeleton,Attack,8,8,"Wan 2.2 영상 33장 중 8장 (처음·끝 웃상 원화 고정, 좌우 뒤집음): 포크 뒤로 당기기 → 앞으로 찌르기(5번째 = 피해 · 번쩍) → 제자리. 찌를 때 칸 밖으로 안 나가게 그림을 칸 왼쪽으로 70px (SmoothUnits.png)"
+Skeleton_Hit,Skeleton,Hit,16,2,"맞아 움찔"
+Skeleton_Dazed,Skeleton,Dazed,18,2,"기우뚱"
+Skeleton_Corpse,Skeleton,Corpse,20,1,"쓰러짐"
+Skeleton_Idle,Skeleton,Idle,21,4,"숨쉬기"
+SkelKnight_Walk,SkelKnight,Walk,0,8,"리그(웃상 승인 원화 조각) 걷기를 프레임으로 구움 · 해골과 같은 그림 줄 (SmoothUnits.png)"
+SkelKnight_Attack,SkelKnight,Attack,8,8,"Wan 2.2 영상 33장 중 8장 (처음·끝 웃상 원화 고정, 좌우 뒤집음): 포크 뒤로 당기기 → 앞으로 찌르기(5번째 = 피해 · 번쩍) → 제자리. 찌를 때 칸 밖으로 안 나가게 그림을 칸 왼쪽으로 70px (SmoothUnits.png) · 해골과 같은 그림 줄"
+SkelKnight_Hit,SkelKnight,Hit,16,2,"맞아 움찔"
+SkelKnight_Dazed,SkelKnight,Dazed,18,2,"기우뚱"
+SkelKnight_Corpse,SkelKnight,Corpse,20,1,"쓰러짐"
+SkelKnight_Idle,SkelKnight,Idle,21,4,"숨쉬기"
