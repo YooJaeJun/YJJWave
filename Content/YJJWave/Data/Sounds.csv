@@ -72,3 +72,8 @@ DecorChicken,VO_Squirrel_0,0.35,Sfx,0.3,1.3,1.5,소품 닭이 푸드덕
 DecorWell,SFX_PotOverflow,0.4,Sfx,0.3,1.2,1.3,우물 두레박 풍덩
 DecorSpin,SFX_Swing,0.35,Sfx,0.2,1.2,1.4,허수아비 핑그르르
 DecorTree,SFX_Swing,0.35,Sfx,0.2,0.7,0.8,나무 흔들
+DecorBirds,SFX_Swing,0.35,Sfx,0.3,1.6,1.8,소품 새 떼가 푸드덕
+DecorGoat,VO_Boar_0,0.35,Sfx,0.3,1.4,1.5,소품 염소를 누름 (매애)
+DecorCrow,VO_Squirrel_0,0.35,Sfx,0.3,0.7,0.8,소품 까마귀 까악
+DecorGrave,SFX_Raise,0.35,Sfx,0.3,1.1,1.2,비석 덜덜 (해골 손)
+DecorCoffin,SFX_Smack,0.35,Sfx,0.3,0.7,0.8,관 뚜껑 들썩

@@ -16,3 +16,40 @@ rock_big,Decor_Forest.png,13,145,0,,,큰 바위
 rocks_small,Decor_Forest.png,14,108,0,,,작은 바위 (길 안에 둬도 됨)
 apple_tree,Decor_Forest.png,15,252,0.025,Shake,DecorTree,사과나무: 흔들흔들
 grass,Decor_Forest.png,16,70,0.07,,,풀 무더기 (길 안에 둬도 됨)
+birds,Decor_Forest.png,17,90,0,Fly,DecorBirds,참새 떼: 푸드덕
+m_pine_big,Decor_Mountain.png,0,180,0.025,Shake,DecorTree,큰 소나무
+m_pine_small,Decor_Mountain.png,1,149,0.03,,,작은 소나무
+m_rock_big,Decor_Mountain.png,2,147,0,,,큰 바위
+m_rocks_small,Decor_Mountain.png,3,140,0,,,작은 바위 무리
+m_snow_rocks,Decor_Mountain.png,4,134,0,,,눈 덮인 돌무더기
+m_cave,Decor_Mountain.png,5,198,0,,,동굴 입구
+m_flag,Decor_Mountain.png,6,168,0.05,,,깃발
+m_goat,Decor_Mountain.png,7,99,0,Hop,DecorGoat,염소: 깡충 매애
+m_goat_graze,Decor_Mountain.png,8,54,0,Hop,DecorGoat,풀 뜯는 염소
+m_cairn,Decor_Mountain.png,9,60,0,,,돌탑
+m_dry_bush,Decor_Mountain.png,10,98,0.04,,,마른 덤불
+m_signpost,Decor_Mountain.png,11,82,0,Spin,DecorSpin,길 표지판: 핑그르르
+m_mine_cart,Decor_Mountain.png,12,102,0,,,광산 수레
+m_pickaxe_rock,Decor_Mountain.png,13,93,0,,,곡괭이 꽂힌 바위
+m_eagle,Decor_Mountain.png,14,116,0,Fly,DecorBirds,독수리: 날아감
+m_stump,Decor_Mountain.png,15,84,0,,,그루터기
+m_dry_grass,Decor_Mountain.png,16,72,0.07,,,마른 풀 (길 안에 둬도 됨)
+m_birds,Decor_Mountain.png,17,90,0,Fly,DecorBirds,산비둘기 떼
+g_grave_round,Decor_Graveyard.png,0,111,0,Shake,DecorGrave,둥근 비석: 덜덜
+g_grave_cross,Decor_Graveyard.png,1,117,0,Shake,DecorGrave,십자 비석
+g_grave_broken,Decor_Graveyard.png,2,96,0,Shake,DecorGrave,깨진 비석
+g_dead_tree,Decor_Graveyard.png,3,213,0.02,Shake,DecorTree,앙상한 나무
+g_dead_tree_small,Decor_Graveyard.png,4,153,0.03,,,작은 앙상한 나무
+g_crow_branch,Decor_Graveyard.png,5,65,0,Fly,DecorCrow,가지 위 까마귀
+g_crow,Decor_Graveyard.png,6,74,0,Fly,DecorCrow,까마귀: 까악 날아감
+g_coffin,Decor_Graveyard.png,7,124,0,Hop,DecorCoffin,관: 뚜껑 들썩
+g_lantern,Decor_Graveyard.png,8,141,0.015,,,등불
+g_skull_pile,Decor_Graveyard.png,9,92,0,,,해골 더미
+g_iron_fence,Decor_Graveyard.png,10,160,0,,,쇠 울타리
+g_grave_mound,Decor_Graveyard.png,11,89,0,,,무덤 봉분
+g_mushrooms,Decor_Graveyard.png,12,71,0,,,버섯 (길 안에 둬도 됨)
+g_dead_bush,Decor_Graveyard.png,13,88,0.04,,,마른 덤불
+g_candles,Decor_Graveyard.png,14,78,0,,,촛불
+g_pillar,Decor_Graveyard.png,15,123,0,,,돌기둥
+g_dead_grass,Decor_Graveyard.png,16,76,0.07,,,마른 풀 (길 안에 둬도 됨)
+g_birds,Decor_Graveyard.png,17,90,0,Fly,DecorCrow,까마귀 떼
