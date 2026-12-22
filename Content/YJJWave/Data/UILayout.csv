@@ -505,12 +505,12 @@ CardPickGap,30,카드 사이
 CardTitleY,175,카드 고르기 제목 y
 ScoopDipTime,0.1,국자가 솥에 들어가는 시간 (초)
 ScoopRiseTime,0.12,국자가 솥에서 올라오는 시간
-ScoopSpinTime,0.26,첫 재료가 휙휙 바뀌는 시간 (솥에 들어갈 때부터)
-ScoopSpinExtra,0.06,다음 재료일수록 이만큼 더 오래 돈다
+ScoopSpinTime,0.45,첫 재료가 휙휙 바뀌는 시간 (솥에 들어갈 때부터)
+ScoopSpinExtra,0.15,다음 재료일수록 이만큼 더 오래 돈다
 ScoopTossTime,0.18,멈춘 재료가 카드로 날아가는 시간
 ScoopTossArc,170,재료가 날아가는 포물선 높이
-ScoopReelSteps,6,첫 재료가 바뀌는 횟수
-ScoopReelStepsExtra,2,다음 재료일수록 더 바뀌는 횟수
+ScoopReelSteps,8,첫 재료가 바뀌는 횟수
+ScoopReelStepsExtra,3,다음 재료일수록 더 바뀌는 횟수
 ScoopNearMissChance,0.4,흔한 재료일 때 금빛 김이 올랐다가 꺼질 확률 (아깝다)
 ScoopNearMissExtra,0.1,아깝다 재료는 이만큼 더 버틴다
 ScoopHintStart,0.35,도는 동안 이 진행부터 김 색이 등급을 흘린다
@@ -542,6 +542,17 @@ AutoPickDim,0.6,저절로 고를 때 안 고른 카드 위에 덮는 어둠
 ScoopNextTint,0.62,지금 뜨고 있는 자리 카드 뒷면 밝기
 ScoopShade,0.25,국자 뜨기 화면 뒤 어둡게 (전장이 덜 비치게)
 ScoopSteamPuffs,4,국자 위 김 수
+ScoopIntroTime,0.35,국자 뜨기 전 솥이 덜컹 흔들리는 시간
+ScoopIntroShake,7,그때 솥이 흔들리는 폭 (화면)
+ScoopReachExtra,1.1,셋째 칸 리치: 이만큼 더 오래 돈다
+ScoopReachSteps,4,리치일 때 더 바뀌는 횟수 (갈수록 느려진다)
+ScoopReachTease,0.2,안 맞는데도 리치가 걸릴 확률 (결과는 그대로)
+ScoopReachShade,0.35,리치 동안 화면이 어두워지는 정도
+ScoopReachHint,0.45,리치 칸이 이 진행부터 심장 소리·어두워짐
+ScoopBoilPuffs,10,끓어 넘칠 때 솟는 김 수
+ScoopBoilRise,260,끓어 넘치는 김이 솟는 높이
+ScoopFastAfter,2,한 판에 이만큼 뜬 뒤부터는 빨리
+ScoopFastSpeed,1.6,그때 빨라지는 배율
 ScoopSteamSize,130,국자 위 김 크기
 ScoopSteamRise,110,김이 올라가는 높이
 ScoopSteamSpeed,1.3,김 박자

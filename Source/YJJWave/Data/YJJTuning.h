@@ -862,6 +862,17 @@ struct FYJJUILayout
 	UPROPERTY() float AutoPickDim = 0.f;   // 저절로 고를 때 안 고른 카드 위에 덮는 어둠   // 지금 뜨고 있는 자리 카드 뒷면 밝기
 	UPROPERTY() float ScoopShade = 0.f;   // 국자 뜨기 화면 뒤 어둡게 (전장이 덜 비치게)
 	UPROPERTY() int32 ScoopSteamPuffs = 0;   // 국자 위 김 수
+	UPROPERTY() float ScoopIntroTime = 0.f;   // 국자 뜨기 전 솥이 덜컹 흔들리는 시간
+	UPROPERTY() float ScoopIntroShake = 0.f;   // 그때 솥이 흔들리는 폭
+	UPROPERTY() float ScoopReachExtra = 0.f;   // 셋째 칸 리치: 이만큼 더 오래 돈다
+	UPROPERTY() int32 ScoopReachSteps = 0;   // 리치일 때 더 바뀌는 횟수
+	UPROPERTY() float ScoopReachTease = 0.f;   // 안 맞는데도 리치가 걸릴 확률 (결과는 그대로)
+	UPROPERTY() float ScoopReachShade = 0.f;   // 리치 동안 화면이 어두워지는 정도
+	UPROPERTY() float ScoopReachHint = 0.f;   // 리치 칸이 이 진행부터 심장 소리·어두워짐
+	UPROPERTY() int32 ScoopBoilPuffs = 0;   // 끓어 넘칠 때 솟는 김 수
+	UPROPERTY() float ScoopBoilRise = 0.f;   // 끓어 넘치는 김이 솟는 높이
+	UPROPERTY() int32 ScoopFastAfter = 0;   // 한 판에 이만큼 뜬 뒤부터는 빨리
+	UPROPERTY() float ScoopFastSpeed = 1.f;   // 그때 빨라지는 배율
 	UPROPERTY() float ScoopSteamSize = 0.f;   // 국자 위 김 크기
 	UPROPERTY() float ScoopSteamRise = 0.f;   // 김이 올라가는 높이
 	UPROPERTY() float ScoopSteamSpeed = 0.f;   // 김 박자

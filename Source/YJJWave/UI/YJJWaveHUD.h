@@ -642,6 +642,11 @@ private:
 	int32 ScoopSerial = INDEX_NONE;
 	float ScoopAge = 0.f;
 	TArray<bool> ScoopNearMiss;
+	/** 국자마다 리치(크게 느려지며 애태움), 리치가 맞았나 (끓어 넘침) */
+	TArray<bool> ScoopReach;
+	TArray<bool> ScoopHit;
+	/** 이번 판에 국자를 뜬 수 (많이 뜨면 빨리) */
+	int32 ScoopsThisBattle = 0;
 	TArray<int32> ScoopTicks;
 	TArray<bool> ScoopLocked;
 	/** 글꼴을 만든 언어 (바뀌면 다시 만든다) */
@@ -870,6 +875,9 @@ private:
 	inline static const FName SoundStar = TEXT("Star");
 	inline static const FName SoundScoopTick = TEXT("ScoopTick");
 	inline static const FName SoundScoopMiss = TEXT("ScoopMiss");
+	inline static const FName SoundScoopDrum = TEXT("ScoopDrum");
+	inline static const FName SoundScoopHeart = TEXT("ScoopHeart");
+	inline static const FName SoundScoopBoil = TEXT("ScoopBoil");
 	/** 국자 뜨기: 재료 가짜 순서를 섞는 소수 */
 	static constexpr int32 ScoopHashStep = 7919;
 	static constexpr int32 ScoopHashSlot = 104729;

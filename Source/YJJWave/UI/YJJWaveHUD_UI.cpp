@@ -1,4 +1,5 @@
 ﻿// 화면 UI (1920x1080 가상 좌표), 특성 성좌 화면, 마우스·키 처리
+#include "Algo/AnyOf.h"
 #include "CanvasItem.h"
 #include "CanvasTypes.h"
 #include "Data/YJJGameData.h"
@@ -1637,10 +1638,15 @@ void AYJJWaveHUD::DrawScoop(float PotCenterX, const TArray<FVector2f>& CardIcons
 	const float LockAt = ScoopLockTime(Index) - ScoopStartTime(Index);
 	const int32 GradeIndex = Current->CardOfferGrades.IsValidIndex(Index) ? Current->CardOfferGrades[Index] : 0;
 	const bool bMiss = ScoopNearMiss.IsValidIndex(Index) && ScoopNearMiss[Index];
+	const bool bReach = !bFinished && ScoopReach.IsValidIndex(Index) && ScoopReach[Index];
+	const bool bHit = ScoopHit.IsValidIndex(Index) && ScoopHit[Index];
+	const bool bTease = bReach && !bHit;
 
 	// 솥 자리와 국자 오목한 곳 자리: 들고 있기 → 솥에 푹 → 다시 들기 → 덜덜 → 카드 쪽으로 튕겨 던지기
 	const float PotSize = L.ScoopPotSize;
-	const FVector2f PotTopLeft(PotCenterX - PotSize * Half, VirtualHeight - L.ScoopPotBottom - PotSize);
+	// 뜨기 전 솥이 덜컹덜컹 (북소리와 함께)
+	const float Intro = 1.f - FMath::Clamp(ScoopAge / FMath::Max(L.ScoopIntroTime, KINDA_SMALL_NUMBER), 0.f, 1.f);
+	const FVector2f PotTopLeft(PotCenterX - PotSize * Half + FMath::Sin(ScoopAge * L.ScoopWobbleSpeed) * L.ScoopIntroShake * Intro, VirtualHeight - L.ScoopPotBottom - PotSize);
 	const float MouthY = PotTopLeft.Y + PotSize * L.PotRimY;
 	const FVector2f Hold(PotCenterX, MouthY - L.ScoopHoldLift);
 	const FVector2f Dipped(PotCenterX, MouthY + L.ScoopDipDepth);
@@ -1657,6 +1663,14 @@ void AYJJWaveHUD::DrawScoop(float PotCenterX, const TArray<FVector2f>& CardIcons
 		Angle += FMath::Sin(Local * L.ScoopWobbleSpeed) * L.ScoopWobble * (Rise >= 1.f && Toss <= 0.f ? 1.f - Spin : 0.f);
 		// 던질 때 카드 쪽으로 홱 튕겼다 돌아온다
 		Angle += FMath::Sin(Toss * UE_PI) * L.ScoopTossTilt * (Side == 0.f ? -1.f : Side);
+	}
+
+	// 리치: 마지막 칸이 크게 느려지는 동안 둘레가 어두워진다 (국자·솥만 밝게)
+	const float SpinNow = FMath::Clamp(Local / FMath::Max(LockAt, KINDA_SMALL_NUMBER), 0.f, 1.f);
+	const float Tense = bReach ? FMath::SmoothStep(L.ScoopReachHint, 1.f, SpinNow) * (1.f - Toss) : 0.f;
+	if (Tense > 0.f)
+	{
+		DrawBox(0.f, 0.f, VirtualW, VirtualHeight, YJJUI::WithAlpha(YJJUI::Ink, L.ScoopReachShade * Tense));
 	}
 
 	// 국자 (솥이 앞에서 가리도록 먼저 그린다)
@@ -1676,14 +1690,15 @@ void AYJJWaveHUD::DrawScoop(float PotCenterX, const TArray<FVector2f>& CardIcons
 	if (!bFinished && Toss <= 0.f && Cards.Num() > 0)
 	{
 		const float Spin = FMath::Clamp(Local / FMath::Max(LockAt, KINDA_SMALL_NUMBER), 0.f, 1.f);
-		const int32 Steps = L.ScoopReelSteps + Index * L.ScoopReelStepsExtra;
+		const int32 Steps = L.ScoopReelSteps + Index * L.ScoopReelStepsExtra + (bReach ? L.ScoopReachSteps : 0);
 		const float Reel = Steps * (1.f - FMath::Square(1.f - Spin));
 		const int32 Step = FMath::Min(FMath::FloorToInt(Reel), Steps);
 		const float Slide = Step >= Steps ? 1.f : FMath::Frac(Reel);
 		if (ScoopTicks.IsValidIndex(Index) && ScoopTicks[Index] < Step && Rise > 0.f)
 		{
 			ScoopTicks[Index] = Step;
-			FYJJAudio::Play(this, SoundScoopTick);
+			// 리치 끝무렵엔 딸깍 대신 심장 소리
+			FYJJAudio::Play(this, bReach && Spin >= L.ScoopReachHint ? SoundScoopHeart : SoundScoopTick);
 		}
 		const int32 Shown = Step >= Steps ? Current->CardOffer[Index] : (Step * ScoopHashStep + Index * ScoopHashSlot + ScoopSerial * ScoopHashSerial) % Cards.Num();
 		if (Cards[Shown].Icon != INDEX_NONE)
@@ -1706,8 +1721,10 @@ void AYJJWaveHUD::DrawScoop(float PotCenterX, const TArray<FVector2f>& CardIcons
 
 	// 김: 도는 동안 등급을 흘린다. 아깝다면 금빛까지 오르다가 멈추는 순간 피식 꺼진다
 	const float Spin = FMath::Clamp(Local / FMath::Max(LockAt, KINDA_SMALL_NUMBER), 0.f, 1.f);
-	const int32 HintGrade = bMiss ? FMath::Min(1, Grades.Num() - 1) : GradeIndex;
-	const float Hint = FMath::SmoothStep(L.ScoopHintStart, 1.f, Spin) * (bMiss && Toss > 0.f ? 1.f - Toss : 1.f);
+	// 리치는 맞든 아니든 금빛까지 오른다 (안 맞으면 멈추는 순간 꺼진다)
+	const int32 GoldGrade = FMath::Min(1, Grades.Num() - 1);
+	const int32 HintGrade = bMiss || bReach ? FMath::Max(GradeIndex, GoldGrade) : GradeIndex;
+	const float Hint = FMath::SmoothStep(L.ScoopHintStart, 1.f, Spin) * ((bMiss || bTease) && Toss > 0.f ? 1.f - Toss : 1.f);
 	if (FxAtlas.Texture && Rise > 0.f)
 	{
 		const int32 Puffs = L.ScoopSteamPuffs;
@@ -1735,11 +1752,27 @@ void AYJJWaveHUD::DrawScoop(float PotCenterX, const TArray<FVector2f>& CardIcons
 	// 대박! / 아깝다! (국자 위로 떠올랐다 사라진다)
 	const FYJJCardGrade* Grade = Grades.IsValidIndex(GradeIndex) ? &Grades[GradeIndex] : nullptr;
 	const float Since = Local - LockAt;
-	if ((bMiss || (Grade && Grade->bRainbow)) && Since >= 0.f && Since < L.ScoopShoutTime)
+	const bool bReachEnd = ScoopReach.IsValidIndex(Index) && ScoopReach[Index];
+	// 끓어 넘침: 리치가 맞으면 솥에서 김이 분수처럼 솟는다
+	if (bHit && bReachEnd && Since >= 0.f && Since < L.ScoopShoutTime && FxAtlas.Texture)
 	{
 		const float T = Since / FMath::Max(L.ScoopShoutTime, KINDA_SMALL_NUMBER);
-		const FLinearColor Shout = bMiss ? YJJUI::Muted : ScoopSteamColor(GradeIndex);
-		DrawLabelCentered(YJJLoc::Get(bMiss ? TEXT("UI.ScoopMiss") : TEXT("UI.ScoopJackpot")), Hold.X, Hold.Y - Size - L.ScoopSteamRise - L.ScoopShoutRise * T, L.ScoopShoutText, YJJUI::WithAlpha(Shout, 1.f - T * T));
+		const int32 Puffs = L.ScoopBoilPuffs;
+		const FYJJQuadBatch Boil = BeginPointBatch(Canvas->Canvas, FxAtlas.Texture, Puffs);
+		for (int32 Puff = 0; Puff < Puffs; ++Puff)
+		{
+			const float Fan = (static_cast<float>(Puff) / FMath::Max(Puffs - 1, 1) - Half) * Twice;
+			const float PuffSize = L.ScoopSteamSize * FMath::Lerp(Half, 1.f, T);
+			const FVector2f Spot(PotCenterX + Fan * PotSize * Half * T, MouthY - L.ScoopBoilRise * FMath::Sin(T * UE_HALF_PI) * (1.f - FMath::Abs(Fan) * Half));
+			AddQuad(Boil, ViewOffset + (Spot - FVector2f(PuffSize * Half)) * ViewScale, FVector2f(PuffSize * ViewScale), FxAtlas.UV(FMath::RoundToInt(L.FxSteam)), FxAtlas.CellUV, YJJUI::WithAlpha(ScoopSteamColor(FMath::Max(GradeIndex, GoldGrade)), L.ScoopSteamAlpha * (1.f - T)), false);
+		}
+	}
+	if ((bMiss || bReachEnd || (Grade && Grade->bRainbow)) && Since >= 0.f && Since < L.ScoopShoutTime)
+	{
+		const float T = Since / FMath::Max(L.ScoopShoutTime, KINDA_SMALL_NUMBER);
+		const bool bSad = bMiss || (bReachEnd && !bHit);
+		const FLinearColor Shout = bSad ? YJJUI::Muted : ScoopSteamColor(FMath::Max(GradeIndex, GoldGrade));
+		DrawLabelCentered(YJJLoc::Get(bSad ? TEXT("UI.ScoopMiss") : (bReachEnd ? TEXT("UI.ScoopBoilOver") : TEXT("UI.ScoopJackpot"))), Hold.X, Hold.Y - Size - L.ScoopSteamRise - L.ScoopShoutRise * T, L.ScoopShoutText, YJJUI::WithAlpha(Shout, 1.f - T * T));
 	}
 }
 
@@ -1762,8 +1795,32 @@ void AYJJWaveHUD::UpdateScoop(float DeltaSeconds)
 		{
 			ScoopNearMiss[Index] = YJJData::CardGrades().Num() > 1 && Current->CardOfferGrades.IsValidIndex(Index) && Current->CardOfferGrades[Index] == 0 && Random.FRand() < UI().ScoopNearMissChance;
 		}
+		// 마지막 칸 리치: 그 재료를 넣으면 요리가 되거나 (이번 판 넣은 양념과 짝), 세 칸이 모두 같은 귀한 등급이면 맞는 리치.
+		// 아니어도 가끔 리치가 걸린다 (결과는 이미 정해져 있다. 애태우는 연출만)
+		ScoopReach.Init(false, Count);
+		ScoopHit.Init(false, Count);
+		const int32 Last = Count - 1;
+		if (Last > 0)
+		{
+			const int32 LastCard = Current->CardOffer[Last];
+			bool bHit = !Current->CardsTaken.Contains(LastCard) && Algo::AnyOf(YJJData::Recipes(), [Current, LastCard](const FYJJRecipeDef& Recipe)
+			{
+				return (Recipe.CardA == LastCard && Current->CardsTaken.Contains(Recipe.CardB)) || (Recipe.CardB == LastCard && Current->CardsTaken.Contains(Recipe.CardA));
+			});
+			const int32 FirstGrade = Current->CardOfferGrades.IsValidIndex(0) ? Current->CardOfferGrades[0] : 0;
+			bool bSameGrade = FirstGrade > 0;
+			for (int32 Index = 1; Index < Count; ++Index)
+			{
+				bSameGrade = bSameGrade && Current->CardOfferGrades.IsValidIndex(Index) && Current->CardOfferGrades[Index] == FirstGrade;
+			}
+			bHit = bHit || bSameGrade;
+			ScoopHit[Last] = bHit;
+			ScoopReach[Last] = bHit || Random.FRand() < UI().ScoopReachTease;
+		}
+		++ScoopsThisBattle;
+		FYJJAudio::Play(this, SoundScoopDrum);
 	}
-	ScoopAge += DeltaSeconds;
+	ScoopAge += DeltaSeconds * (ScoopsThisBattle > UI().ScoopFastAfter ? UI().ScoopFastSpeed : 1.f);
 	// 국자에서 멈추는 순간 소리: 등급 소리 (아깝다면 김 빠지는 소리도)
 	for (int32 Index = 0; Index < Count; ++Index)
 	{
@@ -1777,9 +1834,13 @@ void AYJJWaveHUD::UpdateScoop(float DeltaSeconds)
 		{
 			FYJJAudio::Play(this, YJJData::CardGrades()[Grade].Sound);
 		}
-		if (ScoopNearMiss[Index])
+		if (ScoopNearMiss[Index] || (ScoopReach[Index] && !ScoopHit[Index]))
 		{
 			FYJJAudio::Play(this, SoundScoopMiss);
+		}
+		if (ScoopHit[Index])
+		{
+			FYJJAudio::Play(this, SoundScoopBoil);
 		}
 	}
 }
@@ -1788,12 +1849,13 @@ float AYJJWaveHUD::ScoopSpinDuration(int32 Index) const
 {
 	const FYJJUILayout& L = UI();
 	const bool bMiss = ScoopNearMiss.IsValidIndex(Index) && ScoopNearMiss[Index];
-	return FMath::Max(L.ScoopSpinTime + Index * L.ScoopSpinExtra + (bMiss ? L.ScoopNearMissExtra : 0.f), L.ScoopDipTime + L.ScoopRiseTime);
+	const bool bReach = ScoopReach.IsValidIndex(Index) && ScoopReach[Index];
+	return FMath::Max(L.ScoopSpinTime + Index * L.ScoopSpinExtra + (bMiss ? L.ScoopNearMissExtra : 0.f) + (bReach ? L.ScoopReachExtra : 0.f), L.ScoopDipTime + L.ScoopRiseTime);
 }
 
 float AYJJWaveHUD::ScoopStartTime(int32 Index) const
 {
-	float Start = 0.f;
+	float Start = UI().ScoopIntroTime;
 	for (int32 Before = 0; Before < Index; ++Before)
 	{
 		Start += ScoopSpinDuration(Before) + UI().ScoopTossTime;

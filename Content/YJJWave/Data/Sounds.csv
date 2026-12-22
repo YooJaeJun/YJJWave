@@ -44,6 +44,9 @@ ScoopTick,SFX_Click,0.22,Sfx,0.03,1.35,1.7,국자 재료가 휙휙 바뀔 때 �
 ScoopLock,SFX_Smack,0.45,Sfx,0.05,1.1,1.2,흔한 재료로 탁 멈춤
 ScoopRare,SFX_Upgrade,0.6,Sfx,0.05,1.05,1.1,귀한 재료로 멈춤
 ScoopJackpot,SFX_Victory,0.7,Sfx,0,1.1,1.1,전설 재료 (잭팟)
+ScoopDrum,SFX_Build,0.6,Sfx,0.1,0.7,0.75,국자 뜨기 시작: 솥 덜컹 북소리
+ScoopHeart,SFX_Hit1,0.5,Sfx,0.05,0.5,0.55,리치: 심장 소리
+ScoopBoil,SFX_PotOverflow,0.75,Sfx,0,0.9,0.95,리치 맞음: 끓어 넘침
 ScoopMiss,SFX_PotOverflow,0.35,Sfx,0.1,1.4,1.5,금빛 김이 피식 꺼짐 (아깝다)
 Ace,SFX_Star,0.5,Sfx,0.3,1.5,1.6,에이스가 나옴
 AceFallen,SFX_Banner,0.4,Sfx,0.5,0.7,0.75,에이스 전사

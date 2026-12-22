@@ -326,6 +326,7 @@ void AYJJWaveHUD::ResetBattleView()
 {
 	Dying.Reset();
 	Scorches.Reset();
+	ScoopsThisBattle = 0;
 	RingPlot = INDEX_NONE;
 	Stamps.Reset();
 	Banners.Reset();
