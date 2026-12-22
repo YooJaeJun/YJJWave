@@ -1,4 +1,5 @@
 ﻿// 전장 그리기: 바닥 → 진지·성벽 → 그림자 → 유닛 → 날아가는 시체 → 투사체 → 연출
+#include "Audio/YJJAudio.h"
 #include "CanvasItem.h"
 #include "CanvasTypes.h"
 #include "Data/YJJGameData.h"
@@ -23,6 +24,7 @@ void AYJJWaveHUD::DrawWorld()
 	HoverPlot = (!bTreeOpen && !IsMouseOverUI()) ? PlotAt(ScreenToWorld(MouseScreen())) : INDEX_NONE;
 
 	DrawGround();
+	DrawDecor();
 	DrawScorches();
 	DrawStallTint();
 	DrawCamp();
@@ -195,6 +197,136 @@ void AYJJWaveHUD::DrawBlockers()
 		const FVector2f Feet = WorldToScreen(FVector2f(Spot.X, Spot.Y));
 		const FVector2f Size = FVector2f(Spot.Z, Spot.Z / FMath::Max(L.RockAspect, 1.f)) * Zoom;
 		AddQuad(Batch, Feet - FVector2f(Size.X * Half, Size.Y), Size, FVector2f((Kind % Cols) * CellUV.X, (Kind / Cols) * CellUV.Y), CellUV, FLinearColor::White, Code >= Pieces);
+	}
+}
+
+void AYJJWaveHUD::DrawDecor()
+{
+	const FYJJBattle* Current = Battle();
+	const FYJJUILayout& L = UI();
+	const TConstArrayView<FYJJDecorPlace> Places = YJJData::DecorPlaces();
+	const TConstArrayView<FYJJDecorDef> Decors = YJJData::Decors();
+	if (DecorPokedAt.Num() != Places.Num())
+	{
+		DecorPokedAt.Init(-BIG_NUMBER, Places.Num());
+		DecorPokes.Init(0, Places.Num());
+	}
+	const int32 Hover = (!bTreeOpen && !IsMouseOverUI() && AimingSpell == INDEX_NONE) ? DecorAt(ScreenToWorld(MouseScreen())) : INDEX_NONE;
+	// 소품 그림마다 한 묶음 (위에서 아래 순서는 표에 적은 순서를 따른다)
+	for (int32 Index = 0; Index < Places.Num(); ++Index)
+	{
+		const FYJJDecorPlace& Place = Places[Index];
+		if (Place.Stage != Current->Stage)
+		{
+			continue;
+		}
+		const FYJJDecorDef& Def = Decors[Place.Decor];
+		UTexture2D* Sheet = DecorSheet(Def.Sheet);
+		if (!Sheet || L.DecorCellPixels <= 0.f)
+		{
+			continue;
+		}
+		const int32 Cols = FMath::Max(1, FMath::FloorToInt(Sheet->GetSizeX() / L.DecorCellPixels));
+		const int32 Rows = FMath::Max(1, FMath::FloorToInt(Sheet->GetSizeY() / L.DecorCellPixels));
+		const FVector2f CellUV(1.f / Cols, 1.f / Rows);
+		const FVector2f UV0((Def.Cell % Cols) * CellUV.X, (Def.Cell / Cols) * CellUV.Y);
+		float Size = Def.Size * Place.Scale;
+		FVector2f Feet = Place.Pos;
+		float Angle = Def.Sway * FMath::Sin(AnimClock * L.DecorSwaySpeed + Index);
+		float Squash = 1.f;
+		float Alpha = 1.f;
+		bool bFlip = Place.bFlip;
+		// 누른 반응 (전투와 상관없는 장난)
+		const float Since = AnimClock - DecorPokedAt[Index];
+		const bool bAngry = L.DecorAngryTaps > 0 && DecorPokes[Index] >= L.DecorAngryTaps;
+		const float PokeTime = L.DecorPokeTime * (bAngry ? L.DecorAngryHops : 1);
+		const float T = FMath::Clamp(Since / FMath::Max(PokeTime, KINDA_SMALL_NUMBER), 0.f, 1.f);
+		if (Since >= 0.f && Since < (Def.Touch == EYJJDecorTouch::Fly ? L.DecorFlyTime : PokeTime))
+		{
+			switch (Def.Touch)
+			{
+			case EYJJDecorTouch::Hop:
+			{
+				const int32 Hops = bAngry ? L.DecorAngryHops : 1;
+				Feet.Y -= FMath::Abs(FMath::Sin(T * Hops * UE_PI)) * Size * L.DecorHopHeight;
+				Squash = 1.f + FMath::Sin(T * Hops * FullTurn) * L.DecorHopHeight * Half;
+				break;
+			}
+			case EYJJDecorTouch::Shake:
+				Angle += FMath::Sin(Since * L.DecorShakeSpeed) * L.DecorShakeAngle * (1.f - T) * (bAngry ? Twice : 1.f);
+				break;
+			case EYJJDecorTouch::Spin:
+			{
+				// 세로 축으로 핑그르르: 폭이 줄었다 뒤집혀 다시 넓어진다
+				const float Turn = FMath::Cos(T * FullTurn * (bAngry ? L.DecorAngryHops : 1));
+				Squash = FMath::Max(FMath::Abs(Turn), KINDA_SMALL_NUMBER);
+				bFlip = Turn < 0.f ? !bFlip : bFlip;
+				break;
+			}
+			case EYJJDecorTouch::Fly:
+			{
+				// 날아가 사라졌다가 같은 자리에 살며시 다시 나타난다
+				const float FlyT = Since / FMath::Max(L.DecorFlyTime, KINDA_SMALL_NUMBER);
+				const float Away = FMath::Clamp(FlyT / FMath::Max(L.DecorFlyAway, KINDA_SMALL_NUMBER), 0.f, 1.f);
+				const float Back = FMath::Clamp((FlyT - (1.f - L.DecorFlyAway)) / FMath::Max(L.DecorFlyAway, KINDA_SMALL_NUMBER), 0.f, 1.f);
+				Feet += FVector2f(Place.bFlip ? -1.f : 1.f, -1.f) * L.DecorFlyDist * FMath::Square(Away) * (1.f - Back);
+				Alpha = FlyT < Half ? 1.f - Away : Back;
+				break;
+			}
+			default:
+				break;
+			}
+		}
+		const FLinearColor Tint = FMath::Lerp(FLinearColor(L.ArtTintR, L.ArtTintG, L.ArtTintB, 1.f), FLinearColor::White, Index == Hover ? L.DecorHoverGlow : 0.f);
+		const FVector2f Box = FVector2f(Size * Squash, Size / Squash) * Zoom;
+		// 발을 축으로 기운다: 가운데 = 발 + 위로 반 칸을 돌린 자리
+		const FVector2f Up(FMath::Sin(Angle) * Box.Y * Half, -FMath::Cos(Angle) * Box.Y * Half);
+		const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, Sheet, 1);
+		AddQuadRotated(Batch, WorldToScreen(Feet) + Up, Box, Angle, UV0, CellUV, YJJUI::WithAlpha(Tint, Alpha), bFlip);
+	}
+}
+
+int32 AYJJWaveHUD::DecorAt(const FVector2f& World) const
+{
+	const FYJJBattle* Current = Battle();
+	const TConstArrayView<FYJJDecorPlace> Places = YJJData::DecorPlaces();
+	const TConstArrayView<FYJJDecorDef> Decors = YJJData::Decors();
+	// 앞(아래)에 놓인 것부터 본다
+	int32 Best = INDEX_NONE;
+	for (int32 Index = 0; Index < Places.Num(); ++Index)
+	{
+		const FYJJDecorPlace& Place = Places[Index];
+		const FYJJDecorDef& Def = Decors[Place.Decor];
+		const float Size = Def.Size * Place.Scale;
+		const bool bInside = FMath::Abs(World.X - Place.Pos.X) <= Size * Half && World.Y <= Place.Pos.Y && World.Y >= Place.Pos.Y - Size;
+		if (Place.Stage == Current->Stage && Def.Touch != EYJJDecorTouch::None && bInside && (Best == INDEX_NONE || Place.Pos.Y > Places[Best].Pos.Y))
+		{
+			Best = Index;
+		}
+	}
+	return Best;
+}
+
+void AYJJWaveHUD::PokeDecor(int32 Place)
+{
+	if (!DecorPokedAt.IsValidIndex(Place))
+	{
+		return;
+	}
+	const FYJJUILayout& L = UI();
+	const FYJJDecorDef& Def = YJJData::Decors()[YJJData::DecorPlaces()[Place].Decor];
+	const float Since = AnimClock - DecorPokedAt[Place];
+	// 날아간 새는 돌아올 때까지 못 누른다. 반응이 끝나기 전에 또 누르면 연달아 센다
+	if (Def.Touch == EYJJDecorTouch::Fly && Since < L.DecorFlyTime)
+	{
+		return;
+	}
+	const bool bAngry = L.DecorAngryTaps > 0 && DecorPokes[Place] >= L.DecorAngryTaps;
+	DecorPokes[Place] = bAngry ? 1 : (Since < L.DecorPokeTime * Twice ? DecorPokes[Place] + 1 : 1);
+	DecorPokedAt[Place] = AnimClock;
+	if (!Def.Sound.IsNone())
+	{
+		FYJJAudio::Play(this, Def.Sound);
 	}
 }
 

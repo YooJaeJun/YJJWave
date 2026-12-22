@@ -1220,6 +1220,11 @@ void AYJJWaveHUD::ClickWorld()
 		PickedType = Units.Type[Nearest];
 		PickedPos = Units.Pos[Nearest];
 	}
+	// 빈 땅의 소품을 누르면 짧은 장난 (주문 조준·병영 짓기·유닛 고르기가 먼저)
+	if (Plot == INDEX_NONE && Nearest == INDEX_NONE)
+	{
+		PokeDecor(DecorAt(World));
+	}
 	if (Plot == INDEX_NONE)
 	{
 		return;

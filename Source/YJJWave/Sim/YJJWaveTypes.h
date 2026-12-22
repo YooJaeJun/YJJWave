@@ -84,6 +84,46 @@ struct FYJJLootDef
 	int32 Target = INDEX_NONE;
 };
 
+/** Decor.csv Touch: 전장 소품을 누르면 나오는 짧은 장난 (전투와 상관없음) */
+enum class EYJJDecorTouch : uint8
+{
+	None,    // 못 누른다 (바라보기만)
+	Hop,     // 깡충 (여러 번 누르면 화나서 내달린다)
+	Shake,   // 흔들흔들
+	Spin,    // 핑그르르
+	Fly,     // 날아갔다가 조금 뒤 돌아온다
+};
+
+namespace YJJDecor
+{
+	/** Decor.csv Touch 열 이름 (EYJJDecorTouch 순서) */
+	inline constexpr const TCHAR* TouchNames[] = { TEXT("None"), TEXT("Hop"), TEXT("Shake"), TEXT("Spin"), TEXT("Fly") };
+}
+
+/** Decor.csv: 전장 소품 한 종류 (소품 그림 Sheet 의 Cell 번 칸, 왼쪽 위부터 가로로 센다) */
+struct FYJJDecorDef
+{
+	FName Id;
+	FString Sheet;
+	int32 Cell = 0;
+	/** 그릴 크기 (월드) */
+	float Size = 0.f;
+	/** 바람에 살랑이는 각도 (라디안, 0 = 가만히) */
+	float Sway = 0.f;
+	EYJJDecorTouch Touch = EYJJDecorTouch::None;
+	FName Sound;
+};
+
+/** DecorPlace.csv: 스테이지마다 소품을 놓는 자리 (발 위치, 전장 바깥 둘레도 된다) */
+struct FYJJDecorPlace
+{
+	int32 Stage = INDEX_NONE;
+	int32 Decor = INDEX_NONE;
+	FVector2f Pos = FVector2f::ZeroVector;
+	bool bFlip = false;
+	float Scale = 1.f;
+};
+
 /** Recipes.csv: 한 판에 두 양념(CardA·CardB)을 같이 넣으면 찾는 요리. 찾은 요리 하나를 판 시작에 낸다 (Stat += Value) */
 struct FYJJRecipeDef
 {

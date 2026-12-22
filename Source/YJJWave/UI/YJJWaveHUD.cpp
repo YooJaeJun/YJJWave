@@ -327,6 +327,8 @@ void AYJJWaveHUD::ResetBattleView()
 	Dying.Reset();
 	Scorches.Reset();
 	ScoopsThisBattle = 0;
+	DecorPokedAt.Init(-BIG_NUMBER, YJJData::DecorPlaces().Num());
+	DecorPokes.Init(0, YJJData::DecorPlaces().Num());
 	RingPlot = INDEX_NONE;
 	Stamps.Reset();
 	Banners.Reset();
@@ -396,6 +398,19 @@ UTexture2D* AYJJWaveHUD::GroundFor(int32 Stage)
 UTexture2D* AYJJWaveHUD::GroundOuterFor(int32 Stage)
 {
 	return LoadGroundFile(GroundFileFor(Stage, true));
+}
+
+UTexture2D* AYJJWaveHUD::DecorSheet(const FString& File)
+{
+	if (const TObjectPtr<UTexture2D>* Found = GroundTextures.Find(File))
+	{
+		return *Found;
+	}
+	const FString Path = FYJJTextureLoader::ArtDir() / File;
+	const bool bThere = FPaths::FileExists(Path) || FPaths::FileExists(FPaths::ChangeExtension(Path, TEXT("dds")));
+	UTexture2D* Texture = bThere ? FYJJTextureLoader::Load(*File, false) : nullptr;
+	GroundTextures.Add(File, Texture);
+	return Texture;
 }
 
 UTexture2D* AYJJWaveHUD::LoadGroundFile(const FString& File)

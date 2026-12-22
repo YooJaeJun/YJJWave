@@ -58,6 +58,9 @@ public:
 	TArray<FYJJCardGrade> CardGrades;
 	/** Synergies.csv: 진지 칸 이웃 효과 */
 	TArray<FYJJSynergy> Synergies;
+	/** Decor.csv·DecorPlace.csv: 전장 소품 종류와 스테이지마다 놓는 자리 */
+	TArray<FYJJDecorDef> Decors;
+	TArray<FYJJDecorPlace> DecorPlaces;
 	/** Units.csv Tag 열에 나온 상성 꼬리표 이름 (번호 = 유닛 Def.Tag) */
 	TArray<FString> CounterTags;
 	/** Counters.csv: 꼬리표 수 x 꼬리표 수 피해 배율 (치는 쪽 줄, 맞는 쪽 칸) */
@@ -103,6 +106,7 @@ private:
 	void LoadBoil();
 	void LoadCardGrades();
 	void LoadSynergies();
+	void LoadDecor();
 	/** 꼬리표 이름 → 번호 (처음 보는 이름이면 새 번호) */
 	int32 CounterTagIndex(const FString& Name);
 	void LoadCounters();
@@ -166,6 +170,8 @@ namespace YJJData
 	YJJWAVE_API TConstArrayView<FYJJBoilStage> Boil();
 	YJJWAVE_API TConstArrayView<FYJJCardGrade> CardGrades();
 	YJJWAVE_API TConstArrayView<FYJJSynergy> Synergies();
+	YJJWAVE_API TConstArrayView<FYJJDecorDef> Decors();
+	YJJWAVE_API TConstArrayView<FYJJDecorPlace> DecorPlaces();
 	/** 상성 피해 배율: 치는 유닛 종류 → 맞는 유닛 종류 (꼬리표 없으면 1) */
 	YJJWAVE_API float CounterScale(int32 AttackerType, int32 VictimType);
 	YJJWAVE_API TConstArrayView<FYJJTalk> Talks();

@@ -127,6 +127,7 @@ void FYJJGameDatabase::Load()
 	LoadBoil();
 	LoadCardGrades();
 	LoadSynergies();
+	LoadDecor();
 	LoadCounters();
 	LoadDialogues();
 	LoadLoot();
@@ -382,6 +383,51 @@ void FYJJGameDatabase::LoadSynergies()
 		{
 			Synergies.Add(Synergy);
 		}
+	});
+}
+
+void FYJJGameDatabase::LoadDecor()
+{
+	Decors.Reset();
+	DecorPlaces.Reset();
+	const UDataTable* Kinds = LoadTable(TEXT("Decor.csv"), FYJJDecorRow::StaticStruct());
+	Kinds->ForeachRow<FYJJDecorRow>(ContextName, [this](const FName& Name, const FYJJDecorRow& Row)
+	{
+		FYJJDecorDef Def;
+		Def.Id = Name;
+		Def.Sheet = Row.Sheet;
+		Def.Cell = Row.Cell;
+		Def.Size = Row.Size;
+		Def.Sway = Row.Sway;
+		Def.Sound = Row.Sound.IsEmpty() ? NAME_None : FName(*Row.Sound);
+		int32 Found = Row.Touch.IsEmpty() ? 0 : INDEX_NONE;
+		for (int32 Index = 0; Index < UE_ARRAY_COUNT(YJJDecor::TouchNames) && Found == INDEX_NONE; ++Index)
+		{
+			Found = Row.Touch == YJJDecor::TouchNames[Index] ? Index : INDEX_NONE;
+		}
+		if (Found == INDEX_NONE)
+		{
+			Problem(FString::Printf(TEXT("Decor.csv %s: 모르는 Touch %s"), *Name.ToString(), *Row.Touch));
+			return;
+		}
+		Def.Touch = static_cast<EYJJDecorTouch>(Found);
+		Decors.Add(Def);
+	});
+	const UDataTable* Places = LoadTable(TEXT("DecorPlace.csv"), FYJJDecorPlaceRow::StaticStruct());
+	Places->ForeachRow<FYJJDecorPlaceRow>(ContextName, [this](const FName& Name, const FYJJDecorPlaceRow& Row)
+	{
+		FYJJDecorPlace Place;
+		Place.Stage = Stages.IndexOfByPredicate([&Row](const FYJJStageDef& Def) { return Def.Id == FName(*Row.Stage); });
+		Place.Decor = Decors.IndexOfByPredicate([&Row](const FYJJDecorDef& Def) { return Def.Id == FName(*Row.Decor); });
+		if (Place.Stage == INDEX_NONE || Place.Decor == INDEX_NONE)
+		{
+			Problem(FString::Printf(TEXT("DecorPlace.csv %s: 모르는 스테이지 %s 또는 소품 %s"), *Name.ToString(), *Row.Stage, *Row.Decor));
+			return;
+		}
+		Place.Pos = FVector2f(Row.X, Row.Y);
+		Place.bFlip = Row.Flip != 0;
+		Place.Scale = Row.Scale;
+		DecorPlaces.Add(Place);
 	});
 }
 
@@ -1211,6 +1257,8 @@ TConstArrayView<FYJJBrothStage> YJJData::Broth() { return FYJJGameDatabase::Get(
 TConstArrayView<FYJJBoilStage> YJJData::Boil() { return FYJJGameDatabase::Get().Boil; }
 TConstArrayView<FYJJCardGrade> YJJData::CardGrades() { return FYJJGameDatabase::Get().CardGrades; }
 TConstArrayView<FYJJSynergy> YJJData::Synergies() { return FYJJGameDatabase::Get().Synergies; }
+TConstArrayView<FYJJDecorDef> YJJData::Decors() { return FYJJGameDatabase::Get().Decors; }
+TConstArrayView<FYJJDecorPlace> YJJData::DecorPlaces() { return FYJJGameDatabase::Get().DecorPlaces; }
 TConstArrayView<FYJJSkillDef> YJJData::Skills() { return FYJJGameDatabase::Get().Skills; }
 float YJJData::CounterScale(int32 AttackerType, int32 VictimType)
 {

@@ -310,6 +310,13 @@ private:
 	void ClampCamera();
 	void DrawWorld();
 	void DrawGround();
+	/** 전장 소품 (DecorPlace.csv): 바닥 바로 위, 병사·피 아래. 바람에 살랑, 누르면 짧은 장난 */
+	void DrawDecor();
+	/** 이 자리(월드)에 있는 누를 수 있는 소품 (DecorPlace 번호, 없으면 INDEX_NONE) */
+	int32 DecorAt(const FVector2f& World) const;
+	void PokeDecor(int32 Place);
+	/** 소품 그림 (없으면 nullptr, 오류를 남기지 않는다) */
+	UTexture2D* DecorSheet(const FString& File);
 	void DrawCamp();
 	/** 진지 막사 그림 줄 (강화 단계, 빈 칸은 0) */
 	int32 PlotTier(const FYJJPlot& Plot) const;
@@ -647,6 +654,9 @@ private:
 	TArray<bool> ScoopHit;
 	/** 이번 판에 국자를 뜬 수 (많이 뜨면 빨리) */
 	int32 ScoopsThisBattle = 0;
+	/** 소품마다 마지막으로 누른 때 (AnimClock) 와 연달아 누른 수 (DecorPlace 번호) */
+	TArray<float> DecorPokedAt;
+	TArray<int32> DecorPokes;
 	TArray<int32> ScoopTicks;
 	TArray<bool> ScoopLocked;
 	/** 글꼴을 만든 언어 (바뀌면 다시 만든다) */

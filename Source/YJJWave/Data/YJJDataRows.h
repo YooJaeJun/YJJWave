@@ -498,3 +498,33 @@ struct FYJJCardGradeRow : public FTableRowBase
 	UPROPERTY() FString Sound;
 	UPROPERTY() FString Note;
 };
+
+/** Decor.csv: 전장 소품 종류 */
+USTRUCT()
+struct FYJJDecorRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString Sheet;
+	UPROPERTY() int32 Cell = 0;
+	UPROPERTY() float Size = 0.f;
+	UPROPERTY() float Sway = 0.f;
+	UPROPERTY() FString Touch;
+	UPROPERTY() FString Sound;
+	UPROPERTY() FString Note;
+};
+
+/** DecorPlace.csv: 스테이지마다 소품 자리 */
+USTRUCT()
+struct FYJJDecorPlaceRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString Stage;
+	UPROPERTY() FString Decor;
+	UPROPERTY() float X = 0.f;
+	UPROPERTY() float Y = 0.f;
+	UPROPERTY() int32 Flip = 0;
+	UPROPERTY() float Scale = 1.f;
+	UPROPERTY() FString Note;
+};

@@ -553,6 +553,18 @@ ScoopBoilPuffs,10,끓어 넘칠 때 솟는 김 수
 ScoopBoilRise,260,끓어 넘치는 김이 솟는 높이
 ScoopFastAfter,2,한 판에 이만큼 뜬 뒤부터는 빨리
 ScoopFastSpeed,1.6,그때 빨라지는 배율
+DecorCellPixels,256,소품 그림 한 칸 크기 (픽셀)
+DecorSwaySpeed,1.4,풀·나무가 바람에 살랑이는 빠르기
+DecorPokeTime,0.6,소품을 눌렀을 때 반응 시간
+DecorHopHeight,0.35,깡충 높이 (소품 크기 비율)
+DecorAngryTaps,5,이만큼 연달아 누르면 화나서 크게 반응
+DecorAngryHops,3,화났을 때 연달아 뛰는 수
+DecorShakeAngle,0.25,흔들 때 기우는 각도 (라디안)
+DecorShakeSpeed,30,흔드는 빠르기
+DecorFlyTime,4,날아갔다 돌아오기까지
+DecorFlyAway,0.25,그중 날아가는 동안 (비율)
+DecorFlyDist,600,날아가는 거리
+DecorHoverGlow,0.35,누를 수 있는 소품 위에 커서가 있으면 밝아지는 정도
 ScoopSteamSize,130,국자 위 김 크기
 ScoopSteamRise,110,김이 올라가는 높이
 ScoopSteamSpeed,1.3,김 박자
