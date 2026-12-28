@@ -81,6 +81,7 @@ struct FYJJTuning
 	UPROPERTY() float ArrowHitRadius = 0.f;   // 대상이 먼저 죽은 화살이 다른 적을 맞히는 반경
 	UPROPERTY() float MultishotSpread = 0.f;   // 추가 화살이 노리는 대상 주변 반경
 	UPROPERTY() float HitFlashTime = 0.f;   // 맞으면 붉게 깜빡이는 시간
+	UPROPERTY() float HitAnimTail = 0.f;   // 깜빡임이 끝난 뒤에도 서 있으면 맞는 동작을 마저 보여 줄 수 있는 최대 시간
 	UPROPERTY() float AttackAnimTime = 0.f;   // 공격 동작 최소 길이
 	UPROPERTY() float AttackAnimShare = 0.f;   // 공격 동작 길이 = 공격 간격 x 이 비율 (큰 유닛은 느릿하게 휘두른다)
 	UPROPERTY() float AttackAnimMax = 0.f;   // 공격 동작 최대 길이
@@ -706,6 +707,8 @@ struct FYJJUILayout
 	UPROPERTY() float DeathGravity = 0.f;   // 시체 중력
 	UPROPERTY() float DeathDrag = 0.f;   // 시체 감속
 	UPROPERTY() float CorpseShade = 0.f;   // 바닥에 구운 시체 밝기
+	UPROPERTY() float DeathLandAt = 0.f;   // 쓰러짐 동작에서 몸이 땅에 닿는 진행 (그 뒤로는 서 있는 유닛 뒤에 그린다)
+	UPROPERTY() float DeathLandDrag = 0.f;   // 쓰러짐 동작: 땅에 닿은 뒤 감속
 	UPROPERTY() float BloodScatter = 0.f;   // 피 웅덩이 흩어짐 (그림 크기 비율)
 	UPROPERTY() float BloodSizeMin = 0.f;   // 피 웅덩이 최소 크기 비율
 	UPROPERTY() float BloodSizeMax = 0.f;   // 피 웅덩이 최대 크기 비율

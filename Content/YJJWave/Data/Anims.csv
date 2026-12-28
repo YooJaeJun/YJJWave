@@ -1,85 +1,86 @@
-﻿Name,Unit,Action,First,Frames,Hold,Note
-Grunt_Walk,Grunt,Walk,0,8,,나노바나나 걷기 8장 (SmoothUnits.png)
-Grunt_Attack,Grunt,Attack,8,12,2 2 2 1 3 1 1 4 2 2 2 2,나노바나나 12장 (한 그림에 한 번에 주문): 0 섬 1~3 젖혀 들기 4 최고점 5~6 휘두르기 7 때림(피해 = 동작 절반) 8 여운 9~11 복귀. Hold = 칸마다 보이는 시간 비율 (SmoothUnits.png)
-Grunt_Hit,Grunt,Hit,20,2,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-Grunt_Dazed,Grunt,Dazed,22,4,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-Grunt_Corpse,Grunt,Corpse,26,1,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-Grunt_Idle,Grunt,Idle,27,4,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-Archer_Walk,Archer,Walk,0,8,,나노바나나 걷기 8장 (SmoothUnits.png)
-Archer_Attack,Archer,Attack,8,12,2 2 2 1 3 1 1 4 2 2 2 2,나노바나나 12장 (한 그림에 한 번에 주문): 0 섬 1~3 젖혀 들기 4 최고점 5~6 휘두르기 7 때림(피해 = 동작 절반) 8 여운 9~11 복귀. Hold = 칸마다 보이는 시간 비율 (SmoothUnits.png)
-Archer_Hit,Archer,Hit,20,2,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-Archer_Dazed,Archer,Dazed,22,4,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-Archer_Corpse,Archer,Corpse,26,1,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-Archer_Idle,Archer,Idle,27,4,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-Veteran_Walk,Veteran,Walk,0,8,,나노바나나 걷기 8장 (몸통 자리로 맞춰 좌우로 튀지 않게)
-Veteran_Attack,Veteran,Attack,8,12,2 2 2 1 3 1 1 4 2 2 2 2,"나노바나나 원화 12장 (둔기, 한 그림에 한 번에 주문): 0 섬 1~3 젖혀 들기 4 최고점 멈춤 5~6 휘두르기(궤적) 7 땅 쾅(번쩍 · 피해 = 동작 절반) 8 먼지 9~11 들어 올려 복귀. Hold = 칸마다 보이는 시간 비율"
-Veteran_Hit,Veteran,Hit,20,2,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-Veteran_Dazed,Veteran,Dazed,22,4,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-Veteran_Corpse,Veteran,Corpse,26,1,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-Veteran_Idle,Veteran,Idle,27,4,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-Boar_Walk,Boar,Walk,0,8,,"리그(웃상 승인 원화 조각) 걷기를 프레임으로 구움, 공격 영상 첫 장과 같은 그림 (SmoothUnits.png)"
-Boar_Attack,Boar,Attack,8,8,,"Wan 2.2 영상 33장 중 8장 (처음·끝 원화 고정, 좌우 뒤집음): 몽둥이 들기 → 내려찍기(5번째 = 피해 · 먼지) → 제자리, 다리 사이 흰 칸 지움 (SmoothUnits.png)"
-Boar_Hit,Boar,Hit,16,2,,맞아 움찔
-Boar_Dazed,Boar,Dazed,18,2,,기우뚱
-Boar_Corpse,Boar,Corpse,20,1,,쓰러짐
-Boar_Idle,Boar,Idle,21,4,,숨쉬기
-BoarElite_Walk,BoarElite,Walk,0,8,,멧돼지와 같은 그림 줄
-BoarElite_Attack,BoarElite,Attack,8,8,,"Wan 2.2 영상 33장 중 8장 · 멧돼지와 같은 그림 줄 (처음·끝 원화 고정, 좌우 뒤집음): 몽둥이 들기 → 내려찍기(5번째 = 피해 · 먼지) → 제자리 (SmoothUnits.png)"
-BoarElite_Hit,BoarElite,Hit,16,2,,맞아 움찔
-BoarElite_Dazed,BoarElite,Dazed,18,2,,기우뚱
-BoarElite_Corpse,BoarElite,Corpse,20,1,,쓰러짐
-BoarElite_Idle,BoarElite,Idle,21,4,,숨쉬기
-Brute_Walk,Brute,Walk,0,8,,나노바나나 걷기 8장 (SmoothUnits.png)
-Brute_Attack,Brute,Attack,8,12,2 2 2 1 3 1 1 4 2 2 2 2,나노바나나 12장 (한 그림에 한 번에 주문): 0 섬 1~3 젖혀 들기 4 최고점 5~6 휘두르기 7 때림(피해 = 동작 절반) 8 여운 9~11 복귀. Hold = 칸마다 보이는 시간 비율 (SmoothUnits.png)
-Brute_Hit,Brute,Hit,20,2,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-Brute_Dazed,Brute,Dazed,22,4,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-Brute_Corpse,Brute,Corpse,26,1,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-Brute_Idle,Brute,Idle,27,4,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-Shield_Walk,Shield,Walk,0,8,,나노바나나 걷기 8장
-Shield_Attack,Shield,Attack,8,12,2 2 2 1 3 1 1 4 2 2 2 2,나노바나나 12장 (한 그림에 한 번에 주문): 0 섬 1~3 젖혀 들기 4 최고점 5~6 휘두르기 7 때림(피해 = 동작 절반) 8 여운 9~11 복귀. Hold = 칸마다 보이는 시간 비율
-Shield_Hit,Shield,Hit,20,2,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-Shield_Dazed,Shield,Dazed,22,4,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-Shield_Corpse,Shield,Corpse,26,1,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-Shield_Idle,Shield,Idle,27,4,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-Hero_Walk,Hero,Walk,0,8,,나노바나나 걷기 8장
-Hero_Attack,Hero,Attack,8,12,2 2 2 1 3 1 1 4 2 2 2 2,나노바나나 12장 (한 그림에 한 번에 주문): 0 섬 1~3 젖혀 들기 4 최고점 5~6 휘두르기 7 때림(피해 = 동작 절반) 8 여운 9~11 복귀. Hold = 칸마다 보이는 시간 비율
-Hero_Hit,Hero,Hit,20,2,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-Hero_Dazed,Hero,Dazed,22,4,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-Hero_Corpse,Hero,Corpse,26,1,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-Hero_Idle,Hero,Idle,27,4,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-General_Walk,General,Walk,0,8,,나노바나나 걷기 8장
-General_Attack,General,Attack,8,12,2 2 2 1 3 1 1 4 2 2 2 2,나노바나나 12장 (한 그림에 한 번에 주문): 0 섬 1~3 젖혀 들기 4 최고점 5~6 휘두르기 7 때림(피해 = 동작 절반) 8 여운 9~11 복귀. Hold = 칸마다 보이는 시간 비율
-General_Hit,General,Hit,20,2,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-General_Dazed,General,Dazed,22,4,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-General_Corpse,General,Corpse,26,1,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-General_Idle,General,Idle,27,4,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-HeroCook_Walk,HeroCook,Walk,0,8,,나노바나나 걷기 8장
-HeroCook_Attack,HeroCook,Attack,8,12,2 2 2 1 3 1 1 4 2 2 2 2,나노바나나 12장 (한 그림에 한 번에 주문): 0 섬 1~3 젖혀 들기 4 최고점 5~6 휘두르기 7 때림(피해 = 동작 절반) 8 여운 9~11 복귀. Hold = 칸마다 보이는 시간 비율
-HeroCook_Hit,HeroCook,Hit,20,2,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-HeroCook_Dazed,HeroCook,Dazed,22,4,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-HeroCook_Corpse,HeroCook,Corpse,26,1,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-HeroCook_Idle,HeroCook,Idle,27,4,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-HeroPot_Walk,HeroPot,Walk,0,8,,나노바나나 걷기 8장
-HeroPot_Attack,HeroPot,Attack,8,12,2 2 2 1 3 1 1 4 2 2 2 2,나노바나나 12장 (한 그림에 한 번에 주문): 0 섬 1~3 젖혀 들기 4 최고점 5~6 휘두르기 7 때림(피해 = 동작 절반) 8 여운 9~11 복귀. Hold = 칸마다 보이는 시간 비율
-HeroPot_Hit,HeroPot,Hit,20,2,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-HeroPot_Dazed,HeroPot,Dazed,22,4,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-HeroPot_Corpse,HeroPot,Corpse,26,1,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-HeroPot_Idle,HeroPot,Idle,27,4,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-HeroSpice_Walk,HeroSpice,Walk,0,8,,나노바나나 걷기 8장
-HeroSpice_Attack,HeroSpice,Attack,8,12,2 2 2 1 3 1 1 4 2 2 2 2,나노바나나 12장 (한 그림에 한 번에 주문): 0 섬 1~3 젖혀 들기 4 최고점 5~6 휘두르기 7 때림(피해 = 동작 절반) 8 여운 9~11 복귀. Hold = 칸마다 보이는 시간 비율
-HeroSpice_Hit,HeroSpice,Hit,20,2,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-HeroSpice_Dazed,HeroSpice,Dazed,22,4,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-HeroSpice_Corpse,HeroSpice,Corpse,26,1,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-HeroSpice_Idle,HeroSpice,Idle,27,4,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-Skeleton_Walk,Skeleton,Walk,0,8,,"리그(웃상 승인 원화 조각) 걷기를 프레임으로 구움 (SmoothUnits.png)"
-Skeleton_Attack,Skeleton,Attack,8,8,,"Wan 2.2 영상 33장 중 8장 (처음·끝 웃상 원화 고정, 좌우 뒤집음): 포크 뒤로 당기기 → 앞으로 찌르기(5번째 = 피해 · 번쩍) → 제자리. 찌를 때 칸 밖으로 안 나가게 그림을 칸 왼쪽으로 70px (SmoothUnits.png)"
-Skeleton_Hit,Skeleton,Hit,16,2,,"맞아 움찔"
-Skeleton_Dazed,Skeleton,Dazed,18,2,,"기우뚱"
-Skeleton_Corpse,Skeleton,Corpse,20,1,,"쓰러짐"
-Skeleton_Idle,Skeleton,Idle,21,4,,"숨쉬기"
-SkelKnight_Walk,SkelKnight,Walk,0,8,,"리그(웃상 승인 원화 조각) 걷기를 프레임으로 구움 · 해골과 같은 그림 줄 (SmoothUnits.png)"
-SkelKnight_Attack,SkelKnight,Attack,8,8,,"Wan 2.2 영상 33장 중 8장 (처음·끝 웃상 원화 고정, 좌우 뒤집음): 포크 뒤로 당기기 → 앞으로 찌르기(5번째 = 피해 · 번쩍) → 제자리. 찌를 때 칸 밖으로 안 나가게 그림을 칸 왼쪽으로 70px (SmoothUnits.png) · 해골과 같은 그림 줄"
-SkelKnight_Hit,SkelKnight,Hit,16,2,,"맞아 움찔"
-SkelKnight_Dazed,SkelKnight,Dazed,18,2,,"기우뚱"
-SkelKnight_Corpse,SkelKnight,Corpse,20,1,,"쓰러짐"
-SkelKnight_Idle,SkelKnight,Idle,21,4,,"숨쉬기"
+﻿Name,Unit,Action,First,Frames,Hold,Fps,Note
+Grunt_Walk,Grunt,Walk,0,24,1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1,,코드로 그린 냄비콩 (Tools/Art/Cast/bake.py). 한 줄 32칸을 넘으면 다음 줄로 이어진다
+Grunt_Attack,Grunt,Attack,24,23,2 2 2 2 2 2 2 2 1 1 1 1 1 1 1 2 2 2 2 2 2 3 2,,냄비콩: 움츠림 → 부들부들 → 펄쩍 내려치기. 때림(피해 = 동작 절반)은 칸 34
+Grunt_Hit,Grunt,Hit,47,10,1 1 1 1 1 1 3 3 3 3,30,냄비콩
+Grunt_Dazed,Grunt,Dazed,57,14,3 3 3 3 3 3 3 3 3 3 3 3 3 3,30,냄비콩
+Grunt_Idle,Grunt,Idle,71,31,4 4 4 4 4 4 4 4 4 4 4 4 2 2 2 1 1 1 1 1 1 1 1 1 1 2 2 2 5 5 4,30,냄비콩: 냄비가 흘러내려 콩 뛰어 고쳐 쓴다
+Grunt_Death,Grunt,Death,102,26,1 1 1 1 2 2 2 2 2 2 2 2 2 2 2 2 3 3 3 3 3 3 3 8 8 7,30,냄비콩: 날아가 튕기고 냄비와 몽둥이가 따로 떨어진다
+Grunt_Corpse,Grunt,Corpse,127,1,,,냄비콩: 쓰러짐 마지막 칸
+Archer_Walk,Archer,Walk,0,8,,,나노바나나 걷기 8장 (SmoothUnits.png)
+Archer_Attack,Archer,Attack,8,12,2 2 2 1 3 1 1 4 2 2 2 2,,나노바나나 12장 (한 그림에 한 번에 주문): 0 섬 1~3 젖혀 들기 4 최고점 5~6 휘두르기 7 때림(피해 = 동작 절반) 8 여운 9~11 복귀. Hold = 칸마다 보이는 시간 비율 (SmoothUnits.png)
+Archer_Hit,Archer,Hit,20,2,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+Archer_Dazed,Archer,Dazed,22,4,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+Archer_Corpse,Archer,Corpse,26,1,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+Archer_Idle,Archer,Idle,27,4,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+Veteran_Walk,Veteran,Walk,0,8,,,나노바나나 걷기 8장 (몸통 자리로 맞춰 좌우로 튀지 않게)
+Veteran_Attack,Veteran,Attack,8,12,2 2 2 1 3 1 1 4 2 2 2 2,,"나노바나나 원화 12장 (둔기, 한 그림에 한 번에 주문): 0 섬 1~3 젖혀 들기 4 최고점 멈춤 5~6 휘두르기(궤적) 7 땅 쾅(번쩍 · 피해 = 동작 절반) 8 먼지 9~11 들어 올려 복귀. Hold = 칸마다 보이는 시간 비율"
+Veteran_Hit,Veteran,Hit,20,2,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+Veteran_Dazed,Veteran,Dazed,22,4,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+Veteran_Corpse,Veteran,Corpse,26,1,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+Veteran_Idle,Veteran,Idle,27,4,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+Boar_Walk,Boar,Walk,0,8,,,"리그(웃상 승인 원화 조각) 걷기를 프레임으로 구움, 공격 영상 첫 장과 같은 그림 (SmoothUnits.png)"
+Boar_Attack,Boar,Attack,8,8,,,"Wan 2.2 영상 33장 중 8장 (처음·끝 원화 고정, 좌우 뒤집음): 몽둥이 들기 → 내려찍기(5번째 = 피해 · 먼지) → 제자리, 다리 사이 흰 칸 지움 (SmoothUnits.png)"
+Boar_Hit,Boar,Hit,16,2,,,맞아 움찔
+Boar_Dazed,Boar,Dazed,18,2,,,기우뚱
+Boar_Corpse,Boar,Corpse,20,1,,,쓰러짐
+Boar_Idle,Boar,Idle,21,4,,,숨쉬기
+BoarElite_Walk,BoarElite,Walk,0,8,,,멧돼지와 같은 그림 줄
+BoarElite_Attack,BoarElite,Attack,8,8,,,"Wan 2.2 영상 33장 중 8장 · 멧돼지와 같은 그림 줄 (처음·끝 원화 고정, 좌우 뒤집음): 몽둥이 들기 → 내려찍기(5번째 = 피해 · 먼지) → 제자리 (SmoothUnits.png)"
+BoarElite_Hit,BoarElite,Hit,16,2,,,맞아 움찔
+BoarElite_Dazed,BoarElite,Dazed,18,2,,,기우뚱
+BoarElite_Corpse,BoarElite,Corpse,20,1,,,쓰러짐
+BoarElite_Idle,BoarElite,Idle,21,4,,,숨쉬기
+Brute_Walk,Brute,Walk,0,8,,,나노바나나 걷기 8장 (SmoothUnits.png)
+Brute_Attack,Brute,Attack,8,12,2 2 2 1 3 1 1 4 2 2 2 2,,나노바나나 12장 (한 그림에 한 번에 주문): 0 섬 1~3 젖혀 들기 4 최고점 5~6 휘두르기 7 때림(피해 = 동작 절반) 8 여운 9~11 복귀. Hold = 칸마다 보이는 시간 비율 (SmoothUnits.png)
+Brute_Hit,Brute,Hit,20,2,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+Brute_Dazed,Brute,Dazed,22,4,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+Brute_Corpse,Brute,Corpse,26,1,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+Brute_Idle,Brute,Idle,27,4,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+Shield_Walk,Shield,Walk,0,8,,,나노바나나 걷기 8장
+Shield_Attack,Shield,Attack,8,12,2 2 2 1 3 1 1 4 2 2 2 2,,나노바나나 12장 (한 그림에 한 번에 주문): 0 섬 1~3 젖혀 들기 4 최고점 5~6 휘두르기 7 때림(피해 = 동작 절반) 8 여운 9~11 복귀. Hold = 칸마다 보이는 시간 비율
+Shield_Hit,Shield,Hit,20,2,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+Shield_Dazed,Shield,Dazed,22,4,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+Shield_Corpse,Shield,Corpse,26,1,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+Shield_Idle,Shield,Idle,27,4,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+Hero_Walk,Hero,Walk,0,8,,,나노바나나 걷기 8장
+Hero_Attack,Hero,Attack,8,12,2 2 2 1 3 1 1 4 2 2 2 2,,나노바나나 12장 (한 그림에 한 번에 주문): 0 섬 1~3 젖혀 들기 4 최고점 5~6 휘두르기 7 때림(피해 = 동작 절반) 8 여운 9~11 복귀. Hold = 칸마다 보이는 시간 비율
+Hero_Hit,Hero,Hit,20,2,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+Hero_Dazed,Hero,Dazed,22,4,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+Hero_Corpse,Hero,Corpse,26,1,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+Hero_Idle,Hero,Idle,27,4,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+General_Walk,General,Walk,0,8,,,나노바나나 걷기 8장
+General_Attack,General,Attack,8,12,2 2 2 1 3 1 1 4 2 2 2 2,,나노바나나 12장 (한 그림에 한 번에 주문): 0 섬 1~3 젖혀 들기 4 최고점 5~6 휘두르기 7 때림(피해 = 동작 절반) 8 여운 9~11 복귀. Hold = 칸마다 보이는 시간 비율
+General_Hit,General,Hit,20,2,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+General_Dazed,General,Dazed,22,4,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+General_Corpse,General,Corpse,26,1,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+General_Idle,General,Idle,27,4,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+HeroCook_Walk,HeroCook,Walk,0,8,,,나노바나나 걷기 8장
+HeroCook_Attack,HeroCook,Attack,8,12,2 2 2 1 3 1 1 4 2 2 2 2,,나노바나나 12장 (한 그림에 한 번에 주문): 0 섬 1~3 젖혀 들기 4 최고점 5~6 휘두르기 7 때림(피해 = 동작 절반) 8 여운 9~11 복귀. Hold = 칸마다 보이는 시간 비율
+HeroCook_Hit,HeroCook,Hit,20,2,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+HeroCook_Dazed,HeroCook,Dazed,22,4,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+HeroCook_Corpse,HeroCook,Corpse,26,1,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+HeroCook_Idle,HeroCook,Idle,27,4,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+HeroPot_Walk,HeroPot,Walk,0,8,,,나노바나나 걷기 8장
+HeroPot_Attack,HeroPot,Attack,8,12,2 2 2 1 3 1 1 4 2 2 2 2,,나노바나나 12장 (한 그림에 한 번에 주문): 0 섬 1~3 젖혀 들기 4 최고점 5~6 휘두르기 7 때림(피해 = 동작 절반) 8 여운 9~11 복귀. Hold = 칸마다 보이는 시간 비율
+HeroPot_Hit,HeroPot,Hit,20,2,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+HeroPot_Dazed,HeroPot,Dazed,22,4,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+HeroPot_Corpse,HeroPot,Corpse,26,1,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+HeroPot_Idle,HeroPot,Idle,27,4,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+HeroSpice_Walk,HeroSpice,Walk,0,8,,,나노바나나 걷기 8장
+HeroSpice_Attack,HeroSpice,Attack,8,12,2 2 2 1 3 1 1 4 2 2 2 2,,나노바나나 12장 (한 그림에 한 번에 주문): 0 섬 1~3 젖혀 들기 4 최고점 5~6 휘두르기 7 때림(피해 = 동작 절반) 8 여운 9~11 복귀. Hold = 칸마다 보이는 시간 비율
+HeroSpice_Hit,HeroSpice,Hit,20,2,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+HeroSpice_Dazed,HeroSpice,Dazed,22,4,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+HeroSpice_Corpse,HeroSpice,Corpse,26,1,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+HeroSpice_Idle,HeroSpice,Idle,27,4,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+Skeleton_Walk,Skeleton,Walk,0,8,,,"리그(웃상 승인 원화 조각) 걷기를 프레임으로 구움 (SmoothUnits.png)"
+Skeleton_Attack,Skeleton,Attack,8,8,,,"Wan 2.2 영상 33장 중 8장 (처음·끝 웃상 원화 고정, 좌우 뒤집음): 포크 뒤로 당기기 → 앞으로 찌르기(5번째 = 피해 · 번쩍) → 제자리. 찌를 때 칸 밖으로 안 나가게 그림을 칸 왼쪽으로 70px (SmoothUnits.png)"
+Skeleton_Hit,Skeleton,Hit,16,2,,,"맞아 움찔"
+Skeleton_Dazed,Skeleton,Dazed,18,2,,,"기우뚱"
+Skeleton_Corpse,Skeleton,Corpse,20,1,,,"쓰러짐"
+Skeleton_Idle,Skeleton,Idle,21,4,,,"숨쉬기"
+SkelKnight_Walk,SkelKnight,Walk,0,8,,,"리그(웃상 승인 원화 조각) 걷기를 프레임으로 구움 · 해골과 같은 그림 줄 (SmoothUnits.png)"
+SkelKnight_Attack,SkelKnight,Attack,8,8,,,"Wan 2.2 영상 33장 중 8장 (처음·끝 웃상 원화 고정, 좌우 뒤집음): 포크 뒤로 당기기 → 앞으로 찌르기(5번째 = 피해 · 번쩍) → 제자리. 찌를 때 칸 밖으로 안 나가게 그림을 칸 왼쪽으로 70px (SmoothUnits.png) · 해골과 같은 그림 줄"
+SkelKnight_Hit,SkelKnight,Hit,16,2,,,"맞아 움찔"
+SkelKnight_Dazed,SkelKnight,Dazed,18,2,,,"기우뚱"
+SkelKnight_Corpse,SkelKnight,Corpse,20,1,,,"쓰러짐"
+SkelKnight_Idle,SkelKnight,Idle,21,4,,,"숨쉬기"

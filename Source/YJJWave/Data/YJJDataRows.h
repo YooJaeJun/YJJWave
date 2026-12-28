@@ -26,12 +26,14 @@ struct FYJJAnimRow : public FTableRowBase
 	GENERATED_BODY()
 
 	UPROPERTY() FString Unit;
-	/** Walk, Attack, Hit, Dazed, Corpse, Idle */
+	/** Walk, Attack, Hit, Dazed, Corpse, Idle, Death (쓰러지는 동작, 없으면 맞은 그림이 돌며 날아간다) */
 	UPROPERTY() FString Action;
 	UPROPERTY() int32 First = 0;
 	UPROPERTY() int32 Frames = 0;
 	/** 칸마다 보이는 시간 비율 (빈칸으로 나눔, 칸 수만큼). 비면 칸마다 같게 */
 	UPROPERTY() FString Hold;
+	/** 초당 박자 (동작 길이 = Hold 합 ÷ 이 값). 0 = 동작마다 정한 기본 빠르기. 걷기·공격은 걸음·공격 시간에 맞춰 넘기므로 안 쓴다 */
+	UPROPERTY() float Fps = 0.f;
 	UPROPERTY() FString Note;
 };
 
@@ -84,6 +86,8 @@ struct FYJJUnitRow : public FTableRowBase
 	UPROPERTY() int32 SmoothRow = -1;
 	/** 그림 칸 배율: 그림 칸 = DrawSize x 이 값 (0 = 1). 휘두르는 무기가 칸 밖으로 나가는 유닛은 칸만 키운다 (몸 크기·체력바·걸음은 DrawSize 그대로) */
 	UPROPERTY() float ArtScale = 0.f;
+	/** 걸음 한 바퀴에 가는 거리 (월드, 발이 미끄러지지 않게 그림 보폭과 맞춘다). 0 = 그림 크기로 정한다 */
+	UPROPERTY() float Stride = 0.f;
 	/** 그림 도트 한 칸 (Units.png 작은 그림, Big_이름.png 큰 그림). Tools/Art/generate_art.py 가 이 값으로 도트를 찍는다 */
 	UPROPERTY() int32 Dot = 0;
 	/** 큰 그림 도트 1 = 매끈한 고해상도 그림 (도트를 안 찍고 게임도 부드럽게 그린다) */

@@ -48,7 +48,8 @@ def arm2(p,s):
     SH,g=grip(s); v=(SH[0]-100)/84; C=B(s,[(SH[0]+4-8*v,SH[1]+14)])[0]; p.line([C,((C[0]+g[0])/2+8,(C[1]+g[1])/2+10),g],wob=0)
 def frame(s):
     p=Pen(1,size=SIZE); p.M=np.array([[1,0,OX],[0,1,OY],[0,0,1.]])
-    sh=62*s['shw']*max(.45,1-max(0,s['bob'])/170); p.dot(BX-6+s['x']+s.get('shx',0),272,sh,INK,4.5)
+    sh=62*s['shw']*max(.45,1-max(0,s['bob'])/170); 
+    if sh>0: p.dot(BX-6+s['x']+s.get('shx',0),272,sh,INK,4.5)
     if s.get('potsh'): p.dot(s['pot'][0],272,s['potsh'],INK,4.5)
     for f in s['fx']:
         if f[0]=='starb': star(p,*f[1:])
@@ -144,7 +145,7 @@ def walk(n=24):
     st=[]
     for t in range(n):
         ph=t/n; s=base(); w=4*pi*ph
-        s['hips']=(136,152); s['f1']=step(ph,137,30,20); s['f2']=step(ph+.5,147,30,20)
+        s['hips']=(136,152); s['f1']=step(ph,137,38,21); s['f2']=step(ph+.5,147,38,21)
         s['bob']=11+7*cos(w-4*pi*.30); s['sy']=1+.062*cos(w-4*pi*.27); s['lean']=.075+.062*sin(2*pi*ph+.5)
         s['x']=2.5*sin(2*pi*ph+.4)
         s['hand']=(77+13*sin(2*pi*ph-.35),204-5*cos(w-4*pi*.36)); s['ba']=-.4+.26*sin(2*pi*ph-1.1)+.06*cos(w-4*pi*.42); s['elbow']=6+4*sin(2*pi*ph)

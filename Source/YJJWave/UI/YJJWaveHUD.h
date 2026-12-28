@@ -31,6 +31,9 @@ struct FYJJDying
 	float Rise = 0.f;
 	float Spin = 0.f;
 	float Angle = 0.f;
+	/** 쓰러지는 동작이 있는 유닛: 지난 시간 (초) */
+	float Age = 0.f;
+	bool bLanded = false;
 	int32 Type = 0;
 	bool bFaceLeft = false;
 };
@@ -340,7 +343,10 @@ private:
 	/** 유닛 그림 칸: 공격 > 맞음 > 걷기 > 숨쉬기 (ParallelFor 안에서 부른다: 읽기만) */
 	/** OutSub: 그 칸 안에서 얼마나 진행했나 (0~1, 큰 유닛 중간 프레임용) */
 	int32 PickFrame(const FYJJHordeView& Horde, int32 Slot, float* OutSub = nullptr) const;
-	void DrawDying();
+	/** bUnder = 쓰러지는 동작에서 이미 땅에 닿은 몸 (서 있는 유닛보다 먼저 그려 뒤에 깔린다) */
+	void DrawDying(bool bUnder);
+	/** 시체를 바닥에 굽는다 */
+	void StampCorpse(const FYJJUnitDef& Def, const FVector2f& Pos, bool bFaceLeft, const FLinearColor& Color);
 	/** 컷씬 대사가 아직 타이핑 중이면 다 보여 주고 true */
 	bool FinishCutsceneTyping();
 	void DrawScorches();

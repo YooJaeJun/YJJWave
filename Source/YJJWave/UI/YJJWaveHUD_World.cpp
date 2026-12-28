@@ -33,9 +33,10 @@ void AYJJWaveHUD::DrawWorld()
 	DrawFrontLines();
 	DrawEliteAuras();
 	DrawPickedRing();
+	DrawDying(true);
 	DrawUnits();
 	DrawWallBar();
-	DrawDying();
+	DrawDying(false);
 	DrawProjectiles();
 	DrawEffects();
 	DrawSpellAim();
@@ -1285,17 +1286,18 @@ int32 AYJJWaveHUD::PickFrame(const FYJJHordeView& Horde, int32 Slot, float* OutS
 	{
 		// 세게 밀려 휘청 (헤벌레)
 		Action = EYJJAnim::Dazed;
-		Fraction = FMath::Frac(AnimClock * L.AnimDazedFps / FMath::Max(AnimFor(Def, Action).Frames, 1) + Horde.WalkPhase[Slot]);
+		Fraction = FMath::Frac(AnimClock / AnimFor(Def, Action).CycleSeconds(L.AnimDazedFps) + Horde.WalkPhase[Slot]);
 	}
 	else if (Horde.AttackAnim[Slot] > 0.f)
 	{
 		Action = EYJJAnim::Attack;
 		Fraction = 1.f - Horde.AttackAnim[Slot] / FMath::Max(Horde.AttackLen[Slot], KINDA_SMALL_NUMBER);
 	}
-	else if (Horde.Flash[Slot] > 0.f)
+	else if (Horde.Flash[Slot] > 0.f || (Horde.MoveSpeed[Slot] < L.AnimIdleSpeed && T.HitFlashTime - Horde.Flash[Slot] < FMath::Min(AnimFor(Def, EYJJAnim::Hit).Seconds, T.HitFlashTime + T.HitAnimTail)))
 	{
+		// 맞는 동작이 깜빡임보다 길면(Anims.csv Fps) 서 있는 동안 마저 보여 준다
 		Action = EYJJAnim::Hit;
-		Fraction = 1.f - Horde.Flash[Slot] / FMath::Max(T.HitFlashTime, KINDA_SMALL_NUMBER);
+		Fraction = (T.HitFlashTime - Horde.Flash[Slot]) / FMath::Max(FMath::Max(AnimFor(Def, Action).Seconds, T.HitFlashTime), KINDA_SMALL_NUMBER);
 	}
 	else if (Horde.MoveSpeed[Slot] >= L.AnimIdleSpeed)
 	{
@@ -1305,7 +1307,7 @@ int32 AYJJWaveHUD::PickFrame(const FYJJHordeView& Horde, int32 Slot, float* OutS
 	else
 	{
 		// 숨쉬기: 유닛마다 박자를 조금씩 어긋나게 (걷기 위상을 씨앗으로)
-		Fraction = FMath::Frac(AnimClock * L.AnimIdleFps / FMath::Max(AnimFor(Def, Action).Frames, 1) + Horde.WalkPhase[Slot]);
+		Fraction = FMath::Frac(AnimClock / AnimFor(Def, Action).CycleSeconds(L.AnimIdleFps) + Horde.WalkPhase[Slot]);
 	}
 	const FYJJAnimRange& Range = AnimFor(Def, Action);
 	float Sub = 0.f;
@@ -1327,12 +1329,15 @@ const FYJJAnimRange& AYJJWaveHUD::AnimFor(const FYJJUnitDef& Def, EYJJAnim Actio
 	return Def.Anim(Action);
 }
 
-void AYJJWaveHUD::DrawDying()
+void AYJJWaveHUD::DrawDying(bool bUnder)
 {
-	if (!UnitAtlas.Texture || Dying.Num() == 0)
+	if (!UnitAtlas.Texture || !Dying.ContainsByPredicate([bUnder](const FYJJDying& Body) { return Body.bLanded == bUnder; }))
 	{
 		return;
 	}
+	const FYJJUILayout& L = UI();
+	const FLinearColor Ground(L.ArtTintR, L.ArtTintG, L.ArtTintB, 1.f);
+	const FLinearColor Shade(L.CorpseShade, L.CorpseShade, L.CorpseShade, 1.f);
 	// 작은 몸 → 큰 몸 순서로 아틀라스별 배치
 	for (int32 Pass = 0; Pass < DyingFirstBigPass + BigAtlases.Num(); ++Pass)
 	{
@@ -1348,11 +1353,23 @@ void AYJJWaveHUD::DrawDying()
 		for (const FYJJDying& Body : Dying)
 		{
 			const FYJJUnitDef& Def = YJJData::Unit(Body.Type);
-			if (&AtlasFor(Def) != &Atlas)
+			if (Body.bLanded != bUnder || &AtlasFor(Def) != &Atlas)
 			{
 				continue;
 			}
 			const float Size = Def.ArtSize() * Zoom;
+			if (Def.HasDeathAnim())
+			{
+				// 쓰러지는 동작: 발 자리에 맞춰 칸을 넘긴다. 누우면 바닥에 구울 때 밝기로 서서히
+				const FYJJAnimRange& Fall = Def.Anim(EYJJAnim::Death);
+				const float Done = FMath::Clamp(Body.Age / Fall.CycleSeconds(L.AnimIdleFps), 0.f, 1.f);
+				float Sub = 0.f;
+				const float Shift = (Half - Def.FootX) * Def.ArtSize() * (Body.bFaceLeft ? -1.f : 1.f);
+				const FVector2f Middle = WorldToScreen(Body.Pos + FVector2f(Shift, (Half - FootYFor(Def)) * Def.ArtSize()));
+				const FLinearColor Color = FMath::Lerp(Ground, Shade, FMath::Clamp((Done - L.DeathLandAt) / FMath::Max(1.f - L.DeathLandAt, KINDA_SMALL_NUMBER), 0.f, 1.f));
+				AddQuadRotated(Batch, Middle, FVector2f(Size), 0.f, Atlas.UV(Fall.First + Fall.Step(Done, Sub), RowFor(Def)), Atlas.CellUV, Color, Body.bFaceLeft);
+				continue;
+			}
 			const FVector2f Center = WorldToScreen(Body.Pos - FVector2f(0.f, Body.Height + Def.ArtSize() * (FootYFor(Def) - Half)));
 			AddQuadRotated(Batch, Center, FVector2f(Size), Body.Angle, Atlas.UV(AnimFor(Def, EYJJAnim::Hit).First, RowFor(Def)), Atlas.CellUV, FLinearColor::White, Body.bFaceLeft);
 		}

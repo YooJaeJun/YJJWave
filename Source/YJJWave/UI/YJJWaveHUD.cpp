@@ -767,15 +767,7 @@ void AYJJWaveHUD::TakeDeaths()
 		if (Dying.Num() >= MaxDying)
 		{
 			// 너무 많으면 날지 않고 바로 눕는다
-			FYJJStamp& Stamp = Stamps.AddDefaulted_GetRef();
-			Stamp.Pos = Death.Pos;
-			Stamp.Size = Def.ArtSize();
-			Stamp.Cell = RowFor(Def) * AtlasFor(Def).Columns + AnimFor(Def, EYJJAnim::Corpse).First;
-			Stamp.bUnits = true;
-			Stamp.BigRow = BigAtlasFor(Def) ? Def.BigRow : INDEX_NONE;
-			Stamp.bSmooth = Stamp.BigRow == INDEX_NONE && SmoothAtlasFor(Def);
-			Stamp.bFlip = Death.bFaceLeft;
-			Stamp.Color = FLinearColor::White;
+			StampCorpse(Def, Death.Pos, Death.bFaceLeft, FLinearColor::White);
 			AddBlood(Death.Pos, Def.DrawSize);
 			continue;
 		}
@@ -786,6 +778,12 @@ void AYJJWaveHUD::TakeDeaths()
 		Body.Vel = Death.Fling + FVector2f(Random.FRandRange(-1.f, 1.f), Random.FRandRange(-1.f, 1.f)) * (UI().DeathJitter * Strength);
 		Body.Rise = (UI().DeathRise * Random.FRandRange(UI().DeathRiseMin, 1.f) * Strength + Death.Fling.Size() * UI().DeathRiseFromFling) / FMath::Max(FMath::Sqrt(Def.Mass), 1.f);
 		Body.Spin = Random.FRandRange(-1.f, 1.f) * UI().DeathSpin;
+		if (Def.HasDeathAnim())
+		{
+			// 솟고 구르는 움직임은 쓰러지는 동작 안에 있다: 자리만 밀려난다
+			Body.Rise = 0.f;
+			Body.Spin = 0.f;
+		}
 		Body.Type = Death.Type;
 		Body.bFaceLeft = Death.bFaceLeft;
 	}
@@ -806,6 +804,24 @@ void AYJJWaveHUD::TakeDeaths()
 		Scorch.Angle = Random.FRand() * FullTurn;
 	}
 	Current->RecentCraters.Reset();
+}
+
+void AYJJWaveHUD::StampCorpse(const FYJJUnitDef& Def, const FVector2f& Pos, bool bFaceLeft, const FLinearColor& Color)
+{
+	FYJJStamp& Stamp = Stamps.AddDefaulted_GetRef();
+	Stamp.Pos = Pos;
+	Stamp.Size = Def.ArtSize();
+	if (Def.HasDeathAnim())
+	{
+		// 쓰러지는 동작의 마지막 칸: 살아 있을 때처럼 발 자리에 맞춰야 굽는 순간 튀지 않는다
+		Stamp.Pos += FVector2f((Half - Def.FootX) * (bFaceLeft ? -1.f : 1.f), Half - FootYFor(Def)) * Stamp.Size;
+	}
+	Stamp.Cell = RowFor(Def) * AtlasFor(Def).Columns + AnimFor(Def, EYJJAnim::Corpse).First;
+	Stamp.bUnits = true;
+	Stamp.BigRow = BigAtlasFor(Def) ? Def.BigRow : INDEX_NONE;
+	Stamp.bSmooth = Stamp.BigRow == INDEX_NONE && SmoothAtlasFor(Def);
+	Stamp.bFlip = bFaceLeft;
+	Stamp.Color = Color;
 }
 
 void AYJJWaveHUD::AddBlood(const FVector2f& Pos, float Size)
@@ -838,9 +854,29 @@ void AYJJWaveHUD::UpdateDying(float Dt)
 		return;
 	}
 	const float Gravity = UI().DeathGravity;
+	const FLinearColor Shade(UI().CorpseShade, UI().CorpseShade, UI().CorpseShade, 1.f);
 	for (int32 Index = Dying.Num() - 1; Index >= 0; --Index)
 	{
 		FYJJDying& Body = Dying[Index];
+		if (const FYJJUnitDef& Fallen = YJJData::Unit(Body.Type); Fallen.HasDeathAnim())
+		{
+			// 쓰러지는 동작: 끝까지 보여 준 뒤 마지막 칸을 바닥에 굽는다
+			const float Length = Fallen.Anim(EYJJAnim::Death).CycleSeconds(UI().AnimIdleFps);
+			Body.Age += Dt;
+			Body.Pos += Body.Vel * Dt;
+			Body.Vel *= FMath::Max(1.f - (Body.bLanded ? UI().DeathLandDrag : UI().DeathDrag) * Dt, 0.f);
+			if (!Body.bLanded && Body.Age >= Length * UI().DeathLandAt)
+			{
+				Body.bLanded = true;
+				AddBlood(Body.Pos, Fallen.DrawSize);
+			}
+			if (Body.Age >= Length)
+			{
+				StampCorpse(Fallen, Body.Pos, Body.bFaceLeft, Shade);
+				Dying.RemoveAtSwap(Index, EAllowShrinking::No);
+			}
+			continue;
+		}
 		Body.Pos += Body.Vel * Dt;
 		Body.Vel *= FMath::Max(1.f - UI().DeathDrag * Dt, 0.f);
 		Body.Height += Body.Rise * Dt;
@@ -853,15 +889,7 @@ void AYJJWaveHUD::UpdateDying(float Dt)
 		// 땅에 닿았다 → 바닥에 굽는다
 		const FYJJUnitDef& Def = YJJData::Unit(Body.Type);
 		AddBlood(Body.Pos, Def.DrawSize);
-		FYJJStamp& Stamp = Stamps.AddDefaulted_GetRef();
-		Stamp.Pos = Body.Pos;
-		Stamp.Size = Def.ArtSize();
-		Stamp.Cell = RowFor(Def) * AtlasFor(Def).Columns + AnimFor(Def, EYJJAnim::Corpse).First;
-		Stamp.bUnits = true;
-		Stamp.BigRow = BigAtlasFor(Def) ? Def.BigRow : INDEX_NONE;
-		Stamp.bSmooth = Stamp.BigRow == INDEX_NONE && SmoothAtlasFor(Def);
-		Stamp.bFlip = Body.bFaceLeft;
-		Stamp.Color = FLinearColor(UI().CorpseShade, UI().CorpseShade, UI().CorpseShade, 1.f);
+		StampCorpse(Def, Body.Pos, Body.bFaceLeft, Shade);
 		Dying.RemoveAtSwap(Index, EAllowShrinking::No);
 	}
 }

@@ -36,7 +36,7 @@ void AYJJWaveHUD::DrawUnitSprite(int32 Unit, float CenterX, float FootY, float S
 	}
 	// 숨쉬기 그림 (유닛마다 박자를 조금 다르게)
 	const FYJJAnimRange& Idle = AnimFor(Def, EYJJAnim::Idle);
-	const int32 Frame = Idle.First + FMath::FloorToInt(AnimClock * L.AnimIdleFps + CenterX) % FMath::Max(Idle.Frames, 1);
+	const int32 Frame = Idle.LoopFrame(AnimClock, L.AnimIdleFps, CenterX);
 	// 크게 그리면 도트 하나가 화면 정수 픽셀이 되게 크기를 맞추고 점 샘플링 (보간으로 도트가 번지지 않게)
 	float Drawn = Size * Def.ArtScale;
 	const float CellPixels = Atlas.CellUV.X * Atlas.Texture->GetSizeX();
@@ -422,7 +422,7 @@ void AYJJWaveHUD::DrawBoxUnit(int32 Unit, float CenterX, float FootY, const FLin
 	const FYJJAtlas* SmoothRow = Big ? nullptr : SmoothAtlasFor(Def);
 	const FYJJAtlas& Atlas = Big ? *Big : (SmoothRow ? *SmoothRow : UnitAtlas);
 	const FYJJAnimRange& Idle = Big || SmoothRow ? AnimFor(Def, EYJJAnim::Idle) : (Def.BigRow != INDEX_NONE ? FYJJGameDatabase::Get().DefaultAnims[static_cast<int32>(EYJJAnim::Idle)] : Def.Anim(EYJJAnim::Idle));
-	const int32 Frame = Idle.First + FMath::FloorToInt(AnimClock * L.AnimIdleFps + CenterX) % FMath::Max(Idle.Frames, 1);
+	const int32 Frame = Idle.LoopFrame(AnimClock, L.AnimIdleFps, CenterX);
 	if ((Big && Def.IsSmoothArt()) || SmoothRow)
 	{
 		// 매끈한 그림: 도트 정수 배 없이 전장 크기에 비례해 부드럽게

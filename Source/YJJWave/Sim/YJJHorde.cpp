@@ -54,6 +54,7 @@ void FYJJHorde::Reset(const FVector2f& FieldSize, int32 InCapacity)
 	Config.EdgeBand = T.EdgeBand;
 	Config.EdgePushSpeed = T.EdgePushSpeed;
 	Config.HitFlashTime = T.HitFlashTime;
+	Config.HitAnimTail = T.HitAnimTail;
 	Config.AttackAnimTime = T.AttackAnimTime;
 	Config.ArrowHitRadius = T.ArrowHitRadius;
 	Config.DeathFlingPerImpact = T.DeathFlingPerImpact;
@@ -168,7 +169,7 @@ int32 FYJJHorde::Spawn(int32 InType, EYJJTeam InTeam, const FVector2f& InPos, co
 	Splash[Slot] = Def.Splash * Stats.Splash;
 	Multishot[Slot] = static_cast<uint8>(FMath::Clamp(Stats.Multishot, 1, MAX_uint8));
 	Cooldown[Slot] = Random.FRand() * Def.AttackInterval;
-	Flash[Slot] = 0.f;
+	Flash[Slot] = -Config.HitAnimTail;
 	AttackAnim[Slot] = 0.f;
 	WalkPhase[Slot] = Random.FRand();
 	Seed[Slot] = Random.FRand() * FullTurn;
@@ -712,7 +713,7 @@ void FYJJHorde::ThinkAndMove(int32 Slot, float Dt)
 
 	Cooldown[Slot] -= Dt * AttackBuff[TeamId];
 	AttackAnim[Slot] = FMath::Max(AttackAnim[Slot] - Dt, 0.f);
-	Flash[Slot] = FMath::Max(Flash[Slot] - Dt, 0.f);
+	Flash[Slot] = FMath::Max(Flash[Slot] - Dt, -Config.HitAnimTail);
 	Pending[Slot] = INDEX_NONE;
 	// 휘두르는 중: 동작이 내리치는 순간에 맞는다 (대상이 그새 쓰러졌으면 헛방)
 	if (Strike[Slot] != INDEX_NONE)
@@ -862,7 +863,7 @@ void FYJJHorde::ThinkAndMove(int32 Slot, float Dt)
 	const FVector2f Kick = Impulse[Slot];
 	Impulse[Slot] = Kick * FMath::Max(1.f - Config.ImpulseDamping * Dt, 0.f);
 	// 걸음 한 바퀴 거리: 그림 크기에 비례하되 너무 길지 않게 (큰 보스가 멈춘 듯 보이지 않게)
-	const float Stride = FMath::Clamp(Def.DrawSize * Config.WalkStrideScale, Config.WalkStrideMin, Config.WalkStrideMax);
+	const float Stride = Def.Stride > 0.f ? Def.Stride : FMath::Clamp(Def.DrawSize * Config.WalkStrideScale, Config.WalkStrideMin, Config.WalkStrideMax);
 	WalkPhase[Slot] += NewVel.Size() * Dt / FMath::Max(Stride, NearZero);
 
 	FVector2f Next = P + (NewVel + Kick) * Dt + Sep;

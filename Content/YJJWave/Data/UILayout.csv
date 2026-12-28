@@ -389,6 +389,8 @@ DeathSpin,9,날아가며 도는 속도 (라디안/초)
 DeathGravity,1100,시체 중력
 DeathDrag,2.5,시체 감속
 CorpseShade,0.8,바닥에 구운 시체 밝기
+DeathLandAt,0.34,쓰러짐 동작(Anims.csv Death): 진행이 이만큼이면 몸이 땅에 닿았다 (그 뒤로는 서 있는 유닛 뒤에 그린다)
+DeathLandDrag,9,쓰러짐 동작(Anims.csv Death): 몸이 땅에 닿은 뒤 감속
 BloodScatter,0.2,피 웅덩이 흩어짐 (그림 크기 비율)
 BloodSizeMin,0.8,피 웅덩이 최소 크기 비율
 BloodSizeMax,1.4,피 웅덩이 최대 크기 비율

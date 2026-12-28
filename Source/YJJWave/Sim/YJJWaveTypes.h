@@ -330,6 +330,7 @@ enum class EYJJAnim : uint8
 	Dazed,
 	Corpse,
 	Idle,
+	Death,   // 쓰러지는 동작 (Anims.csv 에 있는 유닛만)
 	Count
 };
 
@@ -340,6 +341,16 @@ struct FYJJAnimRange
 	int32 Frames = 1;
 	/** 칸마다 끝나는 진행 (0~1 누적, Anims.csv Hold). 비면 칸마다 같은 길이 */
 	TArray<float> Ends;
+	/** 동작 길이(초). 0 = 표에 없음: 동작마다 정한 기본 빠르기 */
+	float Seconds = 0.f;
+	/** 되풀이하는 동작의 한 바퀴 초 (표에 없으면 칸 수 ÷ 기본 초당 칸) */
+	float CycleSeconds(float DefaultFps) const { return Seconds > 0.f ? Seconds : FMath::Max(Frames, 1) / FMath::Max(DefaultFps, KINDA_SMALL_NUMBER); }
+	/** 되풀이하는 동작의 지금 칸 (그림 줄에서). ShiftFrames = 유닛마다 어긋나게 할 칸 수 */
+	int32 LoopFrame(float Time, float DefaultFps, float ShiftFrames) const
+	{
+		float Sub = 0.f;
+		return First + Step(FMath::Frac(Time / CycleSeconds(DefaultFps) + ShiftFrames / FMath::Max(Frames, 1)), Sub);
+	}
 	int32 End() const { return First + Frames; }
 	/** 동작 진행(0~1) → 칸 번호(0부터). 칸 안에서 남은 진행은 OutSub (큰 유닛 중간 프레임) */
 	int32 Step(float Fraction, float& OutSub) const
@@ -377,6 +388,8 @@ struct FYJJUnitDef
 	bool HasSmoothRow() const { return SmoothRow != INDEX_NONE; }
 	/** 그림 칸 크기 (월드): 그림을 그릴 때만 쓴다 */
 	float ArtSize() const { return DrawSize * ArtScale; }
+	/** 쓰러지는 동작이 따로 있다: 맞은 그림을 돌리며 날리는 대신 그 동작을 끝까지 보여 준다 */
+	bool HasDeathAnim() const { return Anim(EYJJAnim::Death).Frames > 0; }
 
 	FName Id;
 	EYJJTeam Team = EYJJTeam::Player;
@@ -400,6 +413,7 @@ struct FYJJUnitDef
 	int32 AtlasRow = 0;         // Units.png 줄
 	float DrawSize = 0.f;       // 그릴 크기 (월드)
 	float ArtScale = 1.f;       // 그림 칸 배율 (그림 칸 = DrawSize x 이 값, 몸 크기는 DrawSize)
+	float Stride = 0.f;         // 걸음 한 바퀴 거리 (월드, 0 = 그림 크기로)
 	bool bBoss = false;         // 등급 Boss
 	EYJJRank Rank = EYJJRank::Normal;
 	bool bHero = false;         // 내 영웅 (중심, 쓰러지면 패배)

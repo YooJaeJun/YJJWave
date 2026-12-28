@@ -212,6 +212,7 @@ void FYJJGameDatabase::LoadUnits()
 		Def.BigDot = FMath::Max(Row.BigDot, 1);
 		Def.SmoothRow = Row.SmoothRow;
 		Def.ArtScale = Row.ArtScale > 0.f ? Row.ArtScale : Def.ArtScale;
+		Def.Stride = Row.Stride;
 		if (Row.BigRow >= 0 && Row.BigCell <= 0.f)
 		{
 			Problem(FString::Printf(TEXT("Units.csv %s: BigRow 가 있으면 BigCell 도 있어야 한다"), *Name.ToString()));
@@ -465,6 +466,7 @@ void FYJJGameDatabase::LoadAnims()
 		{ FMath::RoundToInt(L.AnimDazedFirst), FMath::RoundToInt(L.AnimDazedFrames) },
 		{ FMath::RoundToInt(L.AnimCorpse), 1 },
 		{ FMath::RoundToInt(L.AnimIdleFirst), FMath::RoundToInt(L.AnimIdleFrames) },
+		{ 0, 0 },
 	};
 	static_assert(UE_ARRAY_COUNT(Defaults) == static_cast<int32>(EYJJAnim::Count), "UILayout 기본 동작 칸이 EYJJAnim 과 맞아야 한다");
 	static_assert(UE_ARRAY_COUNT(AnimActionNames) == static_cast<int32>(EYJJAnim::Count), "Anims.csv 동작 이름이 EYJJAnim 과 맞아야 한다");
@@ -499,6 +501,7 @@ void FYJJGameDatabase::LoadAnims()
 			return;
 		}
 		FYJJAnimRange Range{ Row.First, Row.Frames };
+		float Beats = Row.Frames;
 		if (!Row.Hold.IsEmpty())
 		{
 			TArray<FString> Parts;
@@ -514,6 +517,7 @@ void FYJJGameDatabase::LoadAnims()
 			}
 			else
 			{
+				Beats = Total;
 				float Sum = 0.f;
 				for (const FString& Part : Parts)
 				{
@@ -522,6 +526,7 @@ void FYJJGameDatabase::LoadAnims()
 				}
 			}
 		}
+		Range.Seconds = Row.Fps > 0.f ? Beats / Row.Fps : 0.f;
 		Units[Unit].Anims[Action] = MoveTemp(Range);
 		Custom[Unit] = true;
 	});
@@ -537,7 +542,19 @@ void FYJJGameDatabase::LoadAnims()
 			Used = FMath::Max(Used, Range.End());
 		}
 		Def.AnimColumns = Custom[Unit] ? Used : RowColumns;
-		if (!bBig && Used > RowColumns)
+		if (!bBig && Def.HasSmoothRow())
+		{
+			// 매끈한 그림은 한 줄을 넘으면 다음 줄로 이어진다: 이어진 줄이 다른 유닛 줄과 겹치면 안 된다
+			const int32 LastRow = Def.SmoothRow + (Used - 1) / FMath::Max(RowColumns, 1);
+			for (const FYJJUnitDef& Other : Units)
+			{
+				if (Other.SmoothRow > Def.SmoothRow && Other.SmoothRow <= LastRow)
+				{
+					Problem(FString::Printf(TEXT("Anims.csv %s: 동작 칸 %d 이 SmoothUnits.png 에서 %s 줄까지 넘어간다"), *Def.Id.ToString(), Used, *Other.Id.ToString()));
+				}
+			}
+		}
+		else if (!bBig && Used > RowColumns)
 		{
 			Problem(FString::Printf(TEXT("Anims.csv %s: 작은 유닛 동작 칸 %d 이 Units.png 한 줄 %d 칸을 넘는다"), *Def.Id.ToString(), Used, RowColumns));
 		}

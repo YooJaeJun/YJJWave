@@ -246,6 +246,7 @@ struct FYJJHordeConfig
 	float EdgeBand = 0.f;
 	float EdgePushSpeed = 0.f;
 	float HitFlashTime = 0.f;
+	float HitAnimTail = 0.f;
 	float AttackAnimTime = 0.f;
 	float ArrowHitRadius = 0.f;
 	float DeathFlingPerImpact = 0.f;
@@ -372,7 +373,7 @@ public:
 	TArray<FVector2f> Vel;
 	TArray<float> HP;
 	TArray<float> MaxHP;
-	TArray<float> Flash;       // 맞은 뒤 남은 깜빡임 시간
+	TArray<float> Flash;       // 맞은 뒤 남은 깜빡임 시간 (음수 = 끝난 지 얼마나 됐나, -HitAnimTail 까지)
 	TArray<float> AttackAnim;  // 휘두르는 그림을 보여 줄 남은 시간
 	TArray<float> WalkPhase;   // 걷기 그림 넘김
 	TArray<float> AttackLen;   // 이번 공격 동작 길이 (공격 간격에 비례, 큰 유닛은 느릿하게)

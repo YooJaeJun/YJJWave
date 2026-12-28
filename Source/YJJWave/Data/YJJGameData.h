@@ -35,7 +35,7 @@ public:
 	/** Skills.csv Kind 열 이름 (EYJJSkillKind 순서) */
 	inline static const TCHAR* SkillKindNames[] = { TEXT("Area"), TEXT("Front"), TEXT("Ranged"), TEXT("Summon") };
 	/** Anims.csv Action 열 이름 (EYJJAnim 순서) */
-	inline static const TCHAR* AnimActionNames[] = { TEXT("Walk"), TEXT("Attack"), TEXT("Hit"), TEXT("Dazed"), TEXT("Corpse"), TEXT("Idle") };
+	inline static const TCHAR* AnimActionNames[] = { TEXT("Walk"), TEXT("Attack"), TEXT("Hit"), TEXT("Dazed"), TEXT("Corpse"), TEXT("Idle"), TEXT("Death") };
 
 	void Reload();
 

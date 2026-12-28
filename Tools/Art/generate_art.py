@@ -915,7 +915,7 @@ def action_of(frame, layout=None):
 
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Content", "YJJWave", "Data")
-ANIM_ACTIONS = {"Walk": "walk", "Attack": "attack", "Hit": "hit", "Dazed": "dazed", "Corpse": "corpse", "Idle": "idle"}   # Anims.csv Action → 프레임 파일 이름
+ANIM_ACTIONS = {"Walk": "walk", "Attack": "attack", "Hit": "hit", "Dazed": "dazed", "Corpse": "corpse", "Idle": "idle", "Death": "death"}   # Anims.csv Action → 프레임 파일 이름
 _anim_rows = None
 
 
@@ -1018,11 +1018,15 @@ SMOOTH_CELL = 256   # SmoothUnits.png 칸 (UILayout SmoothCell)
 SMOOTH_COLS = 32    # SmoothUnits.png 한 줄 칸 수: 유닛 하나 = 한 줄 (UILayout UnitColumns 와 같게)
 
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "Cast"))
+import bake as cast_bake   # noqa: E402
+
+
 def smooth_rows():
     """Units.csv SmoothRow: 이름 → 줄. 엘리트처럼 같은 줄을 빌려 쓰는 유닛(프레임 폴더 없음)은 빼고 그림 주인만"""
     import csv
     with open(os.path.join(DATA_DIR, "Units.csv"), encoding="utf-8-sig", newline="") as f:
-        return {r["Name"]: int(r["SmoothRow"]) for r in csv.DictReader(f) if int(r["SmoothRow"]) >= 0 and has_drawn(r["Name"])}
+        return {r["Name"]: int(r["SmoothRow"]) for r in csv.DictReader(f) if int(r["SmoothRow"]) >= 0 and has_drawn(r["Name"]) and r["Name"] not in cast_bake.CAST}
 
 
 def smooth_atlas():
@@ -1037,7 +1041,8 @@ def smooth_atlas():
             action, first, count = action_of(frame, layout)
             if action is not None:
                 atlas.alpha_composite(drawn_frame(name, action, frame - first, SMOOTH_CELL), (frame * SMOOTH_CELL, row * SMOOTH_CELL))
-    return atlas
+    # 코드로 그린 배우(Tools/Art/Cast)는 여러 줄을 쓴다: 아래에 이어 붙인다
+    return cast_bake.paste_all(atlas)
 
 
 PROP_W, PROP_H = 1024, 256   # Props.png 한 칸 (길목 바위: 가로로 긴 무더기)
