@@ -11,6 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from PIL import Image
 import kong_anim as K
+import puppet
 
 ROOT = os.path.join(HERE, "..", "..", "..")
 ART = os.path.join(ROOT, "Content", "YJJWave", "Art")
@@ -54,6 +55,40 @@ CAST = {"Grunt": [
 ]}
 
 
+MONSTER = (("Walk", steps((0, 24, 2)), gaps), ("Attack", [0, 4, 7, 9, 11, 13, 14, 15, 16, 17, 19, 22, 26, 30, 33], attack_hold),
+           ("Hit", [0, 2, 5, 8, 13], gaps), ("Dazed", [0, 5, 10, 16, 21, 26, 31, 37], gaps), ("Idle", [0, 6, 12, 18, 24, 30, 33, 38, 43], gaps),
+           ("Death", [0, 2, 4, 7, 10, 13, 16, 20, 24, 28, 32, 37, 43, 50, 71], gaps))
+for monster in puppet.CAST:         # 몬스터: 인형(puppet.py) 하나에 두 줄
+    CAST[monster] = [(action, (lambda n, a: lambda: puppet.states(n, a))(monster, action), pick, hold) for action, pick, hold in MONSTER]
+
+
+def monster_image(job):
+    """몬스터 한 장과 그려진 자리 (그림 좌표)"""
+    name, state = job
+    who = puppet.puppet(name)
+    img = Image.fromarray(who.frame(state), "RGBA")
+    box = img.getbbox()
+    x, y = box[0] / who.S - who.ox, box[1] / who.S - who.oy
+    return img.crop(box), (x, y, box[2] / who.S - who.ox, box[3] / who.S - who.oy), who.S
+
+
+def monster_view(boxes):
+    """모든 장이 들어가는 정사각 칸 (왼쪽, 위, 넓이). 발은 가로 가운데 근처"""
+    edge = 6
+    x0, y0 = min(b[0] for b in boxes) - edge, min(b[1] for b in boxes) - edge
+    x1, y1 = max(b[2] for b in boxes) + edge, max(b[3] for b in boxes) + edge
+    view = max(x1 - x0, y1 - y0)
+    return (x0 + x1 - view) / 2, y1 - view, view
+
+
+def monster_cell(img, box, scale, view):
+    vx, vy, wide = view
+    unit = wide * scale / CELL                # 칸 한 픽셀 = 그림 몇 픽셀
+    big = img.convert("RGBa")
+    left, top = (box[0] - vx) * scale, (box[1] - vy) * scale
+    return big.transform((CELL * 4, CELL * 4), Image.AFFINE, (unit / 4, 0, -left, 0, unit / 4, -top), Image.BILINEAR).resize((CELL, CELL), Image.BOX).convert("RGBA")
+
+
 def cell(state):
     """그림 좌표 VIEW 넓이를 칸 하나로. 맞는 번쩍임·별은 게임 효과가 따로 그리므로 뺀다"""
     img = Image.fromarray(K.frame(state))
@@ -71,6 +106,9 @@ def layout(name):
         total = len(all_states)
         for f in pick:
             s = all_states[f]
+            if name in puppet.CAST:
+                states.append(s)
+                continue
             keep = ("star", "starb", "puff", "line") if action in ("Dazed", "Death") else ("puff",)
             s["fx"] = [fx for fx in s["fx"] if fx[0] in keep]
             if action == "Dazed":
@@ -88,7 +126,17 @@ def bake(name, pool):
     _, states = layout(name)
     lines = -(-len(states) // COLS)
     out = Image.new("RGBA", (COLS * CELL, lines * CELL), (0, 0, 0, 0))
-    for i, img in enumerate(pool.map(cell, states)):
+    if name in puppet.CAST:
+        made = pool.map(monster_image, [(name, s) for s in states], 4)
+        view = monster_view([b for _, b, _ in made])
+        size = view[2] * puppet.UNIT
+        who = puppet.puppet(name)
+        print("%s: ArtSize %.1f FootX %.3f FootY %.3f ShadowW %.2f Stride %.0f" % (name, size, (146 - view[0]) / view[2], (270 - view[1]) / view[2],
+              1.86 * max(who.w * 1.06, 44) / view[2], 40 * who.spread() * (.5 if who.m.get("legs4") else 1)))
+        images = [monster_cell(*m, view) for m in made]
+    else:
+        images = pool.map(cell, states)
+    for i, img in enumerate(images):
         out.paste(img, ((i % COLS) * CELL, (i // COLS) * CELL))
     return out
 
