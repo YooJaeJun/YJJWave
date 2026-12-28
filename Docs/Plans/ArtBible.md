@@ -7,7 +7,7 @@
 
 | 기준 | 파일 | 왜 기준인가 |
 |---|---|---|
-| 쫄병 | `Tools/Art/AI/Approved/Grunt.png` · 게임 `SmoothUnits.png` 0줄 | 크기·도트 줌·톤의 기준 (DrawSize 90, 평균 밝기 0.57, 채도 0.20) |
+| 쫄병 | `Tools/Art/Cast/kong_anim.py` · 게임 `SmoothUnits.png` 5~8줄 (2026-12-29 새 그림체, 오른쪽 수치는 옛 그림 기준) | 크기·도트 줌·톤의 기준 (DrawSize 90, 평균 밝기 0.57, 채도 0.20) |
 | 베테랑 | `Tools/Art/AI/Approved/Veteran1.png` · 게임 `Big_Veteran.png` | 큰 유닛 매끈한 그림의 기준 (BigDot 1) |
 | 궁수 | `Tools/Art/AI/Approved/Archer.png` · 게임 `SmoothUnits.png` 1줄 | 원거리·소품 든 작은 유닛의 기준 |
 
