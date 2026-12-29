@@ -32,33 +32,33 @@ void AYJJWaveHUD::TakeEvents()
 		// 큰 일만 화면 배너 (진급·양념·함성은 말풍선과 화면으로 보인다)
 		if (Event.Trigger == EYJJTalkTrigger::CampDown)
 		{
-			AddBanner(Event.Unit > 0 ? YJJLoc::Format(TEXT("UI.CampDown"), { Event.Unit }) : YJJLoc::Get(TEXT("UI.CampsAllDown")), YJJUI::Highlight);
+			AddBanner(Event.Unit > 0 ? YJJLoc::Format(TEXT("UI.CampDown"), { Event.Unit }) : YJJLoc::Get(TEXT("UI.CampsAllDown")));
 		}
 		else if (Event.Trigger == EYJJTalkTrigger::WaveStart && Current->Level > 1)
 		{
 			// 웨이브마다 한 줄 (마지막은 진지와 보스를 부수라고)
-			AddBanner(Current->Level >= Current->NumWaves() ? YJJLoc::Get(TEXT("UI.LastWave")) : YJJLoc::Format(TEXT("UI.WaveBanner"), { Current->Level, Current->NumWaves() }), Current->Level >= Current->NumWaves() ? YJJUI::Bad : YJJUI::Highlight);
+			AddBanner(Current->Level >= Current->NumWaves() ? YJJLoc::Get(TEXT("UI.LastWave")) : YJJLoc::Format(TEXT("UI.WaveBanner"), { Current->Level, Current->NumWaves() }));
 		}
 		else if (Event.Trigger == EYJJTalkTrigger::Stall)
 		{
 			// 늘어짐은 하늘색·북소리와 함께 글로도 알린다
-			AddBanner(YJJLoc::Format(TEXT("UI.Stall"), { FMath::RoundToInt(YJJData::Tune().StallBoost * Event.Unit * Percent) }), YJJUI::Bad);
+			AddBanner(YJJLoc::Format(TEXT("UI.Stall"), { FMath::RoundToInt(YJJData::Tune().StallBoost * Event.Unit * Percent) }));
 		}
 		else if (Event.Trigger == EYJJTalkTrigger::Flank && Event.Unit >= 0 && Event.Unit < YJJLane::Count)
 		{
-			AddBanner(YJJLoc::Format(TEXT("UI.Flank"), { YJJLoc::Get(LaneKeys[Event.Unit]) }), YJJUI::Bad);
+			AddBanner(YJJLoc::Format(TEXT("UI.Flank"), { YJJLoc::Get(LaneKeys[Event.Unit]) }));
 		}
 		else if (Event.Trigger == EYJJTalkTrigger::MiniBossAppear && YJJData::Units().IsValidIndex(Event.Unit))
 		{
-			AddBanner(YJJLoc::Format(TEXT("UI.MiniBoss"), { YJJLoc::Get(YJJData::Unit(Event.Unit).NameKey) }), YJJUI::Bad);
+			AddBanner(YJJLoc::Format(TEXT("UI.MiniBoss"), { YJJLoc::Get(YJJData::Unit(Event.Unit).NameKey) }));
 		}
 		else if (Event.Trigger == EYJJTalkTrigger::PotOverflow)
 		{
-			AddBanner(YJJLoc::Get(TEXT("Pot.OverflowBanner")), YJJUI::Bad);
+			AddBanner(YJJLoc::Get(TEXT("Pot.OverflowBanner")));
 		}
 		else if (Event.Trigger == EYJJTalkTrigger::RecipeFound && YJJData::Recipes().IsValidIndex(Event.Unit))
 		{
-			AddBanner(YJJLoc::Format(TEXT("UI.RecipeFound"), { YJJLoc::Get(YJJData::Recipes()[Event.Unit].NameKey) }), YJJUI::Highlight);
+			AddBanner(YJJLoc::Format(TEXT("UI.RecipeFound"), { YJJLoc::Get(YJJData::Recipes()[Event.Unit].NameKey) }));
 		}
 		for (int32 Index = 0; Index < Talks.Num(); ++Index)
 		{
@@ -143,6 +143,7 @@ int32 AYJJWaveHUD::FindSpeaker(int32 Unit) const
 
 void AYJJWaveHUD::DrawTalks()
 {
+	const TGuardValue<bool> Style(bShopStyle, true);
 	TalkTop = 0.f;
 	TalkBottom = 0.f;
 	const TConstArrayView<FYJJTalk> Talks = YJJData::Talks();
@@ -202,14 +203,14 @@ void AYJJWaveHUD::DrawTalks()
 	DrawPanel(X, Y, W, H, YJJUI::WithAlpha(YJJUI::PanelTint, Alpha), FMath::RoundToInt(L.UiPanelDark));
 	TalkTop = Y;
 	TalkBottom = Y + H;
-	DrawLabel(Name, X + PadX, Y + PadY, L.BubbleNameText, YJJUI::WithAlpha(Speaker.Team == EYJJTeam::Enemy ? YJJUI::BossText : YJJUI::Highlight, Alpha));
+	DrawLabel(Name, X + PadX, Y + PadY, L.BubbleNameText, YJJUI::WithAlpha(Speaker.Team == EYJJTeam::Enemy ? YJJUI::ShopHot : YJJUI::ShopPink, Alpha));
 
 	// 글자가 하나씩 (줄을 넘어가며)
 	int32 CharsLeft = FMath::FloorToInt(TalkNow.Age * L.BubbleTypeSpeed);
 	const float TextTop = Y + PadY + L.BubbleNameText + L.BubbleNameGap;
 	for (int32 Row = 0; Row < Rows.Num() && CharsLeft > 0; ++Row)
 	{
-		DrawLabel(Rows[Row].Left(CharsLeft), X + PadX, TextTop + L.BubbleLineH * Row, L.BubbleText, YJJUI::WithAlpha(YJJUI::Paper, Alpha));
+		DrawLabel(Rows[Row].Left(CharsLeft), X + PadX, TextTop + L.BubbleLineH * Row, L.BubbleText, YJJUI::WithAlpha(YJJUI::ShopPaper, Alpha));
 		CharsLeft -= Rows[Row].Len();
 	}
 }

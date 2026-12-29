@@ -38,5 +38,44 @@ namespace YJJUI
 	/** 월드맵 그림 둘레 바다 (화면 비율이 그림과 다를 때) */
 	inline const FLinearColor MapSea = FLinearColor(0.07f, 0.25f, 0.46f, 1.f);
 
+	// ---- 국밥집 화면: 먹·종이·빨강만 (화면에 보이는 색으로 적는다) ----
+	inline const FLinearColor ShopInk = FLinearColor(FColor(26, 23, 21));
+	inline const FLinearColor ShopPaper = FLinearColor(FColor(243, 235, 216));
+	inline const FLinearColor ShopPaper2 = FLinearColor(FColor(228, 217, 192));
+	inline const FLinearColor ShopRed = FLinearColor(FColor(206, 38, 28));
+	inline const FLinearColor ShopRedHot = FLinearColor(FColor(232, 62, 46));         // 손이 올라갔거나 누를 때가 된 빨강
+	inline const FLinearColor ShopHot = FLinearColor(FColor(255, 112, 92));           // 먹 위의 빨간 글자
+	inline const FLinearColor ShopPink = FLinearColor(FColor(255, 206, 196));         // 빨강 위의 작은 글자
+	inline const FLinearColor ShopDim = FLinearColor(FColor(136, 126, 110));
+	inline const FLinearColor ShopDimPaper = FLinearColor(FColor(176, 166, 146));     // 먹 위의 흐린 글자
+	inline const FLinearColor ShopSpent = FLinearColor(FColor(206, 197, 178));        // 아직 못 사는 식권
+	inline const FLinearColor ShopCool = FLinearColor(FColor(150, 144, 132));         // 식는 중인 칸
+	inline const FLinearColor ShopPotBack = FLinearColor(FColor(34, 31, 29));
+	inline const FLinearColor ShopGaugeBack = FLinearColor(FColor(72, 66, 60));
+	inline const FLinearColor ShopEdge = FLinearColor(FColor(150, 152, 154));
+	inline const FLinearColor ShopLine = FLinearColor(FColor(90, 84, 78));
+	inline const FLinearColor ShopPoster = FLinearColor(FColor(222, 209, 180));
+	inline const FLinearColor ShopPosterName = FLinearColor(FColor(204, 188, 154));
+
+	// Shop.png · HeroPoster.png 안의 자리 (Tools/Art/shop_ui.py 와 같게)
+	inline const FBox2f ShopSteelCell = FBox2f(FVector2f(0.f, 0.f), FVector2f(420.f, 1024.f));
+	inline const FBox2f ShopRailCell = FBox2f(FVector2f(442.f, 1.f), FVector2f(478.f, 39.f));
+	inline const FBox2f ShopShadeCell = FBox2f(FVector2f(500.f, 0.f), FVector2f(564.f, 64.f));
+	inline const FBox2f ShopTeethCell = FBox2f(FVector2f(440.f, 80.f), FVector2f(944.f, 90.f));
+	inline const FBox2f ShopDotsCell = FBox2f(FVector2f(440.f, 100.f), FVector2f(944.f, 106.f));
+	inline const FBox2f ShopWearCell = FBox2f(FVector2f(440.f, 128.f), FVector2f(952.f, 384.f));
+	inline const FBox2f ShopRingCell = FBox2f(FVector2f(440.f, 400.f), FVector2f(760.f, 720.f));
+	inline constexpr int32 ShopTeethCount = 28;
+	inline constexpr int32 ShopDotsCount = 28;
+	inline constexpr float PosterCellSize = 1024.f;
+	/** 작게 줄여 그릴 때 옆 칸이나 반대쪽 끝이 비쳐 들지 않게 칸 안쪽으로 들인다 */
+	inline constexpr float CellInset = 3.f;
+	inline constexpr int32 PosterColumns = 2;
+	inline const FVector2f PosterTicketSize = FVector2f(512.f, 304.f);
+	/** 영웅 포스터 그림 (Heroes.csv 순서, 두 칸씩 두 줄) */
+	inline FBox2f PosterCell(int32 Hero) { const FVector2f Min(Hero % PosterColumns * PosterCellSize, Hero / PosterColumns * PosterCellSize); return FBox2f(Min + FVector2f(CellInset), Min + FVector2f(PosterCellSize - CellInset)); }
+	/** 영웅 식권 그림 (맨 아랫줄) */
+	inline FBox2f PosterTicketCell(int32 Hero) { const FVector2f Min(Hero * PosterTicketSize.X, PosterCellSize * PosterColumns); return FBox2f(Min + FVector2f(CellInset), Min + PosterTicketSize - FVector2f(CellInset)); }
+
 	inline FLinearColor WithAlpha(const FLinearColor& Color, float Alpha) { return FLinearColor(Color.R, Color.G, Color.B, Color.A * Alpha); }
 }

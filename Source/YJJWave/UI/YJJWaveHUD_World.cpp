@@ -494,7 +494,8 @@ void AYJJWaveHUD::DrawCoinPops()
 
 void AYJJWaveHUD::DrawWaveButton()
 {
-	// 화면 위 가운데: 때가 되면 "다음 웨이브" 버튼이 뜬다. 누르면 바로, 안 누르면 게이지가 다 찰 때 저절로
+	const TGuardValue<bool> Style(bShopStyle, true);
+	// 화면 오른쪽 위: 때가 되면 "다음 웨이브" 버튼이 뜬다. 누르면 바로, 안 누르면 게이지가 다 찰 때 저절로
 	const FYJJBattle* Current = Battle();
 	const AYJJWaveGameMode* Mode = GetWorld()->GetAuthGameMode<AYJJWaveGameMode>();
 	if (Current->bGameOver || bTreeOpen || (Mode && Mode->CutsceneLine()) || !Current->CanCallWave())
@@ -504,25 +505,29 @@ void AYJJWaveHUD::DrawWaveButton()
 	}
 	const FYJJUILayout& L = UI();
 	const FYJJTuning& T = YJJData::Tune();
-	const float Pad = L.TextPad;
-	const float W = L.WaveCallW;
-	const float H = L.WaveCallH;
-	const float X = WorldCenterVirtualX() - W * Half;
-	const float Y = L.PreviewY;
+	// 화면 오른쪽 위 식권: 빨간 칸에 다음 번호, 옆에 지금 부르면 받는 금화와 남은 시간 줄
+	const float Pad = L.ShopPad;
+	const float W = L.ShopWaveW;
+	const float H = L.ShopWaveH;
+	const float X = VirtualW - L.ShopTagRight - W;
+	const float Y = L.ShopWaveY;
+	AddButton(EButton::CallWave, 0, X, Y, W, H);
 	const bool bHover = HoverButton(EButton::CallWave);
 	const float Glow = Half + Half * FMath::Sin(AnimClock * L.GlowSpeed);
-	DrawPanel(X, Y, W, H, FMath::Lerp(YJJUI::PanelTint, YJJUI::Highlight, bHover ? 1.f : Glow * Half), FMath::RoundToInt(L.UiCard));
-	const float Icon = L.IconSize;
-	DrawIcon(FMath::RoundToInt(L.UiSkull), X + Pad, Y + (H - L.WaveCallBarH - Pad - Icon) * Half, Icon);
-	const float TX = X + Pad + Icon + L.IconGap;
-	const float TextH = H - L.WaveCallBarH - Pad;
-	DrawLabelLeftMiddle(YJJLoc::Format(TEXT("UI.CallWave"), { Current->Level + 1, Current->NumWaves() }), TX, Y + TextH * L.WaveCallTitleY, L.MidText, YJJUI::Paper, 0.f);
+	DrawSlip(X, Y, W, H, YJJUI::ShopPaper);
+	DrawBox(X, Y, L.ShopWaveNoW, H - L.ShopTear, FMath::Lerp(YJJUI::ShopRed, YJJUI::ShopRedHot, bHover ? 1.f : Glow));
+	DrawLabelCentered(FString::FromInt(Current->Level + 1), X + L.ShopWaveNoW * Half, Y + (H - L.ShopTear) * Half, L.ShopWaveNo, YJJUI::ShopPaper, L.ShopWaveNoW - L.ShopTear * Twice);
+	const float TX = X + L.ShopWaveNoW + Pad;
+	const float TW = X + W - Pad - TX;
+	DrawLabelLeftMiddle(YJJLoc::Get(TEXT("Shop.NextWave")), TX, Y + L.ShopWaveNameY, L.ShopWaveName, YJJUI::ShopInk, 0.f, TW);
 	const float Left = FMath::Max(Current->WaveDuration() - Current->LevelTime, 0.f);
-	DrawLabelLeftMiddle(YJJLoc::Format(TEXT("UI.CallWaveGold"), { FMath::RoundToInt(Left * T.WaveCallGold) }), TX, Y + TextH * L.WaveCallGoldY, L.SmallText, YJJUI::Gold, 0.f);
-	// 아래 게이지: 다 차면 저절로 시작
-	const float Fill = Current->LevelTime / FMath::Max(Current->WaveDuration(), KINDA_SMALL_NUMBER);
-	DrawBar(X + Pad, Y + H - Pad * Half - L.WaveCallBarH, W - Pad * Twice, L.WaveCallBarH, Fill, YJJUI::Bad);
-	AddButton(EButton::CallWave, 0, X, Y, W, H);
+	DrawLabelLeftMiddle(YJJLoc::Format(TEXT("UI.CallWaveGold"), { FMath::RoundToInt(Left * T.WaveCallGold) }), TX, Y + L.ShopWaveNoteY, L.ShopWaveNote, YJJUI::ShopDim, 0.f, TW);
+	// 다 차면 저절로 시작
+	DrawThinBar(TX, Y + L.ShopWaveBarY, TW, L.ShopWaveBar, Current->LevelTime / FMath::Max(Current->WaveDuration(), KINDA_SMALL_NUMBER), YJJUI::ShopRed, YJJUI::ShopPaper2);
+	if (bHover)
+	{
+		DrawRing(X, Y, W, H - L.ShopTear, L.ShopHoverW, YJJUI::ShopRed);
+	}
 	// 마우스를 올리면, 손가락이면 꾹 누르고 있으면 길별 적
 	const bool bTouchHold = bTouchPointer && bWaveCallHeld && AnimClock - WaveCallPressTime >= L.LongPressTime;
 	if (bHover && (!bTouchPointer || bTouchHold))
@@ -578,26 +583,26 @@ void AYJJWaveHUD::DrawWaveInfo(float CenterX, float Top)
 	const float NameW = L.WaveInfoLaneW;
 	const float W = FMath::Max(TitleW, NameW + MostItems * Item) + Pad * Twice;
 	const float H = Pad * Twice + L.SmallText + L.PreviewGap + YJJLane::Count * L.PreviewIcon;
-	const float X = CenterX - W * Half;
+	const float X = FMath::Min(CenterX - W * Half, VirtualW - L.ShopTagRight - W);
 	DrawPanel(X, Top, W, H, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanelDark));
-	DrawLabel(Title, X + W * Half, Top + Pad, L.SmallText, YJJUI::Highlight, Half);
+	DrawLabel(Title, X + W * Half, Top + Pad, L.SmallText, YJJUI::ShopPink, Half);
 	for (int32 Lane = 0; Lane < YJJLane::Count; ++Lane)
 	{
 		const float RowY = Top + Pad + L.SmallText + L.PreviewGap + Lane * L.PreviewIcon;
-		DrawLabelLeftMiddle(YJJLoc::Get(LaneKeys[Lane]), X + Pad, RowY + L.PreviewIcon * Half, L.SmallText, YJJUI::Muted, 0.f);
+		DrawLabelLeftMiddle(YJJLoc::Get(LaneKeys[Lane]), X + Pad, RowY + L.PreviewIcon * Half, L.SmallText, YJJUI::ShopDimPaper, 0.f);
 		for (int32 Index = 0; Index < Rows[Lane].Num(); ++Index)
 		{
 			const FYJJUnitDef& Def = YJJData::Unit(Rows[Lane][Index].Key);
 			const float IX = X + Pad + NameW + Index * Item;
 			DrawUnitSprite(Rows[Lane][Index].Key, IX + L.PreviewIcon * Half, RowY + L.PreviewIcon * L.FootAnchor, L.PreviewIcon, true);
-			DrawLabelLeftMiddle(YJJLoc::Format(TEXT("UI.PreviewCount"), { Rows[Lane][Index].Value }), IX + L.PreviewIcon, RowY + L.PreviewIcon * Half, L.SmallText, Def.bBoss || Def.Rank != EYJJRank::Normal ? YJJUI::BossText : YJJUI::Paper, 0.f);
+			DrawLabelLeftMiddle(YJJLoc::Format(TEXT("UI.PreviewCount"), { Rows[Lane][Index].Value }), IX + L.PreviewIcon, RowY + L.PreviewIcon * Half, L.SmallText, Def.bBoss || Def.Rank != EYJJRank::Normal ? YJJUI::ShopHot : YJJUI::ShopPaper, 0.f);
 		}
 	}
 }
 
-void AYJJWaveHUD::DrawBoilRow(float X, float Y, float W)
+void AYJJWaveHUD::DrawBoilRow(float X, float W, float NameX)
 {
-	// 솥 판 아래 한 줄: 적을 몰아 잡으면 불이 세진다 (보글보글 → 팔팔 → Fever). 단계 이름 · 끓기 막대 / 지금 받는 효과
+	// 솥 칸 오른쪽 한 줄과 그 아래 한 줄: 적을 몰아 잡으면 불이 세진다 (보글보글 → 팔팔 → Fever). 단계 이름 · 끓기 막대 / 지금 받는 효과
 	const FYJJBattle* Current = Battle();
 	const TConstArrayView<FYJJBoilStage> Stages = YJJData::Boil();
 	if (!Current || !Stages.IsValidIndex(Current->BoilStage))
@@ -609,22 +614,24 @@ void AYJJWaveHUD::DrawBoilRow(float X, float Y, float W)
 	const FYJJBoilStage& Stage = Stages[Current->BoilStage];
 	const bool bFever = Current->FeverLeft > 0.f;
 	const float Pulse = bFever ? 1.f + L.BoilFeverPulse * FMath::Abs(FMath::Sin(UE_PI * L.BoilFeverHz * AnimClock)) : 1.f;
+	// 끓을수록 종이색에서 붉게
+	const FLinearColor Color = FMath::Lerp(YJJUI::ShopPaper2, YJJUI::ShopHot, static_cast<float>(Current->BoilStage) / FMath::Max(Stages.Num() - 1, 1));
+	const float Right = X + W;
+	const float RowY = L.ShopPotY + L.ShopBoilY;
 	const FString Name = YJJLoc::Get(Stage.NameKey);
 	float NameW = 0.f;
-	MakeFont(Name, L.SmallText, 1.f, 0.f, NameW);
-	DrawLabelLeftMiddle(Name, X, Y + L.SmallText * Half, L.SmallText * Pulse, Stage.Color, 0.f);
-	const float BarX = X + NameW + L.IconGap;
-	const float BarW = X + W - BarX;
-	const float BarY = Y + (L.SmallText - L.BoilBarH) * Half;
-	const float Fill = bFever ? Current->FeverLeft / FMath::Max(T.FeverTime, KINDA_SMALL_NUMBER) : Current->Boil / FMath::Max(T.BoilMax, KINDA_SMALL_NUMBER);
-	DrawBar(BarX, BarY, BarW, L.BoilBarH, Fill, Stage.Color);
+	MakeFont(Name, L.ShopBoilText, 1.f, (Right - NameX) * Half, NameW);
+	DrawLabelLeftMiddle(Name, NameX, RowY, L.ShopBoilText * Pulse, Color, 0.f, (Right - NameX) * Half * Pulse);
+	const float BarX = NameX + NameW + L.IconGap * Twice;
+	const float BarW = Right - BarX;
+	const float BarY = RowY - L.ShopBoilH * Half;
+	DrawThinBar(BarX, BarY, BarW, L.ShopBoilH, bFever ? Current->FeverLeft / FMath::Max(T.FeverTime, KINDA_SMALL_NUMBER) : Current->Boil / FMath::Max(T.BoilMax, KINDA_SMALL_NUMBER), Color, YJJUI::ShopGaugeBack);
 	if (!bFever)
 	{
 		// 다음 단계 눈금
 		for (int32 Index = 1; Index + 1 < Stages.Num(); ++Index)
 		{
-			const float TickX = BarX + BarW * Stages[Index].Threshold / FMath::Max(T.BoilMax, KINDA_SMALL_NUMBER);
-			DrawBox(TickX - L.BoilTickW * Half, BarY, L.BoilTickW, L.BoilBarH, YJJUI::WithAlpha(YJJUI::Paper, L.BoilTickAlpha));
+			DrawBox(BarX + BarW * Stages[Index].Threshold / FMath::Max(T.BoilMax, KINDA_SMALL_NUMBER) - L.BoilTickW * Half, BarY, L.BoilTickW, L.ShopBoilH, YJJUI::ShopPotBack);
 		}
 	}
 	TArray<FString> Parts;
@@ -638,7 +645,7 @@ void AYJJWaveHUD::DrawBoilRow(float X, float Y, float W)
 		}
 	}
 	const FString Line = Parts.Num() > 0 ? FString::Join(Parts, ListSeparator) : YJJLoc::Get(TEXT("Boil.Hint"));
-	DrawLabel(Line, X, Y + L.SmallText + L.BoilBarGap, L.TinyText, Parts.Num() > 0 ? YJJUI::Paper : YJJUI::Muted, 0.f, W);
+	DrawLabelLeftMiddle(Line, X, L.ShopPotY + L.ShopBoilNoteY, L.SmallText, Parts.Num() > 0 ? YJJUI::ShopPaper2 : YJJUI::ShopDim, 0.f, W);
 }
 
 void AYJJWaveHUD::DrawSkillTexts()

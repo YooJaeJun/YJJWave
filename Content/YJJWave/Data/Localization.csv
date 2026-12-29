@@ -555,3 +555,21 @@ UI.BestAce,"오늘의 에이스: {0} ({1}, {2}킬)","Ace of the day: {0} ({1}, {
 Book.Fallen,전사자: {0},Fallen: {0},도감 기록
 Book.Remember,우리는 그들을 기억할 것입니다.,We will remember them.,도감 기록 (다른 색)
 Book.Aces,에이스 배출: {0},Aces: {0},도감 기록
+Shop.Ally,졸병,Grunts,전투 위 현황판
+Shop.Enemy,적,Foes,전투 위 현황판
+Shop.Gold,금화,Gold,식권 값 앞
+Shop.NextWave,다음 웨이브,Next wave,오른쪽 위 식권
+Shop.OpenPot,뚜껑 열기,Lift the lid,솥 단추
+Shop.Menu,차림표,Menu,영웅 창 제목
+Shop.Souls,영혼 {0},Souls {0},영웅 창
+Shop.Special,특선,Specials,영웅 창 스킬 제목
+Shop.Auto,알아서 씁니다,Used on their own,영웅 창 스킬 옆
+Shop.AtkSpeed,공격 속도,Attack speed,영웅 창
+Shop.Back,ESC  돌아가기,ESC  Back,영웅 창
+Shop.HeroSwap,교대,Standby,영웅 식권: 나갈 수 있음
+Shop.HeroStage,스테이지 {0},Stage {0},영웅 식권: 이 스테이지를 깨면 온다
+HeroTag.Hero,졸병 출신의 대장,From the ranks,영웅 창 세로 소개
+HeroTag.HeroCook,국자를 쥔 요리사,Holds the ladle,영웅 창 세로 소개
+HeroTag.HeroPot,냄비를 던지는 사람,Throws the pots,영웅 창 세로 소개
+HeroTag.HeroSpice,제일 매운 포수,Hottest gunner,영웅 창 세로 소개
+Shop.Options,옵션,Options,오른쪽 위 꼬리표

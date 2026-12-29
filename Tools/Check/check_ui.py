@@ -61,7 +61,7 @@ MIRRORED = {
     "FitBoxGrid": "a59413a6c73c",
     "MapFit": "02f0abb0760e",
     "TreeFitScale": "eadf6c629f54",
-    "MakeFont": "e7bd379f7c18",
+    "MakeFont": "15741875aea5",
     "WrapText": "e4dac8f4c765",
 }
 
@@ -118,6 +118,7 @@ class Screen:
         self.vw = w / self.scale
         self.tag = "%dx%d" % (w, h)
         self._fonts = {}
+        self.shop = False   # 게임 bShopStyle: 국밥집 화면을 재는 중이면 글자 테두리가 없다
 
     def problem(self, msg):
         (errors if self.strict else warnings).append("[%s] %s" % (self.tag, msg))
@@ -136,7 +137,7 @@ class Screen:
         return self._fonts[key]
 
     def width_at(self, text, size, lang, point):
-        outline = max(round(size * L["TextOutline"] * self.scale), 1)
+        outline = 0 if self.shop else max(round(size * L["TextOutline"] * self.scale), 1)
         return (self.font(lang, point).getlength(text) + outline * 2) / self.scale
 
     def width(self, text, size, lang):
@@ -236,31 +237,92 @@ def fit_box_grid(b, count, cell, avail):
 
 
 def check_side_cards(s):
-    """전투 왼쪽 병영 카드 아래 줄: 이름(왼쪽)이 금화 아이콘·비용(오른쪽)과 겹치지 않는지. 게임 DrawSidePanel 과 같은 식
-    (2026-12-12: 이 칸을 검사하지 않아 'Hammer Hall300' 처럼 겹친 채 나갔다). 막사 링 메뉴 버튼 글자도 본다"""
-    pad = L["PanelPad"]
-    card_w = (L["SidePanelW"] - pad * 2 - L["CardGap"]) * HALF
+    """전투 국밥집 화면: 식권·스킬 칸·솥 글자·꼬리표·다음 웨이브 식권. 게임 DrawTicket·DrawSkillTile·DrawPotPanel·DrawSpeedButton·DrawWaveButton 과 같은 식"""
+    s.shop = True
+    pad = L["ShopPad"]
+    w = L["SidePanelW"] - pad * 2
+    ticket_w = (w - L["ShopTicketGap"]) * HALF
+    rows = math.ceil(max(int(T.get("LoadoutSlots", 4)), 1) / 2)
+    pitch = (L["ShopSkillY"] - L["ShopRailY"]) / rows
+    ticket_h = min(pitch - L["ShopTicketHang"] - L["ShopTicketGap"], L["ShopTicketH"])
+    k = min(ticket_h / L["ShopTicketH"], 1)
+    if ticket_h * (1 - (L["ShopTicketHead"] + L["ShopTicketFoot"]) / L["ShopTicketH"]) < L["ShopSkillIcon"] * HALF:
+        s.problem("식권 %d줄: 그림 자리가 너무 낮음 (식권 높이 %.0f)" % (rows, ticket_h))
+    tile_w = (w - L["ShopSkillGap"] * (len(SPELLS) - 1)) / max(len(SPELLS), 1)
+    if L["ShopSkillY"] + L["ShopSkillH"] > L["ShopPotY"] or L["ShopPotY"] + L["ShopSlabY"] + L["ShopSlabH"] > VIRTUAL_H:
+        s.problem("스킬 칸·솥 칸이 아래 칸이나 화면 끝을 넘음")
+    pot_w = L["SidePanelW"] - pad - L["ShopPotTextX"]
     for lang in LANGS:
-        # 이름은 아래 줄 카드 폭 전체, 비용은 위 줄 오른쪽 (번호·지은 수와 같은 줄)
-        name_w = card_w - pad * 2
-        cost_w = s.width("9,999", L["SmallText"], lang)
-        top_room = card_w - pad * 2 - s.width("4", L["SmallText"], lang) - L["IconGap"] * 2 - L["SmallText"]
-        if cost_w > top_room + 0.5:
-            s.problem("전투 병영 카드 위 줄: 번호·비용 9,999 가 카드 폭을 넘침 (%.0f > %.0f)" % (cost_w, top_room))
-        s.fit_line("전투 병영 카드 지은 수", "UI.Owned", fmt(loc("UI.Owned", lang), 99), L["SmallText"], card_w * HALF - pad, lang, True)
+        name_w = ticket_w - L["ShopTicketNoW"] * k - pad
         for b in BUILDINGS:
-            key = "Building." + b["Name"]
-            s.fit_line("전투 병영 카드 이름", key, loc(key, lang), L["SmallText"], name_w, lang, True)
+            key = UNITS[b["Unit"]]["NameKey"] if b.get("Unit") else "Building." + b["Name"]
+            s.fit_line("식권 이름", key, loc(key, lang), L["ShopTicketName"] * k, name_w, lang, True)
+        gold_w = s.width(loc("Shop.Gold", lang), L["ShopTicketNote"] * k, lang)
+        s.fit_line("식권 값", "9,999", "9,999", L["ShopTicketCost"] * k, ticket_w - pad * 1.5 - gold_w, lang, True)
+        for sp in SPELLS:
+            s.fit_line("스킬 칸 이름", "Spell." + sp, loc("Spell." + sp, lang), L["ShopSkillName"], tile_w - pad * HALF, lang, True)
+        for r in STAGES:
+            s.fit_line("간판 스테이지", r["NameKey"], loc(r["NameKey"], lang), L["ShopHeadName"], w - pad, lang, True)
+        s.fit_line("솥 단추", "Shop.OpenPot", loc("Shop.OpenPot", lang), L["ShopSlabText"], w - L["ShopSlabKeyX"] * 3, lang, True)
+        for r in read_csv("Broth.csv"):
+            s.fit_line("국 이름", r["NameKey"], loc(r["NameKey"], lang), L["ShopPotName"], pot_w, lang, True)
+        for r in read_csv("Boil.csv"):
+            s.fit_line("끓기 이름", r["NameKey"], loc(r["NameKey"], lang), L["ShopBoilText"], pot_w * HALF, lang, True)
+        s.fit_line("끓기 첫 설명", "Boil.Hint", loc("Boil.Hint", lang), L["SmallText"], w, lang, True)
+        s.fit_line("옵션 꼬리표", "Shop.Options", loc("Shop.Options", lang), L["ShopTagText"], L["ShopTagW"] - pad, lang, True)
+        s.fit_line("배속 꼬리표", "UI.Speed", fmt(loc("UI.Speed", lang), 2), L["ShopTagText"], L["ShopTagW"] - pad, lang, True)
+        wave_w = L["ShopWaveW"] - L["ShopWaveNoW"] - pad * 2
+        s.fit_line("다음 웨이브", "Shop.NextWave", loc("Shop.NextWave", lang), L["ShopWaveName"], wave_w, lang, True)
+        s.fit_line("다음 웨이브 금화", "UI.CallWaveGold", fmt(loc("UI.CallWaveGold", lang), 999), L["ShopWaveNote"], wave_w, lang, True)
         for key in ("Ring.Upgrade", "Ring.Sell", "Ring.Max"):
-            s.fit_line("막사 링 메뉴 버튼", key, loc(key, lang), L["SmallText"], L["RingButtonW"] - pad, lang, True)
+            s.fit_line("막사 링 메뉴 버튼", key, loc(key, lang), L["SmallText"], L["RingButtonW"] - L["PanelPad"], lang, True)
+    # 현황판이 오른쪽 위 꼬리표·식권과 겹치지 않는지
+    mid = (L["SidePanelW"] + s.vw) * HALF
+    right = s.vw - L["ShopTagRight"] - max(L["ShopTagW"] * 2 + L["ShopTagGap"], 0)
+    if mid + L["ShopScoreW"] * HALF > right:
+        s.problem("현황판이 배속·옵션 꼬리표와 겹침 (%.0f > %.0f)" % (mid + L["ShopScoreW"] * HALF, right))
+    s.shop = False
+
+
+def check_hero_menu(s):
+    """영웅 창: 왼쪽 포스터 아래 영웅 식권, 오른쪽 차림표. 게임 DrawHeroPoster·DrawHeroLineup 과 같은 식"""
+    s.shop = True
+    pad = L["ShopPad"]
+    left = s.vw * (1 - L["ShopMenuShare"])
+    text_w = s.vw - left - L["ShopMenuPad"] * 2
+    ticket_w = min(L["ShopHeroW"], (left - L["ShopHeroX"] * 2 - (len(HEROES) - 1) * L["ShopHeroGap"]) / len(HEROES))
+    for lang in LANGS:
+        souls_w = s.width(fmt(loc("Shop.Souls", lang), "99,999"), L["ShopSoul"], lang)
+        s.fit_line("차림표 제목", "Shop.Menu", loc("Shop.Menu", lang), L["ShopTitle"], text_w - souls_w - L["ShopLeaderGap"], lang, True)
+        s.fit_line("차림표 특선", "Shop.Special", loc("Shop.Special", lang), L["ShopSpecialText"], text_w * HALF, lang, True)
+        s.fit_line("차림표 특선 옆", "Shop.Auto", loc("Shop.Auto", lang), L["ShopNoteText"], text_w * HALF - L["ShopLeaderGap"], lang, True)
+        for key in ("Book.HP", "Book.Atk", "Book.Speed", "Shop.AtkSpeed"):
+            s.fit_line("영웅 능력치", key, loc(key, lang), L["ShopStatText"], text_w - s.width("99,999", L["ShopStatText"], lang) - L["ShopLeaderGap"] * 3, lang, True)
+        for i, h in enumerate(HEROES):
+            name_key = UNITS[h["Name"]]["NameKey"]
+            for key in ("Book.EquippedNow", "Shop.HeroSwap", "Shop.HeroStage"):
+                s.fit_line("영웅 식권 상태", key, fmt(loc(key, lang), i), L["ShopHeroNote"], ticket_w, lang, True)
+            s.fit_line("영웅 식권 이름", name_key, loc(name_key, lang), L["ShopHeroName"], ticket_w - pad * 2, lang, True)
+            if not loc("HeroTag." + h["Name"], lang):
+                errors.append("현지화 키 없음: HeroTag.%s" % h["Name"])
+            lines = s.fit_wrap("영웅 설명", h["DescKey"], loc(h["DescKey"], lang), L["ShopNoteText"], text_w, lang)
+            if L["ShopDescY"] + len(lines) * L["ShopDescStep"] > L["ShopEquipY"]:
+                s.problem("[%s] 영웅 %s 설명 %d줄이 출전 단추를 덮음" % (lang, h["Name"], len(lines)))
+            for col in ("Skill1", "Skill2", "Skill3"):
+                sk = SKILLS.get(h.get(col, ""))
+                if sk:
+                    cool_w = s.width(fmt(loc("UI.SkillCooldown", lang), round(num(sk["Cooldown"]))), L["ShopSkillRowText"], lang)
+                    s.fit_line("특선 이름", sk["NameKey"], loc(sk["NameKey"], lang), L["ShopSkillRowText"], text_w - cool_w - L["ShopLeaderGap"] * 3, lang, True)
+                    s.fit_line("특선 설명", sk["DescKey"], fmt(loc(sk["DescKey"], lang), sk["SummonCount"]), L["ShopNoteText"], text_w, lang, True)
+            s.fit_line("영웅 합류 조건 단추", "UI.HeroSlotLocked", fmt(loc("UI.HeroSlotLocked", lang), i), L["ShopEquipText"], text_w - (L["ShopScrewX"] + L["ShopScrew"]) * 4, lang, True)
+    s.shop = False
 
 
 def check_box_books(s):
-    """병영·영웅 창: 왼쪽 출전 줄 + 가운데 상자 (포켓몬 상자식)"""
+    """병영 창: 왼쪽 출전 줄 + 가운데 상자 (포켓몬 상자식)"""
     pad = L["BookPad"]
     tune_slots = max(int(T.get("LoadoutSlots", 4)), 1)
-    for name, count, cell, slots, row_h, title in (("병영", len(BUILDINGS), L["BoxCell"], tune_slots, L["PartyRowH"], "Book.BarracksTitle"),
-                                                    ("영웅", len(HEROES), L["BoxHeroCell"], 1, L["PartyHeroRowH"], "Book.Heroes")):
+    for name, count, cell, slots, row_h, title in (("병영", len(BUILDINGS), L["BoxCell"], tune_slots, L["PartyRowH"], "Book.BarracksTitle"),):
         b = layout_book(s, slots)
         top = b["Top"] + pad * 2 + L["BigText"]
         avail = b["Bottom"] - pad - top
@@ -269,25 +331,17 @@ def check_box_books(s):
             notes.append("[%s] %s 상자: %d열 칸 %.0f (디자인 %.0f)" % (s.tag, name, cols, size, cell))
         if size < cell * HALF:
             s.problem("%s 상자 칸이 %.0f 로 너무 작아짐 (디자인 %.0f)" % (name, size, cell))
-        if name == "병영":
-            row = min(row_h, (avail + L["BookTileGap"]) / slots - L["BookTileGap"])
-        else:
-            row = row_h
-            if slots * (row + L["BookTileGap"]) - L["BookTileGap"] > avail + 0.5:
-                s.problem("영웅 출전 줄 %d칸이 왼쪽 패널을 넘침" % slots)
+        row = min(row_h, (avail + L["BookTileGap"]) / slots - L["BookTileGap"])
         if row < L["MidText"] + L["SmallText"] + L["PanelPad"] * 2:
             s.problem("%s 출전 줄 높이 %.0f 가 글자 두 줄보다 작음" % (name, row))
         row_w = b["ListW"] - pad * 2
         text_w = row_w - L["PanelPad"] * 3 - min(row - L["PanelPad"] * 2, row_w * L["PartySpriteShare"])
         for lang in LANGS:
             s.fit_line(name + " 상자 제목", title, loc(title, lang), L["BigText"], b["CenterW"] - pad * 2, lang, True)
-            head = {"병영": "Book.Loadout", "영웅": "Book.Equipped"}[name]
+            head = "Book.Loadout"
             s.fit_line(name + " 출전 줄 제목", head, loc(head, lang).replace("{0}", "4").replace("{1}", "4"), L["BigText"], b["ListW"] - pad * 2, lang, True)
-            keys = ["Building." + x["Name"] for x in BUILDINGS] if name == "병영" else [UNITS[h["Name"]]["NameKey"] for h in HEROES if h["Name"] in UNITS]
-            for key in keys:
+            for key in ["Building." + x["Name"] for x in BUILDINGS]:
                 s.fit_line(name + " 출전 줄 이름", key, loc(key, lang), L["MidText"], text_w, lang, True)
-            if name == "영웅":
-                s.fit_line("영웅 합류 조건 버튼", "UI.HeroSlotLocked", fmt(loc("UI.HeroSlotLocked", lang), len(HEROES)), L["MidText"], b["InfoW"] - pad * 2 - L["PanelPad"], lang, True)
 
 
 def map_fit(s):
@@ -332,7 +386,7 @@ def num(value, default=0.0):
 def check_books(s):
     pad = L["BookPad"]
     tune_slots = int(T.get("LoadoutSlots", 4))
-    # 영웅·병영 창은 상자식 (check_box_books)
+    # 병영 창은 상자식 (check_box_books), 영웅 창은 차림표 (check_hero_menu)
     screens = (("주문", len(SPELLS), len(SPELLS)), ("도감", len(RECIPES), 1))
     for name, count, slots in screens:
         b = layout_book(s, slots)
@@ -359,9 +413,9 @@ def check_books(s):
         if b["HeroSize"] < L["BookHeroSize"] * HERO_MIN_SHARE:
             s.warn("%s 창 가운데 큰 그림이 %.0f 로 작아짐 (디자인 %.0f)" % (name, b["HeroSize"], L["BookHeroSize"]))
         for lang in LANGS:
-            key = {"영웅": "Book.Heroes", "주문": "Book.Spells", "병영": "Book.BarracksTitle", "도감": "Book.DexTitle"}[name]
+            key = {"주문": "Book.Spells", "병영": "Book.BarracksTitle", "도감": "Book.DexTitle"}[name]
             s.fit_line(name + " 창 목록 제목", key, loc(key, lang), L["BigText"], b["ListW"] - pad * 2, lang, True)
-            s.fit_line(name + " 창 장착 줄 제목", key, loc({"영웅": "Book.Equipped", "주문": "Book.EquippedSpells", "병영": "Book.Loadout", "도감": "Book.Serving"}[name], lang).replace("{0}", "4").replace("{1}", "4"),
+            s.fit_line(name + " 창 장착 줄 제목", key, loc({"주문": "Book.EquippedSpells", "병영": "Book.Loadout", "도감": "Book.Serving"}[name], lang).replace("{0}", "4").replace("{1}", "4"),
                        L["MidText"], b["CenterW"], lang, False)
     check_info_columns(s)
 
@@ -369,37 +423,6 @@ def check_books(s):
 def check_info_columns(s):
     pad = L["BookPad"]
     for lang in LANGS:
-        # 영웅: 제목·설명·능력치·스킬이 출전 버튼 위에서 끝나야
-        b = layout_book(s, 2)
-        text_w = b["InfoW"] - pad * 2
-        button_top = b["Bottom"] - pad - L["ResultButtonH"]
-        for h in HEROES:
-            unit = UNITS.get(h["Name"], {})
-            s.fit_line("영웅 이름", unit.get("NameKey", ""), loc(unit.get("NameKey", ""), lang), L["TitleText"], text_w, lang, True, TITLE_SHRINK_WARN)
-            lines = s.fit_wrap("영웅 설명", h["DescKey"], loc(h["DescKey"], lang), L["SmallText"], text_w, lang)
-            icon = L["TipLineH"] + pad * HALF
-            y = b["Top"] + pad + L["TitleText"] + L["BookTitleGap"] + len(lines) * L["TipLineH"] + pad * HALF
-            y += 3 * L["TipLineH"] + pad * HALF + L["MidText"] + pad * HALF
-            for col in ("Skill1", "Skill2", "Skill3"):
-                sk = SKILLS.get(h.get(col, ""))
-                if not sk:
-                    continue
-                y += icon + pad * QUARTER
-                # 게임처럼 쿨타임 글자 폭을 먼저 재고, 이름은 남은 자리
-                cooldown_w = s.width(fmt(loc("Book.Cooldown", lang), round(num(sk["Cooldown"]))), L["SmallText"], lang)
-                skill_w = b["InfoW"] - pad * 2.5 - icon - cooldown_w - L["BookCooldownGap"]
-                # 게임처럼 "이름 · 종류" 가 그대로 안 들어가면 이름만
-                text = loc(sk["NameKey"], lang) + " · " + loc("SkillKind." + sk["Kind"], lang)
-                if s.width(text, L["SmallText"], lang) > skill_w:
-                    text = loc(sk["NameKey"], lang)
-                s.fit_line("영웅 스킬 줄", sk["NameKey"], text, L["SmallText"], skill_w, lang, True)
-            if y > button_top:
-                s.problem("[%s] 영웅 %s 설명이 출전 버튼을 덮음 (%.0f > %.0f)" % (lang, h["Name"], y, button_top))
-            for key in ("Book.HP", "Book.Atk", "Book.Speed"):
-                bar = min(L["BookStatBarW"], text_w * HALF)
-                s.fit_line("영웅 능력치 이름", key, loc(key, lang), L["SmallText"], text_w - bar - pad * QUARTER, lang, False)
-        for key in ("Book.Equip", "Book.EquippedNow"):
-            s.fit_line("영웅 출전 버튼", key, loc(key, lang), L["MidText"], text_w - L["PanelPad"], lang, True)
         # 주문
         b = layout_book(s, len(SPELLS))
         text_w = b["InfoW"] - pad * 2
@@ -609,6 +632,7 @@ def main():
         check_books(s)
         check_box_books(s)
         check_side_cards(s)
+        check_hero_menu(s)
         check_map(s)
         check_tree(s)
         check_readable(s)

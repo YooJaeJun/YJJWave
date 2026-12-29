@@ -51,33 +51,28 @@ void AYJJWaveHUD::UpdatePotPops(float Dt)
 	PotNumberPop = FMath::Max(PotNumberPop - Dt * L.PotNumberPopSpeed, 0.f);
 }
 
-float AYJJWaveHUD::DrawPotPanel(float X, float Y, float W)
+void AYJJWaveHUD::DrawPotPanel(float X, float W)
 {
 	const FYJJBattle* Current = Battle();
 	const TConstArrayView<FYJJBrothStage> Broth = YJJData::Broth();
 	if (!BuildingAtlas.Texture || !FxAtlas.Texture || Broth.Num() == 0)
 	{
-		return 0.f;
+		return;
 	}
 	const FYJJUILayout& L = UI();
 	const FYJJTuning& T = YJJData::Tune();
-	const float Pad = L.PotUiPad;
-	// 위는 솥, 아래 한 줄은 끓기
-	const float H = L.PotUiH;
-	const float Total = H + L.PotBoilH;
+	const float Y = L.ShopPotY;
 	const int32 Stage = Current->PotStage();
 	const float OverflowLeft = Current->PotOverflowLeft();
 	const bool bCan = Current->CanOpenPot();
 
-	// 솥 그림 자리: 칸 왼쪽에 발을 붙인다 (김·뚜껑만 위로 살짝)
+	// 솥 그림 자리: 칸 왼쪽에 발을 붙인다 (김·뚜껑만 위로 살짝). 칸 어디를 눌러도 뚜껑이 열린다
 	const float BaseSize = L.PotUiSize;
-	const FVector2f Feet(X + Pad + L.PotUiCol * Half, Y + H - L.PotUiFeet);
-	const float Top = FMath::Min(Y, Feet.Y - BaseSize * L.PotAnchorY);
-	AddButton(EButton::Pot, 0, X, Top, W, Y + H - Top);
+	const FVector2f Feet(L.ShopPotX, Y + L.ShopPotFeet);
+	AddButton(EButton::Pot, 0, 0.f, Y, L.SidePanelW, VirtualHeight - Y);
 	const bool bHover = HoverButton(EButton::Pot);
-
-	const float Glow = bCan ? Half + Half * FMath::Sin(AnimClock * L.GlowSpeed) : 0.f;
-	DrawPanel(X, Y, W, Total, FMath::Lerp(YJJUI::PanelTint, YJJUI::Highlight, Glow * L.PotUiGlow), FMath::RoundToInt(L.UiPanelDark));
+	DrawBox(0.f, Y, L.SidePanelW, VirtualHeight - Y, YJJUI::ShopPotBack);
+	DrawBox(0.f, Y, L.SidePanelW, L.ShopFrame, YJJUI::ShopInk);
 
 	// 여기부터 솥 그림은 화면 픽셀로 (가상 좌표 × ViewScale)
 	const float Scale = ViewScale;
@@ -89,7 +84,7 @@ float AYJJWaveHUD::DrawPotPanel(float X, float Y, float W)
 	// 솥과 장작불
 	{
 		const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, BuildingAtlas.Texture, 1);
-		AddQuad(Batch, TopLeft, FVector2f(SizePx), BuildingAtlas.UV(FMath::RoundToInt(L.PotCell), 0), BuildingAtlas.CellUV, bHover ? YJJUI::Highlight : FLinearColor::White, false);
+		AddQuad(Batch, TopLeft, FVector2f(SizePx), BuildingAtlas.UV(FMath::RoundToInt(L.PotCell), 0), BuildingAtlas.CellUV, FLinearColor::White, false);
 	}
 
 	// 국물 면: 뼈가 들어갈수록 차오르고, 단계마다 색이 진해진다. 거품과 김은 단계가 오를수록 많이
@@ -162,47 +157,44 @@ float AYJJWaveHUD::DrawPotPanel(float X, float Y, float W)
 		AddQuadRotated(Batch, TopLeft + FVector2f(SizePx * Half) + Ajar - FVector2f(0.f, Lift), FVector2f(SizePx), Tilt, BuildingAtlas.UV(FMath::RoundToInt(L.PotLidCell), 0), BuildingAtlas.CellUV, FLinearColor::White, false);
 	}
 
-	// 오른쪽 글자 칸: 단계 이름 (넘치기 직전엔 붉게 남은 초) → 뼈 그림 + 큰 숫자 / 다음 단계 → 단계 눈금 게이지
-	const float TextX = X + Pad + L.PotUiCol + L.IconGap;
-	const float TextW = X + W - Pad - TextX;
+	// 오른쪽 글자: 국 이름 (넘치기 직전엔 붉게 남은 초) → 뼈 숫자 / 다음 단계 → 단계 눈금 게이지 → 끓기
+	const float TextX = L.ShopPotTextX;
+	const float TextW = X + W - TextX;
 	const FString Name = OverflowLeft >= 0.f
 		? YJJLoc::Format(TEXT("Pot.Full"), { YJJLoc::Get(Broth[Stage].NameKey), FMath::CeilToInt(OverflowLeft) })
 		: Stage == INDEX_NONE ? YJJLoc::Get(TEXT("Pot.Raw")) : YJJLoc::Get(Broth[Stage].NameKey);
-	// 열 수 있으면 이름 옆에 "뚜껑 열기 (Q)"
-	const FString Line = bCan && OverflowLeft < 0.f ? YJJLoc::Format(TEXT("Pot.Ready"), { Name }) : Name;
-	DrawLabel(Line, TextX, Y + Pad, L.SmallText, PotStatusColor(), 0.f, TextW);
-
-	const float RowY = Y + Pad + L.SmallText + L.PotUiLineGap;
-	const float RowMid = RowY + L.PotNumberText * Half;
-	DrawIcon(FMath::RoundToInt(L.UiBone), TextX, RowMid - L.PotUiBoneIcon * Half, L.PotUiBoneIcon);
-	const float NumX = TextX + L.PotUiBoneIcon + L.IconGap;
+	DrawLabelLeftMiddle(Name, TextX, Y + L.ShopPotNameY, L.ShopPotName, OverflowLeft >= 0.f ? YJJUI::ShopHot : YJJUI::ShopPaper, 0.f, TextW);
+	const float CountY = Y + L.ShopPotCountY;
 	const FString Count = FString::FromInt(FMath::FloorToInt(Current->PotBones()));
 	float CountW = 0.f;
 	// 숫자가 커졌다 작아져도 옆 글자가 밀리거나 겹치지 않게 가장 클 때 너비로 자리를 잡는다
-	MakeFont(Count, L.PotNumberText * (1.f + L.PotNumberPopScale), 1.f, 0.f, CountW);
-	const float NumSize = L.PotNumberText * (1.f + PotNumberPop * L.PotNumberPopScale);
-	DrawLabelLeftMiddle(Count, NumX, RowMid, NumSize, FMath::Lerp(YJJUI::Paper, YJJUI::Highlight, PotNumberPop), 0.f);
+	MakeFont(Count, L.ShopPotCount * (1.f + L.PotNumberPopScale), 1.f, 0.f, CountW);
+	DrawLabelLeftMiddle(Count, TextX, CountY, L.ShopPotCount * (1.f + PotNumberPop * L.PotNumberPopScale), FMath::Lerp(YJJUI::ShopPaper, YJJUI::ShopHot, PotNumberPop), 0.f);
 	const float Next = Current->PotNextBones();
 	if (Next > 0.f)
 	{
-		DrawLabelLeftMiddle(YJJLoc::Format(TEXT("Pot.Next"), { FMath::RoundToInt(Next) }), NumX + CountW + L.PotUiNextGap, RowMid, L.SmallText, YJJUI::Muted, 0.f);
+		DrawLabelLeftMiddle(YJJLoc::Format(TEXT("Pot.Next"), { FMath::RoundToInt(Next) }), TextX + CountW + L.PotUiNextGap, CountY + (L.ShopPotCount - L.ShopPotNext) * Quarter, L.ShopPotNext, YJJUI::ShopDim, 0.f);
 	}
-	// +뼈: 솥 위에서 떠오르며 사라진다 (오른쪽 숫자·단계 글자와 겹치지 않게).
+	// +뼈: 솥 위에서 떠오르며 사라진다 (오른쪽 숫자·단계 글자와 겹치지 않게)
 	for (const FYJJPotPop& Pop : PotPops)
 	{
 		const float PopT = Pop.Age / FMath::Max(L.PotPlusTime, KINDA_SMALL_NUMBER);
-		DrawLabelCentered(YJJLoc::Format(TEXT("Pot.Plus"), { Pop.Value }), Feet.X, RowMid - L.PotPlusRise * PopT, L.MidText, YJJUI::WithAlpha(YJJUI::Highlight, 1.f - PopT * PopT), 0.f);
+		DrawLabelCentered(YJJLoc::Format(TEXT("Pot.Plus"), { Pop.Value }), Feet.X, CountY - L.PotPlusRise * PopT, L.MidText, YJJUI::WithAlpha(YJJUI::ShopPaper, 1.f - PopT * PopT), 0.f);
 	}
-
 	const float MaxBones = FMath::Max(Broth.Last().Bones, KINDA_SMALL_NUMBER);
-	const float BarY = Y + H - Pad - L.BarH;
-	DrawBar(TextX, BarY, TextW, L.BarH, Current->PotBones() / MaxBones, Stage == INDEX_NONE ? YJJUI::Muted : Broth[Stage].Color);
+	const float BarY = Y + L.ShopPotGaugeY;
+	DrawThinBar(TextX, BarY, TextW, L.ShopPotGaugeH, Current->PotBones() / MaxBones, YJJUI::ShopRed, YJJUI::ShopGaugeBack);
 	for (const FYJJBrothStage& Mark : Broth)
 	{
-		DrawBox(TextX + TextW * Mark.Bones / MaxBones - L.PotTickW * Half, BarY - L.PotTickOver, L.PotTickW, L.BarH + L.PotTickOver * Twice, YJJUI::Ink);
+		DrawBox(TextX + (TextW - L.PotTickW) * Mark.Bones / MaxBones, BarY - L.PotTickOver, L.PotTickW, L.ShopPotGaugeH + L.PotTickOver * Twice, YJJUI::ShopPaper);
 	}
-	DrawBoilRow(X + Pad, Y + H, W - Pad * Twice);
-	return Total;
+	DrawBoilRow(X, W, TextX);
+
+	// 빨간 단추: 열 수 있을 때만 달아오른다
+	const float Glow = bCan ? Half + Half * FMath::Sin(AnimClock * L.GlowSpeed) : 0.f;
+	const float SlabY = Y + L.ShopSlabY;
+	DrawSlab(X, SlabY, W, L.ShopSlabH, YJJLoc::Get(TEXT("Shop.OpenPot")), L.ShopSlabText, !bCan ? YJJUI::ShopGaugeBack : FMath::Lerp(YJJUI::ShopRed, YJJUI::ShopRedHot, bHover ? 1.f : Glow), bCan ? YJJUI::ShopPaper : YJJUI::ShopDimPaper);
+	DrawLabelCentered(YJJLoc::Get(TEXT("Key.Q")), X + W - L.ShopSlabKeyX, SlabY + L.ShopSlabH * Half, L.ShopSlabKey, bCan ? YJJUI::ShopPink : YJJUI::ShopDim);
 }
 
 void AYJJWaveHUD::TryHeroCharge()
@@ -243,6 +235,7 @@ int32 AYJJWaveHUD::SelectedSlot() const
 
 void AYJJWaveHUD::DrawUnitInfo()
 {
+	const TGuardValue<bool> Style(bShopStyle, true);
 	// 전장 아래 가운데 나무 판: [얼굴] 이름 / 체력 / 공격력 / 특성
 	const FYJJBattle* Current = Battle();
 	if (Current->bGameOver)
@@ -275,10 +268,10 @@ void AYJJWaveHUD::DrawUnitInfo()
 	DrawUnitPortrait(Units.Type[Slot], X + Pad, Y + Pad, Portrait);
 	const float TX = X + Pad + Portrait + Pad;
 	const float TW = X + W - Pad - TX;
-	DrawLabel(YJJLoc::Get(Def.NameKey), TX, Y + Pad, L.SmallText, Def.Team == EYJJTeam::Player ? YJJUI::Highlight : YJJUI::BossText, 0.f, TW * Half);
-	DrawLabel(YJJLoc::Format(TEXT("UI.UnitAtk"), { FormatCount(FMath::RoundToFloat(Units.Damage[Slot])) }), X + W - Pad, Y + Pad, L.SmallText, YJJUI::Paper, 1.f);
+	DrawLabel(YJJLoc::Get(Def.NameKey), TX, Y + Pad, L.SmallText, Def.Team == EYJJTeam::Player ? YJJUI::ShopPink : YJJUI::ShopHot, 0.f, TW * Half);
+	DrawLabel(YJJLoc::Format(TEXT("UI.UnitAtk"), { FormatCount(FMath::RoundToFloat(Units.Damage[Slot])) }), X + W - Pad, Y + Pad, L.SmallText, YJJUI::ShopPaper, 1.f);
 	const float BarY = Y + Pad + L.SmallText + Pad * Half;
-	DrawBar(TX, BarY, TW, L.TextBarH, Units.HP[Slot] / FMath::Max(Units.MaxHP[Slot], KINDA_SMALL_NUMBER), Def.Team == EYJJTeam::Player ? YJJUI::HeroBar : YJJUI::BossBar);
+	DrawBar(TX, BarY, TW, L.TextBarH, Units.HP[Slot] / FMath::Max(Units.MaxHP[Slot], KINDA_SMALL_NUMBER), Def.Team == EYJJTeam::Player ? YJJUI::ShopRed : YJJUI::ShopRed);
 	DrawBarLabel(YJJLoc::Format(TEXT("UI.UnitHP"), { FormatCount(FMath::CeilToFloat(Units.HP[Slot])), FormatCount(Units.MaxHP[Slot]) }), TX, BarY, TW, L.TextBarH);
 	// 영웅: 스킬 셋 (AI 가 저절로 쓴다) 아이콘과 남은 쿨타임. 나머지: 싸우는 방식
 	const float RowY = BarY + L.TextBarH + Pad * Half;
@@ -295,7 +288,7 @@ void AYJJWaveHUD::DrawUnitInfo()
 			const float SX = TX + Index * Step;
 			DrawIcon(Skill.Icon, SX, RowY, SkillIcon, bReady ? FLinearColor::White : YJJUI::WithAlpha(FLinearColor::White, L.HeroSkillDimAlpha));
 			const FString Left = bReady ? YJJLoc::Get(TEXT("UI.SkillReady")) : YJJLoc::Format(TEXT("UI.SkillCooldown"), { FMath::CeilToInt((1.f - FMath::Max(Ready, 0.f)) * Skill.Cooldown) });
-			DrawLabel(Left, SX + SkillIcon + Pad * Quarter, RowY + (SkillIcon - L.SmallText) * Half, L.SmallText, bReady ? YJJUI::Good : YJJUI::Muted, 0.f, Step - SkillIcon - Pad * Half);
+			DrawLabel(Left, SX + SkillIcon + Pad * Quarter, RowY + (SkillIcon - L.SmallText) * Half, L.SmallText, bReady ? YJJUI::ShopPaper2 : YJJUI::ShopDimPaper, 0.f, Step - SkillIcon - Pad * Half);
 		}
 		return;
 	}
@@ -315,17 +308,12 @@ void AYJJWaveHUD::DrawUnitInfo()
 			Traits.Add(YJJLoc::Get(TEXT("Trait.Camp")));
 		}
 	}
-	DrawLabel(FString::Join(Traits, ListSeparator), TX, RowY, L.SmallText, YJJUI::Muted, 0.f, TW);
-}
-
-FLinearColor AYJJWaveHUD::PotStatusColor() const
-{
-	const FYJJBattle* Current = Battle();
-	return Current->PotStage() == INDEX_NONE ? YJJUI::Paper : Current->PotOverflowLeft() >= 0.f ? YJJUI::Bad : YJJUI::Highlight;
+	DrawLabel(FString::Join(Traits, ListSeparator), TX, RowY, L.SmallText, YJJUI::ShopDimPaper, 0.f, TW);
 }
 
 void AYJJWaveHUD::DrawSpellTooltip()
 {
+	const TGuardValue<bool> Style(bShopStyle, true);
 	if (!HoverButton(EButton::Spell) || Battle()->bGameOver)
 	{
 		return;
@@ -342,10 +330,10 @@ void AYJJWaveHUD::DrawSpellTooltip()
 	const float Pad = L.TextPad;
 	// 이름 → 무엇을 하는지 → Lv 수치
 	TArray<TPair<FString, FLinearColor>> Lines;
-	Lines.Emplace(YJJLoc::Get(TEXT("Spell.") + Key), YJJUI::Highlight);
+	Lines.Emplace(YJJLoc::Get(TEXT("Spell.") + Key), YJJUI::ShopPink);
 	for (const FString& Wrapped : WrapText(YJJLoc::Get(TEXT("SpellDesc.") + Key), L.SmallText, W - Pad * Twice))
 	{
-		Lines.Emplace(Wrapped, YJJUI::Paper);
+		Lines.Emplace(Wrapped, YJJUI::ShopPaper);
 	}
 	TArray<FString> Stats;
 	SpellText(Spell).ParseIntoArray(Stats, TEXT("\n"));
@@ -353,7 +341,7 @@ void AYJJWaveHUD::DrawSpellTooltip()
 	{
 		for (const FString& Wrapped : WrapText(Stat, L.SmallText, W - Pad * Twice))
 		{
-			Lines.Emplace(Wrapped, YJJUI::Muted);
+			Lines.Emplace(Wrapped, YJJUI::ShopDimPaper);
 		}
 	}
 	const FVector2f Mouse = ToVirtual(MouseScreen());
@@ -370,6 +358,7 @@ void AYJJWaveHUD::DrawSpellTooltip()
 
 void AYJJWaveHUD::DrawPotTooltip()
 {
+	const TGuardValue<bool> Style(bShopStyle, true);
 	const FYJJBattle* Current = Battle();
 	const TConstArrayView<FYJJBrothStage> Broth = YJJData::Broth();
 	if (!HoverButton(EButton::Pot) || Current->bGameOver || Broth.Num() == 0)
@@ -382,27 +371,27 @@ void AYJJWaveHUD::DrawPotTooltip()
 	const float Pad = L.TextPad;
 	const int32 Stage = Current->PotStage();
 	TArray<TPair<FString, FLinearColor>> Lines;
-	Lines.Emplace(YJJLoc::Get(TEXT("Pot.Title")), YJJUI::Highlight);
+	Lines.Emplace(YJJLoc::Get(TEXT("Pot.Title")), YJJUI::ShopPink);
 	for (const TCHAR* Key : { TEXT("Pot.Desc1"), TEXT("Pot.Desc2") })
 	{
 		for (const FString& Wrapped : WrapText(YJJLoc::Get(Key), L.SmallText, W - Pad * Twice))
 		{
-			Lines.Emplace(Wrapped, YJJUI::Paper);
+			Lines.Emplace(Wrapped, YJJUI::ShopPaper);
 		}
 	}
 	for (int32 Index = 0; Index < Broth.Num(); ++Index)
 	{
 		const FYJJBrothStage& Row = Broth[Index];
 		const FString Text = YJJLoc::Format(TEXT("Pot.Row"), { YJJLoc::Get(Row.NameKey), FMath::RoundToInt(Row.Bones), FMath::RoundToInt(Row.HP * Percent), FMath::RoundToInt(Row.Heal * Percent) });
-		Lines.Emplace(Text, Index == Stage ? YJJUI::Highlight : YJJUI::Muted);
+		Lines.Emplace(Text, Index == Stage ? YJJUI::ShopPink : YJJUI::ShopDimPaper);
 	}
 	for (const FString& Wrapped : WrapText(YJJLoc::Format(TEXT("Pot.Warn"), { FMath::RoundToInt(YJJData::Tune().PotOverflowTime) }), L.SmallText, W - Pad * Twice))
 	{
-		Lines.Emplace(Wrapped, YJJUI::Bad);
+		Lines.Emplace(Wrapped, YJJUI::ShopHot);
 	}
 	if (Current->BrothServed() > 0)
 	{
-		Lines.Emplace(YJJLoc::Format(TEXT("Pot.Served"), { Current->BrothServed(), FMath::RoundToInt(Current->BrothHP() * Percent), FMath::RoundToInt(Current->BrothDamage() * Percent) }), YJJUI::Good);
+		Lines.Emplace(YJJLoc::Format(TEXT("Pot.Served"), { Current->BrothServed(), FMath::RoundToInt(Current->BrothHP() * Percent), FMath::RoundToInt(Current->BrothDamage() * Percent) }), YJJUI::ShopPaper2);
 	}
 
 	// 솥 판 위쪽에 띄운다 (마우스가 아래쪽이라 아래로는 자리가 없다)

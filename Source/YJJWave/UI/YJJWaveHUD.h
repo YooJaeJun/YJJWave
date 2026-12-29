@@ -117,7 +117,6 @@ struct FYJJQuadBatch
 struct FYJJBanner
 {
 	FString Text;
-	FLinearColor Color = FLinearColor::White;
 	float Age = 0.f;
 };
 
@@ -358,7 +357,7 @@ private:
 	void DrawSpellAim();
 	// 왕국의 마지막 냄비 (솥 → 국물 면·거품·김 → 뚜껑 → 글자)
 	/** 좌측 패널 솥 칸: 솥 그림 · 단계 · 뼈 숫자(+N) · 단계 눈금 게이지. 누르면(Q) 뚜껑을 연다. 높이를 돌려준다 */
-	float DrawPotPanel(float X, float Y, float W);
+	void DrawPotPanel(float X, float W);
 	void DrawPotTooltip();
 	/** 주문 칸(F1·F2·F3)에 마우스: 무엇을 하는지 + Lv 수치 */
 	void DrawSpellTooltip();
@@ -411,7 +410,7 @@ private:
 	static FString AceName(int32 Tag);
 	/** 연속 처치 숫자 (화면 오른쪽, 처치할수록 커지고 붉어진다) */
 	/** 솥 판 아래 끓기 줄: 단계 이름, 끓기 막대, 지금 받는 효과 */
-	void DrawBoilRow(float X, float Y, float W);
+	void DrawBoilRow(float X, float W, float NameX);
 	float BuyCountOf(int32 Index) const;
 	void DrawPlotTooltip();
 	void DrawTree();
@@ -492,7 +491,7 @@ private:
 	/** 전투와 같은 비율의 병영 그림 (Buildings.png 1단계) */
 	void DrawBoxBuilding(int32 Building, float CenterX, float FootY, const FLinearColor& Tint, int32 DotScale = 1);
 	/** 병영 카드 막사: 정해진 칸 크기(가상 좌표)로 부드럽게 줄여 그린다 (손그림이라 정수 배에 묶지 않는다) */
-	void DrawCardBuilding(int32 Building, float CenterX, float FootY, float Size);
+	void DrawCardBuilding(int32 Building, float CenterX, float FootY, float Size, const FLinearColor& Tint = FLinearColor::White);
 	/** 상자 그림 도트 하나의 화면 px: 전투 크기 × BoxMapScale 을 가장 가까운 정수로 (최소 1) */
 	float BoxDotPixels(float DrawSize, float CellDots) const;
 	/** 병영이 하는 일 한 줄 (몇 초마다 몇 명 / 금화 / 뼈 / 투척 / 이웃) */
@@ -522,8 +521,6 @@ private:
 	/** 얼굴 자리(정사각 칸)에 초상화 대신 유닛 그림 그대로 */
 	void DrawUnitPortrait(int32 Unit, float X, float Y, float Box);
 	bool HoverButton(EButton Kind) const;
-	/** 좌측 패널 냄비 칸 (높이를 돌려준다) */
-	FLinearColor PotStatusColor() const;
 	/** 지금 스테이지 바닥 그림 (Stages.csv Ground, 없으면 Ground.png) */
 	UTexture2D* GroundFor(int32 Stage);
 	/** 전장 바깥 둘레 배경 (그 바닥 이름_Outer.png) */
@@ -539,6 +536,35 @@ private:
 	/** 방금 누른 버튼 둘레가 번쩍이며 퍼진다 (모든 버튼 공통) */
 	void DrawClickFlash();
 	void DrawBar(float X, float Y, float W, float H, float Fraction, const FLinearColor& Color);
+	// 국밥집 화면 (YJJWaveHUD_Shop.cpp)
+	/** 그림의 한 조각 (Pixels = 그림 속 픽셀 자리) */
+	void DrawPiece(UTexture2D* Texture, const FBox2f& Pixels, float X, float Y, float W, float H, const FLinearColor& Color);
+	void DrawShade(float X, float Y, float W, float H, float Alpha);
+	/** 종이 톱니 한 줄 (Y 에서 아래로, bUp 이면 위로) */
+	void DrawTear(float X, float Y, float W, bool bUp, const FLinearColor& Color);
+	/** 뜯어 낸 종이 (식권·알림) */
+	void DrawSlip(float X, float Y, float W, float H, const FLinearColor& Color, bool bTornTop = false);
+	/** 간판 단추 */
+	void DrawSlab(float X, float Y, float W, float H, const FString& Text, float Size, const FLinearColor& Color, const FLinearColor& TextColor);
+	/** 차림표 한 줄: 이름 ····· 값 */
+	void DrawLeader(const FString& Name, const FString& Value, float X0, float X1, float CenterY, float Size, const FLinearColor& Color);
+	/** 잉크가 덜 묻은 네모 도장 */
+	void DrawStamp(const FString& Text, float CenterX, float CenterY, float Size, const FLinearColor& Color, const FLinearColor& PaperColor);
+	/** 세로 글씨 (쓴 길이를 돌려준다) */
+	float DrawVertical(const FString& Text, float CenterX, float Top, float Size, float MaxH, const FLinearColor& Color);
+	/** 식권 걸이 봉 */
+	void DrawRail(float X, float Y, float W);
+	void DrawThinBar(float X, float Y, float W, float H, float Fraction, const FLinearColor& Color, const FLinearColor& Back);
+	/** 이다음 그리는 것을 돌리고 키운다 (도, 배). PopTurn 까지 */
+	void PushTurn(float CenterX, float CenterY, float Degrees, float Scale = 1.f);
+	void PopTurn();
+	bool IsHovered(EButton Kind, int32 Index) const;
+	void DrawTicket(int32 Slot, int32 Building, float X, float Y, float W, float H);
+	void DrawTicketUnit(int32 Unit, float CenterX, float FootY, float Height, const FLinearColor& Tint);
+	void DrawSkillTile(int32 Index, float X, float Y, float W, float H);
+	void DrawScoreboard();
+	void DrawNotice(const FString& Text, float CenterX, float CenterY, float Scale, float Alpha);
+	void DrawHeroPoster(float W, int32 Equipped);
 	/** 게이지 안 숫자: 게이지 높이에 맞춘 크기, 세로 가운데 */
 	void DrawBarLabel(const FString& Text, float X, float Y, float W, float H);
 	void DrawIcon(int32 Cell, float X, float Y, float Size, const FLinearColor& Color = FLinearColor::White);
@@ -595,8 +621,8 @@ private:
 	FLinearColor ScoopSteamColor(int32 Grade) const;
 	/** 양념 하나를 냄비에 (카드 고르기) + 배너 */
 	void PickSeasoning(int32 Choice);
-	/** 좌측 패널: 이번 판 넣은 양념 그림들 (높이를 돌려준다) */
-	float DrawSeasonings(float X, float Y, float W);
+	/** 솥 칸 아래: 이번 판 넣은 양념 그림들 */
+	void DrawSeasonings(float X, float CenterY, float W);
 	void DrawSeasoningTooltip();
 	void DrawCutscene();
 	/** 장 제목 카드: 전장을 어둡게 하고 가운데 제목 + 아래 한 줄이 서서히 나타난다 */
@@ -607,7 +633,7 @@ private:
 	static float* OptionVolume(int32 Row);
 	void DrawBanners();
 	void UpdateBanners(float Dt);
-	void AddBanner(const FString& Text, const FLinearColor& Color, FName Sound = SoundBanner);
+	void AddBanner(const FString& Text, FName Sound = SoundBanner);
 	/** 금화가 모자라 못 지을 때 배너로 알린다 (Gold >= Cost 면 안 띄움, 연타는 GoldShortGap 초에 한 번) */
 	void WarnGoldShort(int32 Gold, int32 Cost);
 	/** 버튼 동작 (누른 뒤 ClickActDelay 만큼 늦게) */
@@ -640,6 +666,11 @@ private:
 	/** 적 진지 그림자·밑동 어둡게 (CampShadows.png, Tools/Art/make_building_shadows.py) */
 	UPROPERTY() TObjectPtr<UTexture2D> CampShadowTexture;
 	UPROPERTY() TObjectPtr<UTexture2D> UiTexture;
+	/** 국밥집 화면 부품 (Shop.png) 과 영웅 포스터 (HeroPoster.png), Tools/Art/shop_ui.py */
+	UPROPERTY() TObjectPtr<UTexture2D> ShopTexture;
+	UPROPERTY() TObjectPtr<UTexture2D> PosterTexture;
+	/** 국밥집 화면을 그리는 중: 글자에 테두리가 없고 판은 납작한 먹 (아직 안 바꾼 창은 예전 나무 틀) */
+	bool bShopStyle = false;
 	/** 길목 지형 그림 (Props.png) */
 	UPROPERTY() TObjectPtr<UTexture2D> PropTexture;
 	UPROPERTY() TObjectPtr<UTexture2D> GroundTexture;
@@ -776,8 +807,6 @@ private:
 	/** 다음 웨이브 버튼을 누르고 있다 (짧게 떼면 부르고, 꾹 누르면 정보만) */
 	bool bWaveCallHeld = false;
 	float WaveCallPressTime = 0.f;
-	/** 영웅 창 출전 자리 (영웅은 한 판에 하나) */
-	static constexpr int32 HeroSlotCount = 1;
 	/** 도감 가운데 아래 칸 수 (대표 요리 하나) */
 	static constexpr int32 DexCenterSlots = 1;
 	// 주문 창 3칸 배치 (가운데 아래 칸 줄 없음)
@@ -843,6 +872,7 @@ private:
 	static constexpr int32 ResultStarSparks = 8;      // 별이 박힐 때 튀는 작은 별 수
 	static constexpr float ResultStarSparkSize = 0.28f;   // 작은 별 크기 (별 크기 배율)
 	static constexpr float FullTurn = 2.f * UE_PI;
+	static constexpr float RightAngle = 90.f;
 	static constexpr float Percent = 100.f;
 	static constexpr double MsPerSecond = 1000.0;
 	static constexpr double MegaBytes = 1024.0 * 1024.0;
@@ -951,8 +981,8 @@ private:
 	FVector2f PinchLastMid = FVector2f::ZeroVector;
 	static constexpr const TCHAR* WorldMapFile = TEXT("WorldMap.png");
 	/** 늘 쓰는 밉 그림 (LoadArt) */
-	enum EMipArt : int32 { MipUnits, MipFx, MipBuildings, MipUi, MipProps, MipSmoothUnits, MipBuildingShadows, MipCampShadows, NumMipArt };
-	inline static const TCHAR* const MipArtFiles[NumMipArt] = { TEXT("Units.png"), TEXT("Fx.png"), TEXT("Buildings.png"), TEXT("UI.png"), TEXT("Props.png"), TEXT("SmoothUnits.png"), TEXT("BuildingShadows.png"), TEXT("CampShadows.png") };
+	enum EMipArt : int32 { MipUnits, MipFx, MipBuildings, MipUi, MipProps, MipSmoothUnits, MipBuildingShadows, MipCampShadows, MipShop, MipPoster, NumMipArt };
+	inline static const TCHAR* const MipArtFiles[NumMipArt] = { TEXT("Units.png"), TEXT("Fx.png"), TEXT("Buildings.png"), TEXT("UI.png"), TEXT("Props.png"), TEXT("SmoothUnits.png"), TEXT("BuildingShadows.png"), TEXT("CampShadows.png"), TEXT("Shop.png"), TEXT("HeroPoster.png") };
 	static constexpr const TCHAR* GameFontFace = TEXT("Regular");
 	/** 스크린샷·확인용: "X Y 확대" 를 넣으면 카메라를 그 자리에 고정한다 (비우면 평소대로). 예: yjj.ShotCam "520 650 1.6" */
 	static TAutoConsoleVariable<FString> ShotCamVar;

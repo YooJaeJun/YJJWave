@@ -116,6 +116,8 @@ void AYJJWaveHUD::LoadArt()
 	SmoothUnitTexture = Mipped[MipSmoothUnits];
 	BuildingShadowTexture = Mipped[MipBuildingShadows];
 	CampShadowTexture = Mipped[MipCampShadows];
+	ShopTexture = Mipped[MipShop];
+	PosterTexture = Mipped[MipPoster];
 	const FString MenuGround = GroundFileFor(0, false);
 	const TArray<FString> FlatFiles = { MenuGround, FString(WorldMapFile) };
 	const TArray<UTexture2D*> Flat = FYJJTextureLoader::LoadMany(FlatFiles, false);
@@ -293,7 +295,7 @@ void AYJJWaveHUD::FinishPendingArt()
 void AYJJWaveHUD::LogArtMemory(const TCHAR* Why) const
 {
 	int64 Base = 0;
-	for (const UTexture2D* Texture : { UnitTexture.Get(), SmoothUnitTexture.Get(), FxTexture.Get(), BuildingTexture.Get(), BuildingShadowTexture.Get(), CampShadowTexture.Get(), UiTexture.Get(), PropTexture.Get(), WorldMapTexture.Get() })
+	for (const UTexture2D* Texture : { UnitTexture.Get(), SmoothUnitTexture.Get(), FxTexture.Get(), BuildingTexture.Get(), BuildingShadowTexture.Get(), CampShadowTexture.Get(), UiTexture.Get(), PropTexture.Get(), WorldMapTexture.Get(), ShopTexture.Get(), PosterTexture.Get() })
 	{
 		Base += FYJJTextureLoader::MemoryBytes(Texture);
 	}

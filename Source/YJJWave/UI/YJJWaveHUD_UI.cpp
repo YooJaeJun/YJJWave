@@ -28,6 +28,13 @@ void AYJJWaveHUD::DrawBox(float X, float Y, float W, float H, const FLinearColor
 
 void AYJJWaveHUD::DrawPanel(float X, float Y, float W, float H, const FLinearColor& Color, int32 Cell)
 {
+	if (bShopStyle)
+	{
+		// 국밥집 화면: 나무 틀 대신 납작한 먹판 (색은 진하기만 따른다)
+		DrawShade(X, Y, W, H, Color.A);
+		DrawBox(X, Y, W, H, YJJUI::WithAlpha(YJJUI::ShopInk, Color.A));
+		return;
+	}
 	if (!UiAtlas.Texture)
 	{
 		DrawBox(X, Y, W, H, Color);
@@ -70,6 +77,11 @@ void AYJJWaveHUD::DrawPanel(float X, float Y, float W, float H, const FLinearCol
 
 void AYJJWaveHUD::DrawBar(float X, float Y, float W, float H, float Fraction, const FLinearColor& Color)
 {
+	if (bShopStyle)
+	{
+		DrawThinBar(X, Y, W, H, Fraction, Color, YJJUI::ShopGaugeBack);
+		return;
+	}
 	const float Border = UI().BarBorder;
 	DrawBox(X - Border, Y - Border, W + Border * Twice, H + Border * Twice, YJJUI::Ink);
 	DrawBox(X, Y, W, H, YJJUI::BarBack);
@@ -100,7 +112,7 @@ FSlateFontInfo AYJJWaveHUD::MakeFont(const FString& Text, float Size, float Alph
 	const int32 FontSize = FMath::Max(FMath::RoundToInt(Size * ViewScale * UI().FontPointScale), FMath::RoundToInt(UI().MinFontSize));
 	const TSharedPtr<const FCompositeFont> Composite = GetGameFont();
 	FSlateFontInfo Font = Composite.IsValid() ? FSlateFontInfo(Composite, FontSize) : FSlateFontInfo(BaseFont, FontSize);
-	Font.OutlineSettings.OutlineSize = FMath::Max(FMath::RoundToInt(Size * UI().TextOutline * ViewScale), 1);
+	Font.OutlineSettings.OutlineSize = bShopStyle ? 0 : FMath::Max(FMath::RoundToInt(Size * UI().TextOutline * ViewScale), 1);
 	Font.OutlineSettings.OutlineColor = YJJUI::WithAlpha(YJJUI::Ink, Alpha);
 
 	const TSharedRef<FSlateFontMeasure> Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
@@ -202,7 +214,7 @@ void AYJJWaveHUD::DrawValueLabel(const FString& Text, float X, float Y, float Si
 	// 글 전체로 크기를 정한 뒤 (칸을 넘으면 줄인다), 숫자 조각과 나머지를 번갈아 이어 그린다
 	float Width = 0.f;
 	const FSlateFontInfo Font = MakeFont(Text, Size, Color.A, MaxWidth, Width);
-	const FLinearColor ValueColor = YJJUI::WithAlpha(YJJUI::Value, Color.A);
+	const FLinearColor ValueColor = YJJUI::WithAlpha(bShopStyle ? YJJUI::ShopHot : YJJUI::Value, Color.A);
 	float Left = X;
 	int32 Start = 0;
 	while (Start < Text.Len())
@@ -315,6 +327,7 @@ FString AYJJWaveHUD::FormatCount(double Value)
 
 void AYJJWaveHUD::DrawPlotTooltip()
 {
+	const TGuardValue<bool> Style(bShopStyle, true);
 	const FYJJBattle* Current = Battle();
 	if (HoverPlot == INDEX_NONE || Current->bGameOver || HoverPlot == RingPlot)
 	{
@@ -324,37 +337,37 @@ void AYJJWaveHUD::DrawPlotTooltip()
 	TArray<TPair<FString, FLinearColor>> Lines;
 	if (Plot.bLocked)
 	{
-		Lines.Emplace(YJJLoc::Get(TEXT("UI.PlotLocked")), YJJUI::Muted);
+		Lines.Emplace(YJJLoc::Get(TEXT("UI.PlotLocked")), YJJUI::ShopDimPaper);
 	}
 	else if (Plot.Building == INDEX_NONE)
 	{
 		const FYJJBuildingDef& Def = YJJData::Building(SelectedBuilding);
-		Lines.Emplace(YJJLoc::Format(TEXT("UI.PlotBuild"), { YJJLoc::Get(Def.NameKey) }), YJJUI::Paper);
-		Lines.Emplace(YJJLoc::Get(Def.DescKey), YJJUI::Muted);
+		Lines.Emplace(YJJLoc::Format(TEXT("UI.PlotBuild"), { YJJLoc::Get(Def.NameKey) }), YJJUI::ShopPaper);
+		Lines.Emplace(YJJLoc::Get(Def.DescKey), YJJUI::ShopDimPaper);
 		const int32 Cost = Current->BuildCost(SelectedBuilding);
-		Lines.Emplace(YJJLoc::Format(TEXT("UI.Cost"), { FormatCount(Cost) }), Current->Gold >= Cost ? YJJUI::Gold : YJJUI::Bad);
+		Lines.Emplace(YJJLoc::Format(TEXT("UI.Cost"), { FormatCount(Cost) }), Current->Gold >= Cost ? YJJUI::ShopPaper2 : YJJUI::ShopHot);
 	}
 	else
 	{
 		const FYJJBuildingDef& Def = YJJData::Building(Plot.Building);
-		Lines.Emplace(YJJLoc::Format(TEXT("UI.PlotTitle"), { YJJLoc::Get(Def.NameKey), Plot.Level }), YJJUI::Paper);
+		Lines.Emplace(YJJLoc::Format(TEXT("UI.PlotTitle"), { YJJLoc::Get(Def.NameKey), Plot.Level }), YJJUI::ShopPaper);
 		const FString Every = FString::Printf(TEXT("%.1f"), Current->SpawnInterval(HoverPlot));
 		const float YieldNow = Def.YieldAmount * (1.f + Def.StatPerLevel * (Plot.Level - 1));
 		if (Def.HasUnit())
 		{
-			Lines.Emplace(YJJLoc::Format(TEXT("UI.PlotSpawn"), { Current->SpawnCount(HoverPlot), Every }), YJJUI::Muted);
+			Lines.Emplace(YJJLoc::Format(TEXT("UI.PlotSpawn"), { Current->SpawnCount(HoverPlot), Every }), YJJUI::ShopDimPaper);
 		}
 		else if (Def.Throws())
 		{
-			Lines.Emplace(YJJLoc::Format(TEXT("UI.PlotThrow"), { FMath::RoundToInt(Def.ThrowDamage * (1.f + Def.StatPerLevel * (Plot.Level - 1))), Def.ThrowCap, Every }), YJJUI::Muted);
+			Lines.Emplace(YJJLoc::Format(TEXT("UI.PlotThrow"), { FMath::RoundToInt(Def.ThrowDamage * (1.f + Def.StatPerLevel * (Plot.Level - 1))), Def.ThrowCap, Every }), YJJUI::ShopDimPaper);
 		}
 		else if (Def.Yield != EYJJYield::None)
 		{
-			Lines.Emplace(YJJLoc::Format(Def.Yield == EYJJYield::Gold ? TEXT("UI.PlotYieldGold") : TEXT("UI.PlotYieldBones"), { FMath::RoundToInt(YieldNow), Every }), YJJUI::Muted);
+			Lines.Emplace(YJJLoc::Format(Def.Yield == EYJJYield::Gold ? TEXT("UI.PlotYieldGold") : TEXT("UI.PlotYieldBones"), { FMath::RoundToInt(YieldNow), Every }), YJJUI::ShopDimPaper);
 		}
 		else
 		{
-			Lines.Emplace(YJJLoc::Get(TEXT("UI.PlotAura")), YJJUI::Muted);
+			Lines.Emplace(YJJLoc::Get(TEXT("UI.PlotAura")), YJJUI::ShopDimPaper);
 		}
 		// 이웃 효과: 지금 붙어 있는 것만
 		for (int32 StatIndex = 0; StatIndex < static_cast<int32>(EYJJStat::Count); ++StatIndex)
@@ -364,17 +377,17 @@ void AYJJWaveHUD::DrawPlotTooltip()
 			if (Value != 0.f)
 			{
 				const FString Amount = YJJData::IsFlatStat(Stat) ? FString::Printf(TEXT("%+d"), FMath::RoundToInt(Value)) : FString::Printf(TEXT("%+d%%"), FMath::RoundToInt(Value * Percent));
-				Lines.Emplace(YJJLoc::Format(TEXT("UI.Synergy"), { YJJLoc::Format(*(FString(TEXT("Stat.")) + YJJData::StatKey(Stat)), { Amount, FString() }) }), YJJUI::Highlight);
+				Lines.Emplace(YJJLoc::Format(TEXT("UI.Synergy"), { YJJLoc::Format(*(FString(TEXT("Stat.")) + YJJData::StatKey(Stat)), { Amount, FString() }) }), YJJUI::ShopPink);
 			}
 		}
 		const int32 Cost = Current->UpgradeCost(HoverPlot);
 		if (Cost > 0)
 		{
-			Lines.Emplace(YJJLoc::Format(TEXT("UI.PlotUpgrade"), { FormatCount(Cost) }), Current->Gold >= Cost ? YJJUI::Gold : YJJUI::Bad);
+			Lines.Emplace(YJJLoc::Format(TEXT("UI.PlotUpgrade"), { FormatCount(Cost) }), Current->Gold >= Cost ? YJJUI::ShopPaper2 : YJJUI::ShopHot);
 		}
 		else
 		{
-			Lines.Emplace(YJJLoc::Get(TEXT("UI.PlotMax")), YJJUI::Highlight);
+			Lines.Emplace(YJJLoc::Get(TEXT("UI.PlotMax")), YJJUI::ShopPink);
 		}
 	}
 
@@ -1095,7 +1108,7 @@ void AYJJWaveHUD::ActivateButton(EButton Kind, int32 Index)
 			const FString Name = YJJMeta::LootName(Mode->LootOffer()[Index]);
 			if (Mode->PickLoot(Index))
 			{
-				AddBanner(YJJLoc::Format(TEXT("Loot.Taken"), { Name }), YJJUI::Good);
+				AddBanner(YJJLoc::Format(TEXT("Loot.Taken"), { Name }));
 			}
 		}
 		break;
@@ -1935,28 +1948,23 @@ void AYJJWaveHUD::PickSeasoning(int32 Choice)
 	Current->ChooseCard(Choice);
 }
 
-float AYJJWaveHUD::DrawSeasonings(float X, float Y, float W)
+void AYJJWaveHUD::DrawSeasonings(float X, float CenterY, float W)
 {
-	// 좌측 패널 맨 아래: 이번 판 냄비에 넣은 양념 한 줄 (제목 옆에 그림, 넘치면 +N). 화면 아래 끝을 넘지 않게 남은 높이에 맞춘다
+	// 솥 칸 아래 한 줄: 이번 판 냄비에 넣은 양념 (제목 옆에 그림, 넘치면 +N)
 	const FYJJBattle* Current = Battle();
 	const FYJJUILayout& L = UI();
-	const float Pad = L.PanelPad;
-	const float Room = VirtualHeight - Pad * Half - Y;
-	const float Icon = FMath::Clamp(Room - Pad, L.SeasoningIconMin, L.SeasoningIcon);
-	const float H = Icon + Pad;
-	DrawPanel(X, Y, W, H, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanelDark));
+	const float Icon = L.ShopSeasonIcon;
 	const FString Title = YJJLoc::Get(TEXT("UI.Seasonings"));
 	float TitleW = 0.f;
 	MakeFont(Title, L.SmallText, 1.f, 0.f, TitleW);
-	const float MidY = Y + H * Half;
-	DrawLabelLeftMiddle(Title, X + Pad, MidY, L.SmallText, YJJUI::Muted, 0.f);
-	const float IconsX = X + Pad + TitleW + Pad;
-	const float IconsW = X + W - Pad - IconsX;
+	DrawLabelLeftMiddle(Title, X, CenterY, L.SmallText, YJJUI::ShopDim, 0.f);
+	const float IconsX = X + TitleW + L.ShopPad;
+	const float IconsW = X + W - IconsX;
 	const int32 Taken = Current->CardsTaken.Num();
 	if (Taken == 0)
 	{
-		DrawLabel(YJJLoc::Get(TEXT("UI.SeasoningsNone")), IconsX, MidY - L.TinyText * Half, L.TinyText, YJJUI::Muted, 0.f, IconsW);
-		return H;
+		DrawLabelLeftMiddle(YJJLoc::Get(TEXT("UI.SeasoningsNone")), IconsX, CenterY, L.TinyText, YJJUI::ShopDim, 0.f, IconsW);
+		return;
 	}
 	const int32 Fit = FMath::Max(FMath::FloorToInt((IconsW + L.SeasoningGap) / (Icon + L.SeasoningGap)), 1);
 	const int32 Shown = Taken > Fit ? Fit - 1 : Taken;
@@ -1964,7 +1972,7 @@ float AYJJWaveHUD::DrawSeasonings(float X, float Y, float W)
 	{
 		const FYJJPerkDef& Def = YJJData::Cards()[Current->CardsTaken[Index]];
 		const float IX = IconsX + Index * (Icon + L.SeasoningGap);
-		const float IY = MidY - Icon * Half;
+		const float IY = CenterY - Icon * Half;
 		if (Def.Icon != INDEX_NONE)
 		{
 			DrawIcon(Def.Icon, IX, IY, Icon);
@@ -1973,13 +1981,13 @@ float AYJJWaveHUD::DrawSeasonings(float X, float Y, float W)
 	}
 	if (Shown < Taken)
 	{
-		DrawLabelCentered(FString::Printf(TEXT("+%d"), Taken - Shown), IconsX + Shown * (Icon + L.SeasoningGap) + Icon * Half, MidY, L.SmallText, YJJUI::Paper);
+		DrawLabelCentered(FString::Printf(TEXT("+%d"), Taken - Shown), IconsX + Shown * (Icon + L.SeasoningGap) + Icon * Half, CenterY, L.SmallText, YJJUI::ShopPaper);
 	}
-	return H;
 }
 
 void AYJJWaveHUD::DrawSeasoningTooltip()
 {
+	const TGuardValue<bool> Style(bShopStyle, true);
 	const FYJJButton* Hover = ButtonAt(ToVirtual(MouseScreen()));
 	const FYJJBattle* Current = Battle();
 	if (!Hover || Hover->Kind != static_cast<int32>(EButton::Seasoning) || !Current->CardsTaken.IsValidIndex(Hover->Index))
@@ -1991,17 +1999,17 @@ void AYJJWaveHUD::DrawSeasoningTooltip()
 	const float Pad = L.TextPad;
 	const float W = L.TipW;
 	TArray<TPair<FString, FLinearColor>> Lines;
-	Lines.Emplace(YJJLoc::Get(Def.NameKey), YJJUI::Highlight);
+	Lines.Emplace(YJJLoc::Get(Def.NameKey), YJJUI::ShopPink);
 	if (!Def.FlavorKey.IsEmpty())
 	{
 		for (const FString& Line : WrapText(YJJLoc::Get(Def.FlavorKey), L.SmallText, W - Pad * Twice))
 		{
-			Lines.Emplace(Line, YJJUI::Muted);
+			Lines.Emplace(Line, YJJUI::ShopDimPaper);
 		}
 	}
 	for (const FString& Line : WrapText(EffectText(Def), L.SmallText, W - Pad * Twice))
 	{
-		Lines.Emplace(Line, YJJUI::Paper);
+		Lines.Emplace(Line, YJJUI::ShopPaper);
 	}
 	const FVector2f Mouse = ToVirtual(MouseScreen());
 	const float H = Pad * Twice + L.TipLineH * Lines.Num();
@@ -2029,7 +2037,7 @@ int32 AYJJWaveHUD::NextMassacreStep(int32 After)
 	return TNumericLimits<int32>::Max();
 }
 
-void AYJJWaveHUD::AddBanner(const FString& Text, const FLinearColor& Color, FName Sound)
+void AYJJWaveHUD::AddBanner(const FString& Text, FName Sound)
 {
 	// 한 번에 BannerMax 개까지: 넘치면 가장 오래된 것부터 내린다
 	const int32 Max = FMath::Max(FMath::RoundToInt(UI().BannerMax), 1);
@@ -2040,7 +2048,6 @@ void AYJJWaveHUD::AddBanner(const FString& Text, const FLinearColor& Color, FNam
 	FYJJAudio::Play(this, Sound);
 	FYJJBanner& Banner = Banners.AddDefaulted_GetRef();
 	Banner.Text = Text;
-	Banner.Color = Color;
 }
 
 void AYJJWaveHUD::Shake()
@@ -2055,16 +2062,17 @@ void AYJJWaveHUD::WarnGoldShort(int32 Gold, int32 Cost)
 		return;
 	}
 	GoldShortAt = AnimClock;
-	AddBanner(YJJLoc::Format(TEXT("UI.GoldShort"), { FormatCount(Cost - Gold) }), YJJUI::Bad, SoundDenied);
+	AddBanner(YJJLoc::Format(TEXT("UI.GoldShort"), { FormatCount(Cost - Gold) }), SoundDenied);
 }
 
 void AYJJWaveHUD::UpdateBanners(float Dt)
 {
 	const FYJJUILayout& L = UI();
 	ShakeLeft = FMath::Max(ShakeLeft - Dt, 0.f);
+	const bool bHold = Battle() && Battle()->bCardPending;
 	for (int32 Index = Banners.Num() - 1; Index >= 0; --Index)
 	{
-		Banners[Index].Age += Dt;
+		Banners[Index].Age += bHold ? 0.f : Dt;
 		if (Banners[Index].Age >= L.BannerTime)
 		{
 			Banners.RemoveAt(Index);
@@ -2077,13 +2085,13 @@ void AYJJWaveHUD::UpdateBanners(float Dt)
 	const int32 Allies = Units.Num(EYJJTeam::Player);
 	if (NextMilestone > 0.f && Allies >= NextMilestone)
 	{
-		AddBanner(YJJLoc::Format(TEXT("UI.Milestone"), { FormatCount(NextMilestone) }), YJJUI::Ally);
+		AddBanner(YJJLoc::Format(TEXT("UI.Milestone"), { FormatCount(NextMilestone) }));
 		NextMilestone *= FMath::Max(L.MilestoneFactor, 1.f + KINDA_SMALL_NUMBER);
 	}
 	// 연속 처치가 50·100·200·300·500·1000… 을 넘는 순간에만 학살
 	if (NextMassacre > 0 && ComboCount >= NextMassacre)
 	{
-		AddBanner(YJJLoc::Format(TEXT("UI.Massacre"), { FormatCount(NextMassacre) }), YJJUI::Bad);
+		AddBanner(YJJLoc::Format(TEXT("UI.Massacre"), { FormatCount(NextMassacre) }));
 		while (ComboCount >= NextMassacre)
 		{
 			NextMassacre = NextMassacreStep(NextMassacre);
@@ -2093,7 +2101,7 @@ void AYJJWaveHUD::UpdateBanners(float Dt)
 	const bool bFever = Current->FeverLeft > 0.f;
 	if (bFever && !bFeverSeen)
 	{
-		AddBanner(YJJLoc::Get(TEXT("UI.Fever")), YJJUI::Bad);
+		AddBanner(YJJLoc::Get(TEXT("UI.Fever")));
 	}
 	bFeverSeen = bFever;
 	// 보스가 사라지면 (쓰러뜨림)
@@ -2106,15 +2114,21 @@ void AYJJWaveHUD::UpdateBanners(float Dt)
 		bBossSeen = false;
 		if (!Current->bGameOver || Current->bVictory)
 		{
-			AddBanner(YJJLoc::Get(TEXT("UI.BossDown")), YJJUI::Highlight);
+			AddBanner(YJJLoc::Get(TEXT("UI.BossDown")));
 		}
 	}
 }
 
 void AYJJWaveHUD::DrawBanners()
 {
+	const TGuardValue<bool> Style(bShopStyle, true);
+	// 국자 뜨기 제목 자리와 겹친다. 고르는 동안은 멈춰 두었다가 이어서 보여 준다
+	if (Battle()->bCardPending)
+	{
+		return;
+	}
 	const FYJJUILayout& L = UI();
-	const float RowH = L.BannerText * (1.f + L.BannerPop);
+	const float RowH = L.ShopNoticeH + L.ShopTicketGap;
 	// 대사 상자가 배너 줄과 겹치면 상자 아래로
 	float Top = L.BannerY;
 	if (TalkBottom > TalkTop && TalkTop < Top + RowH * Banners.Num() && TalkBottom > Top - RowH * Half)
@@ -2125,16 +2139,9 @@ void AYJJWaveHUD::DrawBanners()
 	{
 		const FYJJBanner& Banner = Banners[Index];
 		const float T = Banner.Age / FMath::Max(L.BannerTime, KINDA_SMALL_NUMBER);
-		// 처음엔 크게 튀어나왔다가 끝에 사라진다
+		// 도장을 찍듯 처음엔 크게 나왔다가 끝에 사라진다
 		const float Pop = 1.f + FMath::Max(0.f, 1.f - T * L.BannerPopSpeed) * L.BannerPop;
 		const float Alpha = FMath::Clamp((1.f - T) * L.BannerFadeSharpness, 0.f, 1.f);
-		// 줄 간격은 튀어나온 최대 크기 기준 (겹치지 않게). 글자 뒤에 어두운 판을 깔아 불길 위에서도 읽히게
-		const float Size = L.BannerText * Pop;
-		const float CenterY = Top + Index * RowH;
-		float TextW = 0.f;
-		MakeFont(Banner.Text, Size, Alpha, 0.f, TextW);
-		const FVector2f Plate(TextW + Size * L.BannerPlatePadX * Twice, Size * (1.f + L.BannerPlatePadY * Twice));
-		DrawBox(WorldCenterVirtualX() - Plate.X * Half, CenterY - Plate.Y * Half, Plate.X, Plate.Y, YJJUI::WithAlpha(YJJUI::Ink, L.BannerPlateAlpha * Alpha));
-		DrawLabelCentered(Banner.Text, WorldCenterVirtualX(), CenterY, Size, YJJUI::WithAlpha(Banner.Color, Alpha));
+		DrawNotice(Banner.Text, WorldCenterVirtualX(), Top + Index * RowH, Pop, Alpha);
 	}
 }
