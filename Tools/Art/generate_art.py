@@ -15,7 +15,7 @@ import os
 import random
 import sys
 
-from PIL import ImageChops, Image, ImageDraw, ImageEnhance, ImageFilter
+from PIL import ImageChops, Image, ImageDraw, ImageFilter
 
 import rig   # AI 원화 유닛 애니메이션 (영웅·베테랑·해골왕)
 
@@ -33,12 +33,11 @@ FOOT = 0.92
 
 
 AI_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "AI")
-PIXEL_GROUND_CELL = 3        # 도트 바닥: 다 이어 붙인 뒤 이 칸(px) 격자로 맞춘다 (기본 확대에서 화면 약 1px, 최대 확대 약 3px)
 
 
 # 유닛이 아닌 그림(바닥·성벽·건물·UI·아이콘·월드맵)은 손그림 원본으로 되돌렸다 (2026-12-13 사용자 지시: 도트 이전 그림으로 복구).
 # AI/Pixel 도트판은 아직 도트로 남은 유닛만 쓴다
-HANDDRAWN = {"GroundForest.png", "GroundGraveyard.png", "GroundMountain.png", "StoneWall.png", "Rocks.png", "Fort.png",
+HANDDRAWN = {"StoneWall.png", "Rocks.png", "Fort.png",
              "CampTent.png", "CampTower.png", "Barracks.png", "NewBarracks.png", "BeastDen.png", "BeastTower.png", "Catapult.png",
              "UIKit.png", "UIIconsA.png", "UIIconsB.png", "PerkIcons.png", "StageFlags.png", "WorldMapWide.png"}
 USE_PIXEL_POT = False   # 도트 솥(Approved/Pot_body·Pot_lid) 대신 예전 손그림 솥
@@ -2430,13 +2429,13 @@ def ui_pixel_pass(atlas, C, keep_color=()):
 # 바닥
 
 GROUND_FOREST = dict(grass="#5E8F3A", patches=["#58873A", "#67993F", "#527F34", "#6CA144"], dirt="#8C6B45",
-                     specks=["#7E6040", "#977552", "#856544"], blade="#3F6B26", camp="#7A5E3C", camp_specks=["#6E5436", "#856845", "#735838"], graves=False, ai="GroundForest.png")
+                     specks=["#7E6040", "#977552", "#856544"], blade="#3F6B26", camp="#7A5E3C", camp_specks=["#6E5436", "#856845", "#735838"], graves=False, ai="PaintForest.png")
 # 공동묘지: 시든 풀, 잿빛 흙, 풀밭에 비석과 십자가
 GROUND_GRAVEYARD = dict(grass="#4A5640", patches=["#435038", "#525E46", "#3E4934", "#57634A"], dirt="#6B5E58",
-                        specks=["#5E524C", "#776A63", "#665A54"], blade="#2F3A28", camp="#5E5248", camp_specks=["#544840", "#6A5D52", "#5A4E46"], graves=True, ai="GroundGraveyard.png")
+                        specks=["#5E524C", "#776A63", "#665A54"], blade="#2F3A28", camp="#5E5248", camp_specks=["#544840", "#6A5D52", "#5A4E46"], graves=True, ai="PaintGraveyard.png")
 
 # 산지: 바위 고개 (자갈길, 고산 풀, 바위)
-GROUND_MOUNTAIN = dict(GROUND_FOREST, ai="GroundMountain.png")
+GROUND_MOUNTAIN = dict(GROUND_FOREST, ai="PaintMountain.png")
 
 GROUND_BASE = (2048, 740)    # 바닥 무늬를 짠 기준 크기 (전장 하나, 무늬 크기·밀도는 이 기준)
 GROUND_FIELD_PX = 6144       # Ground.png 너비 (= 렌더 타깃 GroundTargetWidth, 최대 확대에서도 또렷하게)
@@ -2461,170 +2460,19 @@ def _table_values(file, names):
     return [float(rows[n]) for n in names]
 
 
-AI_ROAD_TOP = 0.345      # Gemini 바닥 그림에서 흙길 위끝 (그림 높이 비율)
-AI_ROAD_EDGE = 0.04      # 흙길 가장자리 띠 두께 (그림 높이 비율)
-AI_GROUND_SHRINK = 0.22  # 바닥 원본을 이만큼 작게 (선 굵기를 유닛 먹선만큼)
-AI_GROUND_SATURATION = 0.62   # 바닥 채도 (유닛보다 눈에 덜 띄게)
-AI_GROUND_BRIGHTNESS = 0.94   # 바닥 밝기
-AI_ROAD_BOTTOM = 0.68    # 흙길 아래끝
-FIELD_ROAD_TOP = 0.3     # 전장에서 흙길이 놓일 자리 (전장 높이 비율)
-FIELD_ROAD_BOTTOM = 0.72
-CAMP_BLEND = 14          # 진지 흙마당 가장자리 들쭉날쭉 폭 (기준 픽셀)
-
-
-GROUND_DECOR_DIST = 60        # 바탕 색과 이만큼(RGB 차 합) 다르면 풀 포기·꽃·돌 같은 장식
-GROUND_DECOR_GROW = 3         # 장식 둘레를 이만큼 넓혀 먹선까지 (원본 픽셀)
-GROUND_DECOR_MIN = 25         # 이보다 작은 점은 버린다 (원본 픽셀 수)
-GROUND_DECOR_SOFT = (25, 70)  # 장식 알파: 바탕 색과 차이가 앞 값이면 투명, 뒤 값 이상이면 불투명
-GROUND_DECOR_SCALE = (0.8, 1.2)   # 뿌릴 때 크기 흔들기
-GROUND_PATCHES = 0.00006      # 바탕 얼룩 수 (넓이당)
-GROUND_PATCH_R = (40, 160)    # 얼룩 반지름 (원본 배율 픽셀)
-GROUND_PATCH_TONE = 9         # 얼룩 밝기 차
-GROUND_PATCH_BLUR = 30        # 얼룩 번짐
-
-
-def _decor_pieces(img):
-    """바닥 원본 띠에서 장식(풀 포기·꽃·돌·덤불)을 하나씩 떼어 낸다.
-    덩어리 = 바탕 색과 다른 곳(둘레를 조금 넓혀 먹선까지). 알파는 바탕 색에서 멀수록 진하게 (바탕 빛 테두리가 안 남게).
-    띠 끝에 걸쳐 잘린 덩어리는 버린다"""
-    import numpy as np
-    rgb = np.asarray(img.convert("RGB")).astype(int)
-    base = np.median(rgb.reshape(-1, 3), axis=0)
-    dist = np.abs(rgb - base).sum(axis=2)
-    matte = np.clip((dist - GROUND_DECOR_SOFT[0]) / (GROUND_DECOR_SOFT[1] - GROUND_DECOR_SOFT[0]), 0, 1)
-    mask = Image.fromarray(((dist > GROUND_DECOR_DIST) * 255).astype("uint8")).filter(ImageFilter.MaxFilter(GROUND_DECOR_GROW * 2 + 1))
-    m = np.asarray(mask) > 0
-    h, w = m.shape
-    seen = np.zeros_like(m)
-    pieces = []
-    for y0 in range(h):
-        for x0 in np.nonzero(m[y0] & ~seen[y0])[0]:
-            if seen[y0, x0]:
-                continue
-            stack, pts = [(y0, x0)], []
-            seen[y0, x0] = True
-            while stack:
-                y, x = stack.pop()
-                pts.append((y, x))
-                for yy, xx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
-                    if 0 <= yy < h and 0 <= xx < w and m[yy, xx] and not seen[yy, xx]:
-                        seen[yy, xx] = True
-                        stack.append((yy, xx))
-            if len(pts) < GROUND_DECOR_MIN:
-                continue
-            ys = [q[0] for q in pts]
-            xs = [q[1] for q in pts]
-            bx0, by0, bx1, by1 = min(xs), min(ys), max(xs) + 1, max(ys) + 1
-            if by0 <= 0 or by1 >= h or bx0 <= 0 or bx1 >= w:
-                continue
-            a = np.zeros((by1 - by0, bx1 - bx0))
-            for y, x in pts:
-                a[y - by0, x - bx0] = matte[y, x]
-            piece = img.convert("RGBA").crop((bx0, by0, bx1, by1))
-            piece.putalpha(Image.fromarray((a * 255).astype("uint8")))
-            pieces.append(piece)
-    return pieces, tuple(int(c) for c in base)
-
-
-def _scatter_fill(size, base, pieces, count, rnd):
-    """바탕 색 + 큰 얼룩 + 장식을 마구 흩뿌린 한 장 (같은 무늬가 줄지어 반복되지 않게)"""
-    W, H = size
-    img = Image.new("RGBA", (W, H), base + (255,))
-    d = ImageDraw.Draw(img)
-    for _ in range(int(W * H * GROUND_PATCHES)):
-        x, y = rnd.uniform(0, W), rnd.uniform(0, H)
-        r = rnd.uniform(*GROUND_PATCH_R)
-        tone = rnd.uniform(-GROUND_PATCH_TONE, GROUND_PATCH_TONE)
-        d.ellipse([x - r, y - r * 0.6, x + r, y + r * 0.6], fill=tuple(max(0, min(255, round(c + tone))) for c in base) + (255,))
-    img = img.filter(ImageFilter.GaussianBlur(GROUND_PATCH_BLUR))
-    spots = sorted(((rnd.uniform(0, W), rnd.uniform(0, H), rnd.randrange(len(pieces))) for _ in range(count)), key=lambda s: s[1])
-    for x, y, i in spots:
-        pc = pieces[i]
-        if rnd.random() < 0.5:
-            pc = pc.transpose(Image.FLIP_LEFT_RIGHT)
-        k = rnd.uniform(*GROUND_DECOR_SCALE)
-        pc = pc.resize((max(1, round(pc.size[0] * k)), max(1, round(pc.size[1] * k))), Image.LANCZOS)
-        img.alpha_composite(pc, (round(x - pc.size[0] / 2), round(y - pc.size[1])))
-    return img
-
-
-def _ai_ground_whole(P):
-    """Gemini 전장 바닥 (유닛·건물과 같은 먹선 화풍): 흙길을 전장 가운데에 맞춰 키우고,
-    위아래는 풀밭 띠를 뒤집어 가며 잇고, 좌우는 뒤집어 가며 이어 둘레 끝까지 채운다. 진지 흙마당은 흙길 결로 칠하고 먹선을 두른다"""
-    FW, FH = _table_values("Tuning.csv", ["FieldWidth", "FieldHeight"])
-    MX, MY = _table_values("UILayout.csv", ["ViewMarginX", "ViewMarginY"])
-    t = GROUND_FIELD_PX / FW
-    W, H = round((FW + MX * 2) * t), round((FH + MY * 2) * t)
-    field = (round(MX * t), round(MY * t), round(MX * t) + GROUND_FIELD_PX, round(MY * t) + round(FH * t))
-    src = Image.open(ai_art(P["ai"])).convert("RGBA")
-    # 오른쪽 아래 생성기 표시(반짝이)를 옆 풀밭으로 덮는다
-    w0, h0 = src.size
-    patch = src.crop((round(w0 * 0.72), round(h0 * 0.86), round(w0 * 0.86), h0))
-    src.paste(patch, (w0 - patch.size[0], h0 - patch.size[1]))
-    # 원본을 작게 써서 (선이 유닛만큼 가늘게) 흙길 위·아래 가장자리만 원본 그대로 두고 가운데는 흙길 속을 이어 붙인다
-    road_px = (FIELD_ROAD_BOTTOM - FIELD_ROAD_TOP) * FH * t
-    s = road_px / ((AI_ROAD_BOTTOM - AI_ROAD_TOP) * src.size[1]) * AI_GROUND_SHRINK
-    src = src.resize((round(src.size[0] * s), round(src.size[1] * s)), Image.NEAREST if is_pixel(P["ai"]) else Image.LANCZOS)
-    src = ImageEnhance.Brightness(ImageEnhance.Color(src).enhance(AI_GROUND_SATURATION)).enhance(AI_GROUND_BRIGHTNESS)
-    sw, sh = src.size
-    edge = round(sh * AI_ROAD_EDGE)
-    r0, r1 = round(sh * AI_ROAD_TOP), round(sh * AI_ROAD_BOTTOM)
-    upper = src.crop((0, 0, sw, r0 + edge))                  # 풀밭 + 흙길 위 가장자리
-    lower = src.crop((0, r1 - edge, sw, sh))                 # 흙길 아래 가장자리 + 풀밭
-    inner = src.crop((0, r0 + edge, sw, r1 - edge))          # 흙길 속
-    top_band = src.crop((0, 0, sw, round(r0 * 0.9)))
-    bottom_band = src.crop((0, round(r1 + (sh - r1) * 0.1), sw, sh))
-    road_top = field[1] + FIELD_ROAD_TOP * FH * t
-    road_bottom = field[1] + FIELD_ROAD_BOTTOM * FH * t
-    rnd = random.Random(29)
-    # 풀밭: 원본 풀밭 띠의 풀 포기·꽃·돌을 떼어 전체에 흩뿌린다 (원본과 같은 밀도)
-    grass_pieces, grass_base = _decor_pieces(top_band)
-    more, _ = _decor_pieces(bottom_band)
-    grass_pieces += more
-    grass_area = (top_band.size[0] * top_band.size[1] + bottom_band.size[0] * bottom_band.size[1])
-    img = _scatter_fill((W, H), grass_base, grass_pieces, int(len(grass_pieces) * W * H / grass_area), rnd)
-    # 흙길 속: 흙길 띠의 조약돌·금을 흩뿌린다
-    road_pieces, road_base = _decor_pieces(inner)
-    ry0, ry1 = round(road_top + edge), round(road_bottom - edge)
-    road_area = inner.size[0] * inner.size[1]
-    road = _scatter_fill((W, ry1 - ry0), road_base, road_pieces or grass_pieces[:1], int(len(road_pieces) * W * (ry1 - ry0) / max(road_area, 1)), rnd)
-    img.alpha_composite(road, (0, ry0))
-    # 흙길 위·아래 가장자리 (풀 → 흙 넘어가는 띠): 원본 띠를 좌우로 뒤집어 가며 잇되 풀 쪽 끝은 흐리게 (흩뿌린 풀밭과 섞이게)
-    fade = edge * 2
-    up = src.crop((0, max(r0 - fade, 0), sw, r0 + edge))
-    lo = src.crop((0, r1 - edge, sw, min(r1 + fade, sh)))
-    up.putalpha(Image.linear_gradient("L").resize(up.size))
-    lo.putalpha(Image.linear_gradient("L").rotate(180).resize(lo.size))
-    x, k = 0, 0
-    while x < W:
-        img.alpha_composite(up if k % 2 == 0 else up.transpose(Image.FLIP_LEFT_RIGHT), (x, round(road_top - (r0 - max(r0 - fade, 0)))))
-        img.alpha_composite(lo if k % 2 == 0 else lo.transpose(Image.FLIP_LEFT_RIGHT), (x, round(road_bottom - edge)))
-        x += sw
-        k += 1
-    # 진지 흙마당 (성벽 왼쪽 전부): 흙길과 같은 바탕에 흙길의 조약돌·금을 흩뿌리고, 성벽 쪽 끝은 풀밭으로 흐리게 섞는다
-    camp_x = field[0] + round(520 * t)
-    yard = _scatter_fill((camp_x, H), road_base, road_pieces or grass_pieces[:1], int(len(road_pieces) * camp_x * H / max(road_area, 1)), rnd)
-    # 가장자리는 들쭉날쭉 (곧은 세로선이 안 보이게), 성벽이 이 위에 선다
-    blend = CAMP_BLEND * GROUND_FIELD_PX / GROUND_BASE[0]
-    mask = Image.new("L", (camp_x, H), 0)
-    md = ImageDraw.Draw(mask)
-    pts, y = [(0, 0)], 0
-    while y < H:
-        pts.append((camp_x - rnd.uniform(0, blend), y))
-        y += rnd.uniform(blend * 0.3, blend)
-    pts += [(camp_x - rnd.uniform(0, blend), H), (0, H)]
-    md.polygon(pts, fill=255)
-    img.paste(yard, (0, 0), mask.filter(ImageFilter.GaussianBlur(3)))
-    return img, field
+FIELD_ROAD = (0.3, 0.72)     # 전장에서 흙길이 놓일 자리 (전장 높이 비율)
 
 
 def _ground_whole(P):
     if P.get("ai"):
         key = P["ai"]
         if key not in _ground_cache:
-            whole, field = _ai_ground_whole(P)
-            if is_pixel(P["ai"]):
-                whole = snap_cells(whole, PIXEL_GROUND_CELL)
+            import ground_paint
+            FW, FH = _table_values("Tuning.csv", ["FieldWidth", "FieldHeight"])
+            MX, MY = _table_values("UILayout.csv", ["ViewMarginX", "ViewMarginY"])
+            t = GROUND_FIELD_PX / FW
+            whole = ground_paint.whole(key, FW, FH, MX, MY, GROUND_FIELD_PX, FIELD_ROAD)
+            field = (round(MX * t), round(MY * t), round(MX * t) + GROUND_FIELD_PX, round(MY * t) + round(FH * t))
             _ground_cache[key] = (whole, field)
         return _ground_cache[key]
     """전장 + 둘레를 한 장으로 (무늬가 끊기지 않게). 반환: 그림, 전장 자리 (x0, y0, x1, y1)"""
@@ -2783,7 +2631,8 @@ def main():
             ("Ground_Graveyard.png", lambda: ground(GROUND_GRAVEYARD)), ("WorldMap.png", ai_world_map),
             ("Ground_Outer.png", ground_outer), ("Ground_Graveyard_Outer.png", lambda: ground_outer(GROUND_GRAVEYARD)),
             ("Ground_Mountain.png", lambda: ground(GROUND_MOUNTAIN)), ("Ground_Mountain_Outer.png", lambda: ground_outer(GROUND_MOUNTAIN))]
-    jobs += [("SmoothUnits.png", smooth_atlas)]
+    import shop_ui
+    jobs += [("SmoothUnits.png", smooth_atlas), ("Shop.png", shop_ui.shop), ("HeroPoster.png", shop_ui.hero_poster)]
     jobs += [("Big_%s.png" % name, (lambda n: lambda: big_atlas(n))(name)) for name in big_specs()]
     only = [a for a in sys.argv[1:] if a.lower().endswith(".png")]   # 파일 이름을 주면 그것만 다시 만든다
     import compress_art   # 게임은 같은 이름의 BC7 압축본(.dds)을 올린다: PNG 를 쓸 때마다 같이 만든다
