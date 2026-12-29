@@ -98,7 +98,7 @@
 
 ## 11. 유닛 행동 (요약)
 - 대상: 몇 틱마다(`RetargetTicks` 8, 유닛마다 엇갈림) 시야 안 가장 가까운 적을 찾는다.
-- 근접 닿는 거리 = 사거리 + (반지름 합 x `SeparationScale` 1.75) + `ReachSlack` 6. 싸우는 중이면 `ReachHold` 14 더.
+- 근접 닿는 거리 = 사거리 + 두 유닛 간격의 절반씩 + `ReachSlack` 6. 싸우는 중이면 `ReachHold` 14 더.
 - 공격은 동작의 `AttackStrikeShare`(50%) 지점에서 들어간다. 그사이 대상이 죽으면 헛방.
 - 원거리: 투사체를 쏜다. 대상이 먼저 죽으면 `ArrowHitRadius`(18) 안 다른 적을 맞힌다.
 - 범위 공격(`Splash`)은 둘레를 친다.
@@ -106,13 +106,15 @@
   - `ImpactPushMin`(2.5) 이상이면 산 유닛을 `Impact³ × ImpactKnockback`(5.6) / 질량 만큼 밀쳐낸다. 쫄병(1)·방패(2)는 밀지 않는다.
   - 쓰러뜨린 한 방의 강도만큼 죽을 때 날아간다: 속도 `DeathFlingPerImpact`(25) × 강도, 튀어 오름·흩어짐 배율 `DeathImpactBase`(0.3) + 강도 × `DeathImpactPer`(0.07). 강도 1이면 거의 제자리에서 털썩.
 - 아군 병사는 대상이 없으면 오른쪽으로 행군, 적은 성벽 쪽으로. 위아래로 조금 흔들리며 걷는다(`LateralDrift`).
+- 간격: `Units.csv Space` = 같은 유닛끼리 서는 거리 (몸통 그림 너비보다 조금 넓게). 다른 유닛과는 절반씩 더한다. 0 이면 반지름 x2 x `SeparationScale`(1.75).
+- 이웃은 `MaxNeighbors`(28)까지만 세므로 틱마다 세는 방향을 뒤집는다 (늘 위부터 세면 빽빽할 때 아래로 흐른다).
 - 서로 겹치지 않게 밀어낸다 (`SeparationStiffness`, `MaxPushPerTick`, `CrowdSlide`, `SeparationSmooth`).
 - **병목 풀기** (꽉 찬 느낌은 남기고 넓게 퍼지게. 뒷줄은 그대로 민다):
   - 가려는 쪽으로 속도의 `StuckProgress`(30%)도 못 나아가면 막힌 시간이 쌓인다. 잘 나아가면 `StuckRecover` 배속으로 준다.
   - `StuckDetourTime`(0.8초) 막히면 위아래 `DetourProbe`(3칸) 떨어진 곳 중 덜 붐비는 쪽으로 `DetourAngle`(55도) 꺾어 간다. 도는 동안 제 길로 당기는 힘은 `DetourLaneScale`(0.2)배.
   - `StuckRetargetTime`(1.2초) 막히면 대상을 다시 고를 때 둘레 아군 한 마리당 `OpenEnemyCrowdCost`(20)만큼 멀게 쳐서, 덜 붙은 적을 노린다.
   - 원거리(투사체) 병사는 대상이 사거리 × `RangedHoldReach`(1.5) 안이고, 앞 `RangedScreenAhead`(60) 둘레 3x3 칸에 아군이 `RangedScreenCount`(4) 이상이면 파고들지 않고 선다.
-- 큰 유닛(반지름 20 이상)은 따로 굵은 격자(칸 = 가장 큰 반지름 x2 x `SeparationScale`)에 넣고, 밀어내기에서 둘레 3x3 칸만 본다.
+- 큰 유닛(반지름 20 이상)은 따로 굵은 격자(칸 = 가장 넓은 간격)에 넣고, 밀어내기에서 둘레 3x3 칸만 본다.
 - 시뮬은 1/30초 고정 틱 (`SimStep`), 배속은 틱을 더 돈다 (한 프레임 최대 `MaxStepsPerFrame` 8틱).
 - 편마다 최대 `MaxUnitsPerTeam`(18000) 마리. 넘으면 생산·소환·구매를 쉰다.
 
