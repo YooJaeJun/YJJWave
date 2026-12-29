@@ -83,18 +83,20 @@ void FYJJHorde::Reset(const FVector2f& FieldSize, int32 InCapacity)
 	Field = FieldSize;
 	Random.Initialize(RandomSeed);
 
-	MaxNormalRadius = 0.f;
-	float MaxRadius = 0.f;
+	MaxNormalRoom = 0.f;
+	float MaxRoom = 0.f;
+	Room.Reset();
 	for (const FYJJUnitDef& Def : YJJData::Units())
 	{
+		const float Own = Room.Add_GetRef(Def.Space > 0.f ? Def.Space * HalfShare : Def.Radius * Config.SeparationScale);
 		if (Def.Radius < Config.BigUnitRadius)
 		{
-			MaxNormalRadius = FMath::Max(MaxNormalRadius, Def.Radius);
+			MaxNormalRoom = FMath::Max(MaxNormalRoom, Own);
 		}
-		MaxRadius = FMath::Max(MaxRadius, Def.Radius);
+		MaxRoom = FMath::Max(MaxRoom, Own);
 	}
 	// 큰 유닛 격자 칸: 큰 유닛 + 가장 큰 유닛이 밀어내는 거리. 그래야 이웃 3x3 칸만 보면 빠짐이 없다
-	BigGrid.Init(FieldSize, FMath::Max(MaxRadius * BigGridSpan * Config.SeparationScale, Config.CellSize));
+	BigGrid.Init(FieldSize, FMath::Max(MaxRoom * BigGridSpan, Config.CellSize));
 
 	// 다시 시작할 때 이전 판 값이 남지 않게 비우고 0으로 채운다
 	auto Resize = [InCapacity](auto& Array) { Array.Reset(); Array.AddZeroed(InCapacity); };
@@ -613,6 +615,7 @@ FVector2f FYJJHorde::Separation(int32 Slot) const
 	const FYJJUnitDef& Def = YJJData::Unit(Type[Slot]);
 	const FVector2f P = Pos[Slot];
 	const float MyMass = Def.Mass;
+	const float MyRoom = Room[Type[Slot]];
 	FVector2f Push = FVector2f::ZeroVector;
 	int32 Checked = 0;
 	// 영웅은 아군에게 밀리지 않고 뚫고 지나간다 (아군 쪽이 비켜 준다).
@@ -625,14 +628,14 @@ FVector2f FYJJHorde::Separation(int32 Slot) const
 		{
 			return;
 		}
-		const FYJJUnitDef& OtherDef = YJJData::Unit(Type[Other]);
 		const FVector2f Delta = P - Pos[Other];
-		const float MinDist = (Def.Radius + OtherDef.Radius) * Config.SeparationScale;
+		const float MinDist = MyRoom + Room[Type[Other]];
 		const float DistSq = Delta.SizeSquared();
 		if (DistSq >= MinDist * MinDist)
 		{
 			return;
 		}
+		const FYJJUnitDef& OtherDef = YJJData::Unit(Type[Other]);
 		const float Dist = FMath::Sqrt(DistSq);
 		// 겹친 만큼 밀어낸다. 무거운 쪽은 덜 밀린다
 		const float Share = OtherDef.Mass / (MyMass + OtherDef.Mass);
@@ -640,20 +643,26 @@ FVector2f FYJJHorde::Separation(int32 Slot) const
 		Push += Dir * ((MinDist - Dist) * Share);
 	};
 
-	const int32 Rings = FMath::CeilToInt((Def.Radius + MaxNormalRadius) * Config.SeparationScale / Config.CellSize);
-	for (int32 GridTeam = 0; GridTeam < UE_ARRAY_COUNT(Grids); ++GridTeam)
+	const int32 Rings = FMath::CeilToInt((MyRoom + MaxNormalRoom) / Config.CellSize);
+	// MaxNeighbors 까지만 세므로 빽빽하면 먼저 센 쪽 이웃만 민다. 늘 왼쪽 위부터 세면 무리가 아래로 흘러 끝에 몰린다:
+	// 틱마다 세는 방향을 뒤집어 (지난 틱과 섞이며) 서로 지운다
+	const bool bFlip = Steps % FlipTicks != 0;
+	for (int32 Pass = 0; Pass < UE_ARRAY_COUNT(Grids); ++Pass)
 	{
+		const int32 GridTeam = bFlip ? UE_ARRAY_COUNT(Grids) - 1 - Pass : Pass;
 		if (bHero && GridTeam == TeamIndex(static_cast<EYJJTeam>(Team[Slot])))
 		{
 			continue;
 		}
 		const FYJJGrid& Grid = Grids[GridTeam];
 		const FIntPoint C = Grid.CellOf(P);
-		for (int32 Y = FMath::Max(C.Y - Rings, 0); Y <= FMath::Min(C.Y + Rings, Grid.H - 1) && Checked < Config.MaxNeighbors; ++Y)
+		const FIntPoint Min(FMath::Max(C.X - Rings, 0), FMath::Max(C.Y - Rings, 0));
+		const FIntPoint Max(FMath::Min(C.X + Rings, Grid.W - 1), FMath::Min(C.Y + Rings, Grid.H - 1));
+		for (int32 Row = 0; Row <= Max.Y - Min.Y && Checked < Config.MaxNeighbors; ++Row)
 		{
-			for (int32 X = FMath::Max(C.X - Rings, 0); X <= FMath::Min(C.X + Rings, Grid.W - 1) && Checked < Config.MaxNeighbors; ++X)
+			for (int32 Column = 0; Column <= Max.X - Min.X && Checked < Config.MaxNeighbors; ++Column)
 			{
-				const int32 Cell = Grid.Index(X, Y);
+				const int32 Cell = bFlip ? Grid.Index(Max.X - Column, Max.Y - Row) : Grid.Index(Min.X + Column, Min.Y + Row);
 				for (int32 Item = Grid.Start[Cell]; Item < Grid.Start[Cell + 1] && Checked < Config.MaxNeighbors; ++Item)
 				{
 					PushFrom(Grid.Items[Item]);
@@ -752,18 +761,18 @@ void FYJJHorde::ThinkAndMove(int32 Slot, float Dt)
 	}
 	else if (Victim != INDEX_NONE)
 	{
-		// 닿는 거리 = 밀어내기 거리(반지름 합 × SeparationScale) + 사거리: 밀려나는 자리에서도 때릴 수 있게.
+		// 닿는 거리 = 밀어내기 거리(두 유닛 Room 합) + 사거리: 밀려나는 자리에서도 때릴 수 있게.
 		// 이미 싸우는 중이면 조금 더 멀어도 그대로 때린다 (들락날락하며 떨지 않게)
 		auto ReachTo = [&](int32 Other)
 		{
 			const bool bFighting = Cooldown[Slot] > 0.f || Strike[Slot] != INDEX_NONE;
-			return Def.Range + (Def.Radius + YJJData::Unit(Type[Other]).Radius) * Config.SeparationScale + Config.ReachSlack + (bFighting ? Config.ReachHold : 0.f);
+			return Def.Range + Room[Type[Slot]] + Room[Type[Other]] + Config.ReachSlack + (bFighting ? Config.ReachHold : 0.f);
 		};
 		int32 Foe = Victim;
 		// 대상이 아직 멀면, 몸에 붙은 적부터 때린다
 		if (FVector2f::Distance(Pos[Foe], P) > ReachTo(Foe))
 		{
-			const int32 Near = FindNearestEnemy(Slot, Def.Range + (Def.Radius + MaxNormalRadius) * Config.SeparationScale + Config.ReachSlack);
+			const int32 Near = FindNearestEnemy(Slot, Def.Range + Room[Type[Slot]] + MaxNormalRoom + Config.ReachSlack);
 			if (Near != INDEX_NONE)
 			{
 				Foe = Near;

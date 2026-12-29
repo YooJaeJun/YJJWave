@@ -401,6 +401,7 @@ struct FYJJUnitDef
 	float Sight = 0.f;          // 적을 알아채는 거리
 	float Speed = 0.f;
 	float Radius = 0.f;
+	float Space = 0.f;          // 같은 유닛끼리 서는 간격 (0 = 반지름으로)
 	float Mass = 0.f;
 	float Splash = 0.f;         // 0이면 단일 대상
 	float Impact = 0.f;         // 공격강도 0~10: 밀쳐내기(강할 때만)·죽을 때 날아가는 정도

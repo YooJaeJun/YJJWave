@@ -176,6 +176,7 @@ void FYJJGameDatabase::LoadUnits()
 		Def.Sight = Row.Sight;
 		Def.Speed = Row.Speed;
 		Def.Radius = Row.Radius;
+		Def.Space = Row.Space;
 		Def.Mass = Row.Mass;
 		Def.Splash = Row.Splash;
 		Def.Impact = Row.Impact;

@@ -52,6 +52,8 @@ struct FYJJUnitRow : public FTableRowBase
 	UPROPERTY() float Sight = 0.f;
 	UPROPERTY() float Speed = 0.f;
 	UPROPERTY() float Radius = 0.f;
+	/** 같은 유닛끼리 서는 간격 (월드, 몸통 그림 너비보다 조금 넓게). 0 = 반지름 × 2 × SeparationScale. 다른 유닛과는 두 간격의 절반씩 더한다 */
+	UPROPERTY() float Space = 0.f;
 	UPROPERTY() float Mass = 0.f;
 	UPROPERTY() float Splash = 0.f;
 	UPROPERTY() float Impact = 0.f;

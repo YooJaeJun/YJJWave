@@ -492,7 +492,9 @@ private:
 	FVector2f HeroHome = FVector2f::ZeroVector;
 	float HeroLeash = 0.f;
 	float HeroArrive = 0.f;
-	float MaxNormalRadius = 0.f;
+	float MaxNormalRoom = 0.f;
+	/** 유닛 종류마다 차지하는 자리의 절반: 둘 사이 간격 = 두 유닛 값의 합 (Units.csv Space, 없으면 반지름 × SeparationScale) */
+	TArray<float> Room;
 	/** 큰 유닛 격자: 칸 하나 = 큰 유닛과 아무 유닛이 밀어낼 수 있는 가장 먼 거리 */
 	FYJJGrid BigGrid;
 	float StepMs = 0.f;
@@ -535,6 +537,8 @@ private:
 	FYJJUnitSpecial NoSpecial;
 
 	static constexpr int32 ParallelChunk = 256;
+	/** 밀어내기 이웃 세는 방향을 이 틱마다 한 번 바로 놓는다 (나머지 틱은 거꾸로) */
+	static constexpr int32 FlipTicks = 2;
 	/** 큰 유닛 격자 칸 = 가장 큰 반지름 × 이만큼 (두 유닛 반지름 합의 최대) */
 	static constexpr float BigGridSpan = 2.f;
 	/** Pending·Strike 대상이 성벽 */
