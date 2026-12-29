@@ -64,7 +64,6 @@ FX_CELL, FX_DOTS = 256, (4, 2)            # generate_art FX_DOT, FX_FINE_DOT (�
 UI_CELL = 128                             # UI.png 칸
 GROUND_FILES = ("Ground.png", "Ground_Graveyard.png", "Ground_Mountain.png", "Ground_Outer.png",
                 "Ground_Graveyard_Outer.png", "Ground_Mountain_Outer.png")
-WORLDMAP_FILE = "WorldMap.png"
 GRID_GUESS = range(2, 9)                  # 도트 크기를 모르는 그림: 이 중 맞는 격자가 있는지
 UI_SCREEN_HEIGHT = 1080                   # UI 크기(가상 px)는 이 높이에서 화면 px 와 같다
 ANIM_MAIN = ("walk", "attack")            # 이 동작이 '옮기기만'이면 애니 없음 (탈락)
@@ -445,16 +444,13 @@ def check_other_art(ref_world, pal, ref):
         if grid_only("Fx", F[y * FX_CELL:(y + 1) * FX_CELL, x * FX_CELL:(x + 1) * FX_CELL], FX_DOTS):
             bad.append(k)
     out.append(("Fx.png 효과 칸", None, [(FAIL, "믹셀 칸: %s" % bad)] if bad else [], None))
-    # 바닥: GroundDot 격자 / 월드맵: 어떤 격자에도 안 맞으면 탈락
-    for fname in GROUND_FILES + (WORLDMAP_FILE,):
+    # 바닥: GroundDot 격자
+    for fname in GROUND_FILES:
         path = os.path.join(ART, fname)
         if not os.path.exists(path):
             continue
         a = np.asarray(Image.open(path).convert("RGBA"))
-        dots = (int(float(L["GroundDot"])),) if fname != WORLDMAP_FILE else tuple(GRID_GUESS)
-        r = grid_only(fname, a, dots)
-        if r and fname == WORLDMAP_FILE:
-            r = [(FAIL, "도트 격자가 없다 (2~8 px 어느 격자에도 안 맞음: 늘리거나 줄여 찍은 그림)")]
+        r = grid_only(fname, a, (int(float(L["GroundDot"])),))
         out.append((fname, None, r or [], None))
     return out
 

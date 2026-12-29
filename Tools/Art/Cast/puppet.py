@@ -1,5 +1,7 @@
 """몬스터 인형: AI 그림 조각(Parts/<이름>_body·tool.png)에 냄비콩 쫄병의 동작(kong_anim)을 입힌다.
 
+선으로 그린 배우(drawn.py)도 같은 인형을 쓴다: 조각을 그 자리에서 그리고, 자리는 정지 그림의 칸으로 적는다 (DRAWN).
+
 몸은 그림을 눌리고 휘고 기울이고, 다리·팔·손은 쫄병과 같은 펜으로 그린다. 해골 머리와 양동이는 냄비처럼 따로 논다.
 좌표는 쫄병과 같은 단위 (쫄병 키 236 = 전장 62). 동작 상태는 쫄병 몸 기준 숫자이고, 그릴 때 몬스터 몸 크기로 옮긴다.
 """
@@ -7,6 +9,7 @@ import math, os
 import cv2, numpy as np
 from PIL import Image
 import draw as D
+import drawn
 import kong_anim as K
 from draw import INK, WHITE, WOOD
 
@@ -31,8 +34,28 @@ CAST = {
     "FattyElite": dict(h=140, cx=501, w=258, sh=480, cut=832, bucket=((409, 330), (656, 283)), eyes=[(538, 340, 20), (617, 333, 18)], arm=(152, 161, 146), tool=(210, .84)),
 }
 
+# 선으로 그린 배우: 자리는 정지 그림의 칸 (drawn.px 로 픽셀이 된다). shield = 방패 크기, back = 누울 때 등 두께 (망토·꼬리 빼고)
+DRAWN = {
+    "Shield": dict(h=66, cx=154, w=76, sh=186, eyes=[(135, 168, 6.5), (185, 171, 6.5)], tool=(165, .72), shield=.95),
+    "Brute": dict(h=100, cx=147, w=66, sh=176, eyes=[(141, 158, 6.5), (191, 161, 6.5)], tool=(190, .86)),
+    "Veteran": dict(h=108, cx=146, w=58, sh=190, eyes=[(180, 168, 7.5)], tool=(165, .84), back=70),
+    "General": dict(h=122, cx=147, w=62, sh=188, eyes=[(148, 162, 7.5), (192, 165, 7.5)], tool=(270, .84), shield=1.25, back=72),
+    "BoneKing": dict(h=200, cx=150, w=84, sh=192, neck=184, eyes=[(134, 92, 25), (206, 94, 22)], bone=True, tool=(430, .86), attack=None),
+    "BearChief": dict(h=184, cx=150, w=118, sh=176, eyes=[(110, 76, 8), (238, 80, 8)], arm=drawn.BROWN, leg=drawn.BROWN, tool=(400, .86)),
+}
+for _name, _m in DRAWN.items():
+    _m["cx"], _m["sh"] = drawn.px(_m["cx"], 0)[0], drawn.px(0, _m["sh"])[1]
+    _m["w"] *= drawn.SCALE
+    _m["eyes"] = [(*drawn.px(x, y), round(r * drawn.SCALE)) for x, y, r in _m["eyes"]]
+    if "neck" in _m:
+        _m["neck"] = drawn.px(0, _m["neck"])[1]
+CAST.update(DRAWN)
+
 
 def load(name):
+    who, kind = name.rsplit("_", 1)
+    if who in DRAWN:
+        return drawn.part(who, kind)
     return np.array(Image.open(os.path.join(HERE, "Parts", name + ".png")).convert("RGB"))
 
 
@@ -55,7 +78,7 @@ def flatten(a, bg):
     for _ in range(4):
         q = (a[left] // 10).astype(int)
         code, count = np.unique(q[:, 0] * 676 + q[:, 1] * 26 + q[:, 2], return_counts=True)
-        if count.max() < 2500:
+        if not len(count) or count.max() < 2500:
             break
         top = code[count.argmax()]
         main = np.median(a[left][(q[:, 0] * 676 + q[:, 1] * 26 + q[:, 2]) == top], axis=0)
@@ -117,6 +140,8 @@ class Puppet:
             a[(cv2.dilate(dome, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (line, line))) > 0) & up] = INK
             a[(dome > 0) & (yy < y0 + (y1 - y0) * (xx - x0) / (x1 - x0) + 16)] = m["arm"]
             m["neck"] = (y0 + y1) / 2
+        elif self.name in DRAWN and "neck" in m:        # 머리를 따로 그려 둔 배우
+            head = cv2.copyMakeBorder(load(name + "_head"), pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=(255,) * 3)
         elif "neck" in m:
             head = a.copy(); head[m["neck"] + pad:] = 255
             a[:m["neck"] + pad] = 255
@@ -126,6 +151,8 @@ class Puppet:
         self.top = self.uy(rows.min() - pad)
         self.w = m["w"] * k
         self.back = 146 - self.ux(np.where(self.body[..., 3] > 128)[1].min() - pad)   # 등에서 가운데까지 (꼬리 포함)
+        if "back" in m:
+            self.back = m["back"] * drawn.SCALE * k
         self.sy = self.uy(m["sh"])
         self.head = inked(head, k) if head is not None else None
         self.face = {}
@@ -143,7 +170,7 @@ class Puppet:
             self.tw, self.tl = t.shape[1], t.shape[0]
         # 조각 그림은 색에 알파를 곱해 둔다 (가장자리 흰 테 방지)
         self.S = 2 if m["h"] < 100 else 1
-        self.size = 1000 if m["h"] < 100 else 1700
+        self.size = 1000 if m["h"] < 100 else 1700 if m["h"] < 150 else 2600
         self.ox, self.oy = self.size * .42, self.size * .62
 
     def ux(self, px): return 146 + (px - self.m["cx"]) * self.k
@@ -395,7 +422,8 @@ class Puppet:
             X, Y = self.B(s, [(146 + self.w * .95, self.sy + 42)])[0]
             q = np.linspace(0, 2 * pi, 25)[:-1]
             c, t = cos(s["lean"] * .6), sin(s["lean"] * .6)
-            E = lambda r: np.c_[X + r * (56 * c * np.cos(q) - 78 * t * np.sin(q)), Y + r * (56 * t * np.cos(q) + 78 * c * np.sin(q))]
+            big = float(m["shield"])
+            E = lambda r: np.c_[X + r * big * (56 * c * np.cos(q) - 78 * t * np.sin(q)), Y + r * big * (56 * t * np.cos(q) + 78 * c * np.sin(q))]
             p.shape(E(1.), (150, 150, 154), wob=0)
             p.shape(E(.74), (150, 150, 154), w=LINE * .6, wob=0)
         # 앞쪽 팔과 무기

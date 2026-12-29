@@ -1,6 +1,8 @@
 """코드로 그린 배우들(Cast)을 게임 그림판 SmoothUnits.png 의 자기 줄에 굽는다.
 
-  python Tools/Art/Cast/bake.py          # 굽고 .dds 까지 만든다. Anims.csv 가 아래 칸 배치와 다르면 멈추고 알려 준다
+  python Tools/Art/Cast/bake.py [이름 ...]   # 굽고 .dds 까지 만든다 (이름을 주면 그 배우만). Anims.csv 가 아래 칸 배치와 다르면 멈추고 알려 준다
+
+키가 커서 256 칸이 모자란 배우(BIG)는 Big_이름.png 한 장에 따로 굽는다 (Units.csv SmoothRow -1, 칸 = BigCell).
 
 한 유닛이 여러 줄을 쓴다 (한 줄 32칸을 넘으면 다음 줄로 이어짐). Units.csv SmoothRow = 첫 줄.
 동작은 30장/초로 만들고, 여기서 눈에 덜 띄는 장만 솎는다. 솎은 만큼 옆 장을 오래 보여 준다 (Anims.csv Hold).
@@ -62,6 +64,10 @@ def soldier(A):
 CAST = {"Grunt": soldier(K), "Archer": soldier(P)}
 
 
+BIG = ("Veteran", "General", "BoneKing", "BearChief")
+SHEET = 12                      # 큰 그림 한 줄 칸 수 (generate_art BIG_SHEET_COLS)
+SMALL, SMALL_COLS = 128, 32     # Units.png 칸: 그림판을 읽는 동안만 쓰는 줄
+SMALL_LAYOUT = (("Walk", 0, 8), ("Attack", 8, 6), ("Hit", 14, 2), ("Dazed", 16, 2), ("Corpse", 18, 1), ("Idle", 19, 4))   # generate_art ACTIONS
 MONSTER = (("Walk", steps((0, 24, 2)), gaps), ("Attack", [0, 4, 7, 9, 11, 13, 14, 15, 16, 17, 19, 22, 26, 30, 33], attack_hold),
            ("Hit", [0, 2, 5, 8, 13], gaps), ("Dazed", [0, 5, 10, 16, 21, 26, 31, 37], gaps), ("Idle", [0, 6, 12, 18, 24, 30, 33, 38, 43], gaps),
            ("Death", [0, 2, 4, 7, 10, 13, 16, 20, 24, 28, 32, 37, 43, 50, 71], gaps))
@@ -88,12 +94,12 @@ def monster_view(boxes):
     return (x0 + x1 - view) / 2, y1 - view, view
 
 
-def monster_cell(img, box, scale, view):
+def monster_cell(img, box, scale, view, cell=CELL):
     vx, vy, wide = view
-    unit = wide * scale / CELL                # 칸 한 픽셀 = 그림 몇 픽셀
+    unit = wide * scale / cell                # 칸 한 픽셀 = 그림 몇 픽셀
     big = img.convert("RGBa")
     left, top = (box[0] - vx) * scale, (box[1] - vy) * scale
-    return big.transform((CELL * 4, CELL * 4), Image.AFFINE, (unit / 4, 0, -left, 0, unit / 4, -top), Image.BILINEAR).resize((CELL, CELL), Image.BOX).convert("RGBA")
+    return big.transform((cell * 4, cell * 4), Image.AFFINE, (unit / 4, 0, -left, 0, unit / 4, -top), Image.BILINEAR).resize((cell, cell), Image.BOX).convert("RGBA")
 
 
 def cell(job):
@@ -132,35 +138,55 @@ def layout(name):
 
 
 def bake(name, pool):
-    """유닛 한 덩어리 그림 (COLS 칸 너비, 필요한 줄 수)"""
+    """유닛 한 덩어리 그림 (COLS 칸 너비, 필요한 줄 수). 큰 배우는 SHEET 칸 너비"""
     _, states = layout(name)
-    lines = -(-len(states) // COLS)
-    out = Image.new("RGBA", (COLS * CELL, lines * CELL), (0, 0, 0, 0))
+    size, cols = (int(float(units()[name]["BigCell"])), SHEET) if name in BIG else (CELL, COLS)
+    out = Image.new("RGBA", (cols * size, -(-len(states) // cols) * size), (0, 0, 0, 0))
     if name in puppet.CAST:
         made = pool.map(monster_image, [(name, s) for s in states], 4)
         view = monster_view([b for _, b, _ in made])
-        size = view[2] * puppet.UNIT
         who = puppet.puppet(name)
-        print("%s: ArtSize %.1f FootX %.3f FootY %.3f ShadowW %.2f Stride %.0f" % (name, size, (146 - view[0]) / view[2], (270 - view[1]) / view[2],
+        print("%s: ArtSize %.1f FootX %.3f FootY %.3f ShadowW %.2f Stride %.0f" % (name, view[2] * puppet.UNIT, (146 - view[0]) / view[2], (270 - view[1]) / view[2],
               1.86 * max(who.w * 1.06, 44) / view[2], 40 * who.spread() * (.5 if who.m.get("legs4") else 1)))
-        images = [monster_cell(*m, view) for m in made]
+        images = [monster_cell(*m, view, size) for m in made]
     else:
         images = pool.map(cell, [(name, s) for s in states])
     for i, img in enumerate(images):
-        out.paste(img, ((i % COLS) * CELL, (i // COLS) * CELL))
+        out.paste(img, ((i % cols) * size, (i // cols) * size))
     return out
 
 
-def smooth_rows():
+def units():
     with open(os.path.join(DATA, "Units.csv"), encoding="utf-8-sig", newline="") as f:
-        return {r["Name"]: int(r["SmoothRow"]) for r in csv.DictReader(f)}
+        return {r["Name"]: r for r in csv.DictReader(f)}
 
 
-def paste_all(atlas):
-    """그림판에 배우들을 붙인다 (모자라면 아래로 늘린다)"""
-    rows = smooth_rows()
+def bake_big(name):
+    """큰 배우 한 장 (Big_이름.png)"""
     with Pool(8) as pool:
-        for name in CAST:
+        return bake(name, pool)
+
+
+def small_row(name):
+    """Units.png 한 줄: 큰 그림에서 고르게 골라 줄인 칸"""
+    size = int(float(units()[name]["BigCell"]))
+    big = Image.open(os.path.join(ART, "Big_%s.png" % name)).convert("RGBa")
+    where = {action: (first, count) for action, first, count, _ in layout(name)[0]}
+    out = Image.new("RGBA", (SMALL * SMALL_COLS, SMALL), (0, 0, 0, 0))
+    for action, to, count in SMALL_LAYOUT:
+        first, frames = where[action]
+        for i in range(count):
+            n = first + i * frames // count
+            x, y = n % SHEET * size, n // SHEET * size
+            out.paste(big.crop((x, y, x + size, y + size)).resize((SMALL, SMALL), Image.BOX).convert("RGBA"), ((to + i) * SMALL, 0))
+    return out
+
+
+def paste_all(atlas, only=None):
+    """그림판에 배우들을 붙인다 (모자라면 아래로 늘린다)"""
+    rows = {name: int(r["SmoothRow"]) for name, r in units().items()}
+    with Pool(8) as pool:
+        for name in only or [n for n in CAST if n not in BIG]:
             strip = bake(name, pool)
             top = rows[name] * CELL
             if atlas.size[1] < top + strip.size[1]:
@@ -171,11 +197,11 @@ def paste_all(atlas):
     return atlas
 
 
-def check_table():
+def check_table(only=None):
     with open(os.path.join(DATA, "Anims.csv"), encoding="utf-8-sig", newline="") as f:
         table = {(r["Unit"], r["Action"]): (int(r["First"]), int(r["Frames"]), r["Hold"]) for r in csv.DictReader(f)}
     wrong = []
-    for name in CAST:
+    for name in only or CAST:
         for action, first, count, hold in layout(name)[0]:
             want = (first, count, " ".join(map(str, hold)))
             if table.get((name, action)) != want:
@@ -184,9 +210,24 @@ def check_table():
 
 
 if __name__ == "__main__":
-    wrong = check_table()
+    only = sys.argv[1:] or list(CAST)
+    wrong = check_table(only)
     if wrong:
         sys.exit("Anims.csv 를 이렇게 고친다:\n" + "\n".join(wrong))
-    path = os.path.join(ART, "SmoothUnits.png")
-    paste_all(Image.open(path).convert("RGBA")).save(path)
-    subprocess.check_call([sys.executable, os.path.join(HERE, "..", "compress_art.py"), "SmoothUnits.png"])
+    Image.MAX_IMAGE_PIXELS = None
+    made, small = [], [n for n in only if n not in BIG]
+    if small:
+        path = os.path.join(ART, "SmoothUnits.png")
+        paste_all(Image.open(path).convert("RGBA"), small).save(path)
+        made.append("SmoothUnits.png")
+    big = [n for n in only if n in BIG]
+    if big:
+        path = os.path.join(ART, "Units.png")
+        sheet = Image.open(path).convert("RGBA")
+        for name in big:
+            bake_big(name).save(os.path.join(ART, "Big_%s.png" % name))
+            sheet.paste(small_row(name), (0, int(units()[name]["AtlasRow"]) * SMALL))
+            made.append("Big_%s.png" % name)
+        sheet.save(path)
+        made.append("Units.png")
+    subprocess.check_call([sys.executable, os.path.join(HERE, "..", "compress_art.py")] + made)
