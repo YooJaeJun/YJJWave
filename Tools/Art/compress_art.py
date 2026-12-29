@@ -12,6 +12,7 @@ import os
 import struct
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 from PIL import Image
@@ -22,6 +23,7 @@ ENGINE_DIR = os.environ.get("YJJ_ENGINE_DIR", r"D:\source\repos\UnrealEngine\Eng
 TEXCOMP_DLL = os.path.join(ENGINE_DIR, "Binaries", "ThirdParty", "Intel", "ISPCTexComp", "Win64-Release", "ispc_texcomp.dll")
 
 BLOCK = 4                 # BC 블록 한 변 (픽셀)
+STRIP = 256               # 한 번에 압축하는 줄 수: 띠로 잘라 코어마다 나눠 돌린다 (블록끼리 따로라 결과는 같다)
 BLOCK_BYTES = 16          # BC7 블록 하나 바이트
 DXGI_BC7_SRGB = 99        # DXGI_FORMAT_BC7_UNORM_SRGB
 DDS_MAGIC = b"DDS "
@@ -85,10 +87,16 @@ def compress_level(level):
     lib, settings = encoder()
     src = np.ascontiguousarray(pad4(level))
     h, w = src.shape[:2]
-    dst = np.zeros((h // BLOCK) * (w // BLOCK) * BLOCK_BYTES, np.uint8)
-    surface = RgbaSurface(src.ctypes.data, w, h, w * 4)
-    lib.CompressBlocksBC7(ctypes.byref(surface), dst.ctypes.data_as(ctypes.c_void_p), ctypes.byref(settings))
-    return dst.tobytes()
+
+    def strip(top):
+        part = src[top:top + STRIP]
+        dst = np.zeros((part.shape[0] // BLOCK) * (w // BLOCK) * BLOCK_BYTES, np.uint8)
+        surface = RgbaSurface(part.ctypes.data, w, part.shape[0], w * 4)
+        lib.CompressBlocksBC7(ctypes.byref(surface), dst.ctypes.data_as(ctypes.c_void_p), ctypes.byref(settings))
+        return dst.tobytes()
+
+    with ThreadPoolExecutor(max(2, (os.cpu_count() or 4) - 4)) as pool:
+        return b"".join(pool.map(strip, range(0, h, STRIP)))
 
 
 def dds_header(width, height, mips, top_bytes):
