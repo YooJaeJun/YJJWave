@@ -21,7 +21,7 @@ AI 원화 (gen2d.py: FLUX.1-schnell, HF Space)
 ```
 - `generate_art.py`: Pixel 판이 있으면 그것, 없으면 Approved 판을 쓴다. 없는 그림은 Pillow 로 직접 그린다(테두리 1도트 등).
 - `rig.py`: 부위를 나눈 그림을 뼈대처럼 움직여 프레임을 만든다 (AI 프레임이 없는 유닛).
-- `world_map.py`: `Regions.csv` 로 월드맵 그림. `face_samples.py`: 얼굴 시안 모음.
+- `Cast/`: 선으로 그린 배우와 동작 (→ `bake.py` 가 SmoothUnits.png·Big_*.png 에 굽는다). 정지 그림을 조각으로 나누는 것은 `drawn.py`. `kitchen_buildings.py`: 건물·성벽·적 진지 놓기. `face_samples.py`: 얼굴 시안 모음.
 
 ### 2-1. 애니메이션 원칙 (2026-12-13 사용자 지시, 냥코 대전쟁 수준)
 - **그림과 움직임을 나눈다.** AI 는 정지 그림 1장(또는 몸통·팔·다리·무기·표정 파츠를 투명 바탕으로 따로)만 만든다. 움직임은 코드로 회전·이동·크기 변형을 준다. AI 영상은 프레임마다 그림체·선 굵기가 흔들리고 다리 하나만 움직이는 등 동작이 틀리므로 보조로만 쓴다.
@@ -39,6 +39,9 @@ AI 원화 (gen2d.py: FLUX.1-schnell, HF Space)
 | Big_<유닛>.png | 큰 유닛(장군·진급 영웅·보스·진지 등) 따로. 스테이지마다 나오는 것만 뒤에서 읽는다 |
 | Buildings.png | 병영·진지 (칸 256px) |
 | Fx.png / UI.png | 효과·아이콘 |
+| SmoothUnits.png | 매끈한 작은 유닛 (칸 256px, 가로 32칸, 유닛 하나가 두 줄 이상) |
+| BuildingShadows.png / CampShadows.png | 건물과 적 진지 그림자 (`Tools/Art/make_building_shadows.py`) |
+| MapSpots.png | 월드맵 접시 속 그림 (`Tools/Art/shop_ui.py`) |
 | Shop.png / HeroPoster.png | 국밥집 화면 부품, 영웅 포스터와 식권 그림 (`Tools/Art/shop_ui.py`) |
 | Ground*.png / Props.png | 땅 (`Tools/Art/ground_paint.py`) ·바위 |
 - `Anims.csv`: 유닛별 동작(걷기·공격·맞음·어지러움·시체·서 있기) 프레임 수와 빠르기. 예) 졸병 걷기 10, 공격 10, 맞음 2, 어지러움 4, 시체 1, 서 있기 5.

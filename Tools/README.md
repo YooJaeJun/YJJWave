@@ -14,7 +14,7 @@
 | `Data/gen_perks.py` | 특성 성좌 `Perks.csv` 생성 (8갈래, 큰 별 16개, 중간 별 효과 그림 `Icon`) |
 | `Audio/generate_voice.py` | 대사 목소리 (AI 성우): `Cutscenes.csv`·`Dialogues.csv`의 `Voice=Line_*` 줄을 신경망 TTS(edge-tts, 아트 venv에 설치)로 읽힌다 → `Generated/VO_Line_*.wav`, `Sounds.csv` 줄 추가, 대사 시간을 목소리 길이에 맞춘다. 그다음 `Audio/BuildAudio.ps1` |
 | `Audio/apply_sfx_pack.py` | 효과음 팩(Kenney CC0, `Audio/Packs/Kenney`)에서 고른 소리로 합성 효과음을 덮어쓴다 (BuildAudio가 부른다) |
-| `Art/world_map.py` | 월드맵: 지역이 맞붙은 대륙, 경계에서 색·장식이 섞임, 언덕 음영, 강·길, 구름 테두리 (`Regions.csv`) |
+| `Art/shop_ui.py` | 국밥집 화면 부품 Shop.png, 영웅 포스터, 월드맵 접시 그림 MapSpots.png |
 
 ## 고칠 곳
 
@@ -32,7 +32,7 @@
 | `Cutscenes.csv` | 스테이지 시작 컷씬: 화자(유닛 이름, `Title`이면 장 제목 카드)·글자 키·시간·카메라·목소리(`Voice`) |
 | `Dialogues.csv` | 게임 중 말풍선 대화. 같은 `Talk`끼리 `Order` 순서로, 조건(`Stage·Trigger·Wave·MinWave·Param·Chance`)은 첫 줄 |
 | `Broth.csv` | 냄비 국물 단계: 필요한 뼈, 열면 체력·공격력 +, 회복, 색 |
-| `Regions.csv` | 월드맵 지역 7곳: 자리(화면 비율)·색·열림. `generate_art.py`가 이 표로 월드맵 그림을 그린다 |
+| `Regions.csv` | 월드맵 지역 7곳: 자리(화면 비율)·색·열림. 게임이 이 자리에 접시를 그린다 |
 | `Stages.csv` | 스테이지: 지역·월드맵 자리·바닥 그림(`Ground`)·체력 배율 |
 | `Localization.csv` | 화면 글자 전부. 열 `Key, ko, en, Note`, `{0}` 서식. 언어: `-yjjlang=en` > OS 언어 > ko |
 
