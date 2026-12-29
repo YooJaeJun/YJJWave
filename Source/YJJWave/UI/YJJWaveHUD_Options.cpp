@@ -16,100 +16,94 @@ float* AYJJWaveHUD::OptionVolume(int32 Row)
 
 void AYJJWaveHUD::DrawOptions()
 {
+	// 옵션: 먹 머리띠를 두른 종이 한 장. 줄마다 이름과 조절 단추
+	const TGuardValue<bool> Style(bShopStyle, true);
 	const FYJJUILayout& L = UI();
 	const FYJJOptions& Options = FYJJOptions::Get();
-	const float Pad = L.PanelPad;
+	const AYJJWaveGameMode* Mode = GetWorld()->GetAuthGameMode<AYJJWaveGameMode>();
+	const bool bInBattle = Mode && Mode->GetScreen() == EYJJScreen::Battle;
+	const float Pad = L.OptionsPad;
 	const float RowH = L.OptionsRowH;
-	const int32 NumRows = NumVolumeRows + OptionsExtraRows;
 	const float W = L.OptionsW;
-	const float H = Pad * Triple + L.TitleText + RowH * NumRows + RowH;
-	const float X = WorldCenterVirtualX() - W * Half;
+	const float H = L.OptionsHead + Pad * Half + RowH * (NumVolumeRows + OptionsExtraRows) + Pad + L.OptionsSlabH + Pad;
+	const float X = (bInBattle ? WorldCenterVirtualX() : VirtualW * Half) - W * Half;
 	const float Y = (VirtualHeight - H) * Half;
 	DrawBox(0.f, 0.f, VirtualW, VirtualHeight, YJJUI::Shade);
-	DrawPanel(X, Y, W, H, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanel));
-	DrawLabelCentered(YJJLoc::Get(TEXT("UI.OptionsTitle")), X + W * Half, Y + Pad + L.TitleText * Half, L.TitleText, YJJUI::Highlight);
+	DrawSlip(X, Y, W, H, YJJUI::ShopPaper);
+	DrawBox(X, Y, W, L.OptionsHead, YJJUI::ShopInk);
+	DrawLabelCentered(YJJLoc::Get(TEXT("UI.OptionsTitle")), X + W * Half, Y + L.OptionsHead * Half, L.OptionsTitle, YJJUI::ShopPaper);
 
-	const float LabelX = X + Pad * Twice;
-	const float ControlX = X + Pad * Twice + L.OptionsLabelW;
-	const float ControlW = X + W - Pad * Twice - ControlX;
-	const float Button = L.OptionsButtonW;
-	float RowY = Y + Pad * Twice + L.TitleText;
-	auto RowCenter = [&]() { return RowY + RowH * Half; };
-	auto SmallButton = [&](float BX, const FString& Text, int32 Index, bool bSelected)
+	const float ControlX = X + Pad + L.OptionsLabelW;
+	const float Right = X + W - Pad;
+	const float ButtonH = RowH - L.ShopPad;
+	float RowY = Y + L.OptionsHead + Pad * Half;
+	const auto Mid = [&]() { return RowY + RowH * Half; };
+	const auto Name = [&](const TCHAR* Key) { DrawLabelLeftMiddle(YJJLoc::Get(Key), X + Pad, Mid(), L.OptionsText, YJJUI::ShopInk, 0.f, L.OptionsLabelW - L.ShopPad); };
+	// 작은 단추: 고른 것은 빨강, 손이 올라가면 빨간 테
+	const auto Small = [&](float BX, float BW, const FString& Text, int32 Index, bool bPicked)
 	{
-		const float BH = RowH - Pad;
-		DrawPanel(BX, RowY + Pad * Half, Button, BH, bSelected ? YJJUI::Highlight : YJJUI::PanelTint, FMath::RoundToInt(L.UiCard));
-		if (bSelected)
+		const float BY = Mid() - ButtonH * Half;
+		AddButton(EButton::Option, Index, BX, BY, BW, ButtonH);
+		DrawBox(BX, BY, BW, ButtonH, bPicked ? YJJUI::ShopRed : YJJUI::ShopInk);
+		DrawLabelCentered(Text, BX + BW * Half, Mid(), L.OptionsText, YJJUI::ShopPaper, BW - L.ShopPad * Half);
+		if (IsHovered(EButton::Option, Index))
 		{
-			DrawPickedFrame(BX, RowY + Pad * Half, Button, BH);
+			DrawRing(BX, BY, BW, ButtonH, L.ShopHoverW, YJJUI::ShopRed);
 		}
-		DrawLabelCentered(Text, BX + Button * Half, RowCenter(), L.MidText, YJJUI::Paper, Button - Pad * Half);
-		AddButton(EButton::Option, Index, BX, RowY + Pad * Half, Button, BH);
 	};
+	const float Button = L.OptionsButtonW;
 
-	// 볼륨 3줄: [-] 막대 [+]
+	// 볼륨 줄: [-] 막대 [+]
 	for (int32 Row = 0; Row < NumVolumeRows; ++Row)
 	{
 		const float Value = *OptionVolume(Row);
-		DrawLabelLeftMiddle(YJJLoc::Get(VolumeKeys[Row]), LabelX, RowCenter(), L.MidText, YJJUI::Paper, 0.f);
-		SmallButton(ControlX, YJJLoc::Get(TEXT("Option.Minus")), OptionVolumeDown + Row, false);
-		const float BarX = ControlX + Button + Pad;
-		const float BarW = ControlW - (Button + Pad) * Twice;
-		const float BarY = RowCenter() - L.TextBarH * Half;
-		DrawBar(BarX, BarY, BarW, L.TextBarH, Value, YJJUI::HeroBar);
-		DrawBarLabel(YJJLoc::Format(TEXT("UI.Percent"), { FMath::RoundToInt(Value * Percent) }), BarX, BarY, BarW, L.TextBarH);
-		SmallButton(ControlX + ControlW - Button, YJJLoc::Get(TEXT("Option.Plus")), OptionVolumeUp + Row, false);
+		Name(VolumeKeys[Row]);
+		Small(ControlX, Button, YJJLoc::Get(TEXT("Option.Minus")), OptionVolumeDown + Row, false);
+		Small(Right - Button, Button, YJJLoc::Get(TEXT("Option.Plus")), OptionVolumeUp + Row, false);
+		const float BarX = ControlX + Button + L.ShopPad;
+		const float BarW = Right - Button - L.ShopPad - BarX;
+		DrawLabelCentered(YJJLoc::Format(TEXT("UI.Percent"), { FMath::RoundToInt(Value * Percent) }), BarX + BarW * Half, Mid() - L.OptionsBarH, L.MidText, YJJUI::ShopInk);
+		DrawThinBar(BarX, Mid() + L.OptionsBarH * Quarter, BarW, L.OptionsBarH, Value, YJJUI::ShopRed, YJJUI::ShopPaper2);
 		RowY += RowH;
 	}
 
-	// 언어: 버튼 하나씩
-	DrawLabelLeftMiddle(YJJLoc::Get(TEXT("Option.Language")), LabelX, RowCenter(), L.MidText, YJJUI::Paper, 0.f);
+	// 언어: 단추 하나씩
+	Name(TEXT("Option.Language"));
+	const float LangW = (Right - ControlX - (NumLanguages - 1) * L.ShopPad) / NumLanguages;
+	for (int32 Index = 0; Index < NumLanguages; ++Index)
 	{
-		const float LangW = (ControlW - Pad) * Half;
-		for (int32 Index = 0; Index < NumLanguages; ++Index)
-		{
-			const FString Code = LanguageCodes[Index];
-			const bool bSelected = YJJLoc::Language() == Code;
-			const float BX = ControlX + Index * (LangW + Pad);
-			const float BH = RowH - Pad;
-			DrawPanel(BX, RowY + Pad * Half, LangW, BH, bSelected ? YJJUI::Highlight : YJJUI::PanelTint, FMath::RoundToInt(L.UiCard));
-			if (bSelected)
-			{
-				DrawPickedFrame(BX, RowY + Pad * Half, LangW, BH);
-			}
-			DrawLabelCentered(YJJLoc::Get(*(FString(TEXT("Lang.")) + Code)), BX + LangW * Half, RowCenter(), L.MidText, YJJUI::Paper, LangW - Pad);
-			AddButton(EButton::Option, OptionLanguage + Index, BX, RowY + Pad * Half, LangW, BH);
-		}
-		RowY += RowH;
+		const FString Code = LanguageCodes[Index];
+		Small(ControlX + Index * (LangW + L.ShopPad), LangW, YJJLoc::Get(*(FString(TEXT("Lang.")) + Code)), OptionLanguage + Index, YJJLoc::Language() == Code);
 	}
+	RowY += RowH;
 
-	// 해상도: ◀ 1920 x 1080 ▶
-	DrawLabelLeftMiddle(YJJLoc::Get(TEXT("Option.Resolution")), LabelX, RowCenter(), L.MidText, YJJUI::Paper, 0.f);
-	{
-		SmallButton(ControlX, YJJLoc::Get(TEXT("Option.Prev")), OptionResolutionPrev, false);
-		const FIntPoint Size = FYJJOptions::Resolutions().IsValidIndex(Options.Resolution)
-			? FYJJOptions::Resolutions()[Options.Resolution]
-			: FIntPoint(FMath::RoundToInt(ScreenSize.X), FMath::RoundToInt(ScreenSize.Y));
-		DrawLabelCentered(YJJLoc::Format(TEXT("UI.Resolution"), { Size.X, Size.Y }), ControlX + ControlW * Half, RowCenter(), L.MidText, YJJUI::Paper);
-		SmallButton(ControlX + ControlW - Button, YJJLoc::Get(TEXT("Option.Next")), OptionResolutionNext, false);
-		RowY += RowH;
-	}
+	// 해상도: < 1920 x 1080 >
+	Name(TEXT("Option.Resolution"));
+	Small(ControlX, Button, YJJLoc::Get(TEXT("Option.Prev")), OptionResolutionPrev, false);
+	Small(Right - Button, Button, YJJLoc::Get(TEXT("Option.Next")), OptionResolutionNext, false);
+	const FIntPoint Size = FYJJOptions::Resolutions().IsValidIndex(Options.Resolution)
+		? FYJJOptions::Resolutions()[Options.Resolution]
+		: FIntPoint(FMath::RoundToInt(ScreenSize.X), FMath::RoundToInt(ScreenSize.Y));
+	DrawLabelCentered(YJJLoc::Format(TEXT("UI.Resolution"), { Size.X, Size.Y }), (ControlX + Right) * Half, Mid(), L.OptionsText, YJJUI::ShopInk);
+	RowY += RowH + Pad;
 
 	// 닫기 (판 중이면 왼쪽에 포기 → 월드맵)
-	const AYJJWaveGameMode* Mode = GetWorld()->GetAuthGameMode<AYJJWaveGameMode>();
-	const bool bInBattle = Mode && Mode->GetScreen() == EYJJScreen::Battle;
 	const float CloseW = L.OptionsCloseW;
-	const float CloseX = bInBattle ? X + W * Half + Pad * Half : X + (W - CloseW) * Half;
+	const float CloseX = bInBattle ? Right - CloseW : X + (W - CloseW) * Half;
+	const auto Slab = [&](float SX, const TCHAR* Key, int32 Index, const FLinearColor& Color)
+	{
+		AddButton(EButton::Option, Index, SX, RowY, CloseW, L.OptionsSlabH);
+		DrawSlab(SX, RowY, CloseW, L.OptionsSlabH, YJJLoc::Get(Key), L.OptionsText, Color, YJJUI::ShopPaper);
+		if (IsHovered(EButton::Option, Index))
+		{
+			DrawRing(SX, RowY, CloseW, L.OptionsSlabH, L.ShopHoverW, YJJUI::ShopRed);
+		}
+	};
 	if (bInBattle)
 	{
-		const float GiveUpX = X + W * Half - Pad * Half - CloseW;
-		DrawPanel(GiveUpX, RowY + Pad * Half, CloseW, RowH - Pad, YJJUI::Bad, FMath::RoundToInt(L.UiCard));
-		DrawLabelCentered(YJJLoc::Get(TEXT("Option.GiveUp")), GiveUpX + CloseW * Half, RowCenter(), L.MidText, YJJUI::Paper, CloseW - Pad);
-		AddButton(EButton::Option, OptionGiveUp, GiveUpX, RowY + Pad * Half, CloseW, RowH - Pad);
+		Slab(X + Pad, TEXT("Option.GiveUp"), OptionGiveUp, YJJUI::ShopInk);
 	}
-	DrawPanel(CloseX, RowY + Pad * Half, CloseW, RowH - Pad, YJJUI::PanelTint, FMath::RoundToInt(L.UiCard));
-	DrawLabelCentered(YJJLoc::Get(TEXT("Option.Close")), CloseX + CloseW * Half, RowCenter(), L.MidText, YJJUI::Paper, CloseW - Pad);
-	AddButton(EButton::Option, OptionClose, CloseX, RowY + Pad * Half, CloseW, RowH - Pad);
+	Slab(CloseX, TEXT("Option.Close"), OptionClose, YJJUI::ShopRed);
 }
 
 void AYJJWaveHUD::HandleOption(int32 Index)

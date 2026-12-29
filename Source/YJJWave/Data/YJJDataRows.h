@@ -306,8 +306,6 @@ struct FYJJHeroRow : public FTableRowBase
 
 	UPROPERTY() int32 Order = 0;
 	UPROPERTY() FString DescKey;
-	/** 얼굴 그림 (UI.png 칸) */
-	UPROPERTY() int32 Portrait = -1;
 	/** 액티브 스킬 3개 (Skills.csv 이름, 단축키 Z·X·C) */
 	UPROPERTY() FString Skill1;
 	UPROPERTY() FString Skill2;

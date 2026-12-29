@@ -584,7 +584,7 @@ void AYJJWaveHUD::DrawWaveInfo(float CenterX, float Top)
 	const float W = FMath::Max(TitleW, NameW + MostItems * Item) + Pad * Twice;
 	const float H = Pad * Twice + L.SmallText + L.PreviewGap + YJJLane::Count * L.PreviewIcon;
 	const float X = FMath::Min(CenterX - W * Half, VirtualW - L.ShopTagRight - W);
-	DrawPanel(X, Top, W, H, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanelDark));
+	DrawPanel(X, Top, W, H, YJJUI::PanelTint);
 	DrawLabel(Title, X + W * Half, Top + Pad, L.SmallText, YJJUI::ShopPink, Half);
 	for (int32 Lane = 0; Lane < YJJLane::Count; ++Lane)
 	{

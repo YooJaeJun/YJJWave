@@ -455,7 +455,6 @@ struct FYJJHeroDef
 	FName Id;
 	int32 Unit = INDEX_NONE;
 	FString DescKey;
-	int32 Portrait = INDEX_NONE;
 	/** 액티브 스킬 (Skills.csv 번호, 단축키 Z·X·C 순서) */
 	TArray<int32> Skills;
 };

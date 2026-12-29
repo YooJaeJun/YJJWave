@@ -118,12 +118,12 @@ void AYJJWaveHUD::LoadArt()
 	CampShadowTexture = Mipped[MipCampShadows];
 	ShopTexture = Mipped[MipShop];
 	PosterTexture = Mipped[MipPoster];
+	SpotTexture = Mipped[MipSpots];
 	const FString MenuGround = GroundFileFor(0, false);
-	const TArray<FString> FlatFiles = { MenuGround, FString(WorldMapFile) };
+	const TArray<FString> FlatFiles = { MenuGround };
 	const TArray<UTexture2D*> Flat = FYJJTextureLoader::LoadMany(FlatFiles, false);
 	GroundTextures.Add(MenuGround, Flat[0]);
 	GroundTexture = Flat[0];
-	WorldMapTexture = Flat[1];
 	UnitAtlas.Init(UnitTexture, UI().UnitCell);
 	SmoothAtlas.Init(SmoothUnitTexture, UI().SmoothCell);
 	BigUnitTextures.Reset();
@@ -295,7 +295,7 @@ void AYJJWaveHUD::FinishPendingArt()
 void AYJJWaveHUD::LogArtMemory(const TCHAR* Why) const
 {
 	int64 Base = 0;
-	for (const UTexture2D* Texture : { UnitTexture.Get(), SmoothUnitTexture.Get(), FxTexture.Get(), BuildingTexture.Get(), BuildingShadowTexture.Get(), CampShadowTexture.Get(), UiTexture.Get(), PropTexture.Get(), WorldMapTexture.Get(), ShopTexture.Get(), PosterTexture.Get() })
+	for (const UTexture2D* Texture : { UnitTexture.Get(), SmoothUnitTexture.Get(), FxTexture.Get(), BuildingTexture.Get(), BuildingShadowTexture.Get(), CampShadowTexture.Get(), UiTexture.Get(), PropTexture.Get(), SpotTexture.Get(), ShopTexture.Get(), PosterTexture.Get() })
 	{
 		Base += FYJJTextureLoader::MemoryBytes(Texture);
 	}
@@ -610,14 +610,6 @@ void AYJJWaveHUD::DrawRing(float X, float Y, float W, float H, float Thick, cons
 	DrawBox(X - Thick, Y + H, W + Thick * Twice, Thick, Color);
 	DrawBox(X - Thick, Y, Thick, H, Color);
 	DrawBox(X + W, Y, Thick, H, Color);
-}
-
-void AYJJWaveHUD::DrawPickedFrame(float X, float Y, float W, float H)
-{
-	const FYJJUILayout& L = UI();
-	// 얇은 금테 + 바깥 옅은 빛. 깜빡이지 않아 눈에 덜 띄지만 테가 또렷해 고른 칸은 확실히 보인다
-	DrawRing(X - L.PickedFrameW, Y - L.PickedFrameW, W + L.PickedFrameW * Twice, H + L.PickedFrameW * Twice, L.PickedGlowW, YJJUI::WithAlpha(YJJUI::Highlight, L.PickedGlowAlpha));
-	DrawRing(X, Y, W, H, L.PickedFrameW, YJJUI::Highlight);
 }
 
 void AYJJWaveHUD::DrawClickFlash()

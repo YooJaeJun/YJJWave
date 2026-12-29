@@ -645,7 +645,6 @@ void FYJJGameDatabase::LoadHeroes()
 		Def.Id = Name;
 		Def.Unit = FindUnit(Name.ToString(), TEXT("Heroes.csv"));
 		Def.DescKey = Row.DescKey;
-		Def.Portrait = Row.Portrait;
 		for (const FString* SkillName : { &Row.Skill1, &Row.Skill2, &Row.Skill3 })
 		{
 			const int32 Skill = Skills.IndexOfByPredicate([SkillName](const FYJJSkillDef& Skill) { return Skill.Id == FName(**SkillName); });

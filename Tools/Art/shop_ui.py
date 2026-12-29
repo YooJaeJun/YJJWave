@@ -17,10 +17,17 @@ TEETH = (440, 80, 944, 90)         # 종이 아래 톱니 28개
 DOTS = (440, 100, 944, 106)        # 차림표 점선 56개
 WEAR = (440, 128, 952, 384)        # 잉크가 덜 묻은 자국
 RING = (440, 400, 760, 720)        # 둥근 도장 테
+DISC = (440, 740, 696, 996)        # 꽉 찬 동그라미 (별 도장·특성 별·지도 자리)
 POSTER_CELL = 1024
 TICKET = (512, 304)                # 영웅 식권 그림
 CROPS = ((2.0, .47, .27), (1.8, .5, .36), (1.8, .52, .33), (1.7, .42, .28))   # 영웅마다 배율, 얼굴 가운데 x·y
 PAPER, PAPER2 = (243, 235, 216), (228, 217, 192)
+INK, DIM = (26, 23, 21), (136, 126, 110)
+SPOT = 512                         # 지도 자리 칸 (게임에서 지름 360 짜리 자리)
+SPOT_R, SPOT_LINE = 165, 7         # 지역 그림 반지름과 먹 테 (게임 단위)
+SPOT_COLS, SPOT_ROWS = 4, 2
+# 지역 차례 (Regions.csv Order) → 배경 그림, 오려 낼 왼쪽 자리(배경 높이 비율), 적 진지 그림, 진지 높이
+SPOTS = (("PaintForest", .33, "Nest", 230), ("PaintMountain", .44, "Den", 170), ("PaintGraveyard", .16, "Spire", 230))
 
 
 def _noise(rn, w, h, c):
@@ -72,6 +79,46 @@ def shop():
     ring = Image.new("L", (w * 2, w * 2), 0)
     ImageDraw.Draw(ring).ellipse([8, 8, w * 2 - 9, w * 2 - 9], outline=255, width=16)
     out.paste(_white(np.asarray(ring.resize((w, w), Image.LANCZOS)).astype(float) * _worn(rn, w, w)), RING[:2])
+    w = DISC[2] - DISC[0]
+    disc = Image.new("L", (w * 4, w * 4), 0)
+    ImageDraw.Draw(disc).ellipse([8, 8, w * 4 - 9, w * 4 - 9], fill=255)
+    out.paste(_white(np.asarray(disc.resize((w, w), Image.LANCZOS)).astype(float)), DISC[:2])
+    return out
+
+
+def map_spots():
+    """배달 지도의 둥근 자리: 지역마다 배경 그림을 동그랗게 오리고 적 진지를 세운다. 마지막 칸은 아직 없는 곳"""
+    k = 2
+    n = SPOT * k
+    q = n / 360
+    out = Image.new("RGBA", (SPOT * SPOT_COLS, SPOT * SPOT_ROWS), (0, 0, 0, 0))
+
+    def place(cell, index):
+        small = cell.convert("RGBa").resize((SPOT, SPOT), Image.LANCZOS).convert("RGBA")
+        out.paste(small, (index % SPOT_COLS * SPOT, index // SPOT_COLS * SPOT))
+
+    def ellipse(d, r, **kw):
+        d.ellipse([n / 2 - r * q, n / 2 - r * q, n / 2 + r * q, n / 2 + r * q], **kw)
+
+    for index, (back, left, camp, tall) in enumerate(SPOTS):
+        cell = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+        ellipse(ImageDraw.Draw(cell), SPOT_R + SPOT_LINE, fill=INK + (255,))
+        art = Image.open(os.path.join(APPROVED, back + ".png")).convert("RGB")
+        side = round(SPOT_R * 2 * q)
+        x = round(left * art.height)
+        art = art.crop((x, 0, x + art.height, art.height)).resize((side, side), Image.LANCZOS)
+        mask = Image.new("L", (side, side), 0)
+        ImageDraw.Draw(mask).ellipse([0, 0, side - 1, side - 1], fill=255)
+        cell.paste(art, (round(n / 2 - side / 2), round(n / 2 - side / 2)), mask)
+        body = Image.open(os.path.join(APPROVED, "Build_%s.png" % camp)).convert("RGBA")
+        body = body.crop(body.getchannel("A").getbbox())
+        s = tall * q / body.height
+        body = body.convert("RGBa").resize((round(body.width * s), round(tall * q)), Image.LANCZOS).convert("RGBA")
+        cell.alpha_composite(body, (round(n / 2 - body.width / 2), round(n / 2 + (SPOT_R - 70) * q - body.height)))
+        place(cell, index)
+    cell = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    ellipse(ImageDraw.Draw(cell), SPOT_R + SPOT_LINE, fill=(204, 188, 154, 255), outline=DIM + (255,), width=round(6 * q))
+    place(cell, SPOT_COLS * SPOT_ROWS - 1)
     return out
 
 

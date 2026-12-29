@@ -457,15 +457,15 @@ Recipe.ArmorSuyuk,갑옷 수육,Armor Suyuk,
 Recipe.ArmorSuyukDesc,아군 체력 +10%,Allies HP +10%,
 Recipe.Kalguksu,후루룩 칼국수,Slurp Noodles,
 Recipe.KalguksuDesc,아군 이동 속도 +10%,Allies move +10%,
-Recipe.Haejang,선지 해장국,Blood Hangover Soup,
+Recipe.Haejang,선지 해장국,Hangover Soup,
 Recipe.HaejangDesc,아군 공격력 +10%,Allies damage +10%,
-Recipe.GoldTteok,금가루 떡국,Gold Rice Cake Soup,
+Recipe.GoldTteok,금가루 떡국,Gold Tteokguk,
 Recipe.GoldTteokDesc,금화 +25%,Gold +25%,
-Recipe.FireSkewer,불화살 꼬치,Fire Arrow Skewers,
+Recipe.FireSkewer,불화살 꼬치,Fire Skewers,
 Recipe.FireSkewerDesc,궁수 공격 속도 +15%,Archers attack speed +15%,
-Recipe.Samgyetang,보양 삼계탕,Ginseng Chicken Soup,
+Recipe.Samgyetang,보양 삼계탕,Samgyetang,
 Recipe.SamgyetangDesc,졸병 체력 +20%,Grunts HP +20%,
-Recipe.Galbijjim,매운 갈비찜,Spicy Braised Ribs,
+Recipe.Galbijjim,매운 갈비찜,Spicy Ribs,
 Recipe.GalbijjimDesc,망치 대장 공격력 +20%,Hammer Bosses damage +20%,
 Recipe.Bibimbap,고소한 비빔밥,Nutty Bibimbap,
 Recipe.BibimbapDesc,아군 공격 속도 +10%,Allies attack speed +10%,
@@ -573,3 +573,44 @@ HeroTag.HeroCook,국자를 쥔 요리사,Holds the ladle,영웅 창 세로 소�
 HeroTag.HeroPot,냄비를 던지는 사람,Throws the pots,영웅 창 세로 소개
 HeroTag.HeroSpice,제일 매운 포수,Hottest gunner,영웅 창 세로 소개
 Shop.Options,옵션,Options,오른쪽 위 꼬리표
+Shop.Needs,드는 영혼,Cost,특성 창
+Shop.Have,가진 영혼,You have,특성 창
+Shop.TakenCount,찍은 별,Stars taken,특성 창
+Shop.Linked,이어진 별,Connected stars,특성 창
+Shop.Learned,찍음,Taken,특성 창 이어진 별 옆
+Shop.NotYet,아직,Not yet,특성 창 이어진 별 옆
+Perk.Take,찍기,Take,특성 창 단추
+Perk.KeystoneMark,특,K,특성 창 쐐기 동그라미 안 한 글자
+Shop.Coins,금화 {0},{0} gold,병영 창 값
+Shop.BuildCost,짓기,Build,병영 창
+Shop.Every,나오는 때,Spawns,병영 창
+Shop.EveryValue,{0}초마다 {1}명,{1} every {0}s,병영 창
+Shop.Neighbor,이웃 효과,Neighbor bonus,병영 창
+Shop.NextTo,{0} 옆,Next to {0},병영 창 이웃 효과
+Shop.OutOf,{0}/{1},{0}/{1},창 제목 옆 숫자
+Shop.LoadoutHead,출전 식권,Loadout,병영 창 왼쪽 제목
+Shop.DexHead,요리 도감,Dishes,도감 창 제목
+Shop.SpellHead,장착 주문,Equipped,주문 창 왼쪽 제목
+Shop.Ingredients,들어가는 양념,Ingredients,도감 창
+Shop.Receipt,영수증,Receipt,결과 창
+Shop.Won,돌파,Won,결과 창 도장
+Shop.Lost,실패,Lost,결과 창 도장
+Shop.ResHeat,곰탕 {0}단계,Heat {0},결과 창
+Shop.ResKills,쓰러뜨린 적,Foes felled,결과 창
+Shop.ResCount,{0}마리,{0},결과 창
+Shop.ResFallen,쓰러진 졸병,Troops lost,결과 창
+Shop.ResHead,{0}명,{0},결과 창
+Shop.ResTime,걸린 시간,Time,결과 창
+Shop.ResAce,오늘의 에이스,Ace of the day,결과 창
+Shop.ResAceValue,{0} {1}킬,"{0}, {1} kills",결과 창
+Shop.ResScore,점수,Score,결과 창
+Shop.ResPlace,{0} ({1}위),{0} (#{1}),결과 창 점수와 순위
+Shop.ResHeatUp,다음 곰탕,Heat up,결과 창
+Shop.ResHeatValue,{0}단계 적+{1}% 보상+{2}%,{0}  foes+{1}% loot+{2}%,결과 창
+Shop.ResHero,새 영웅,New hero,결과 창
+Shop.ResStock,다음 판 뼈 육수,Bones next run,결과 창
+Shop.ResSouls,받은 영혼,Souls earned,결과 창
+Shop.ResGain,+{0},+{0},결과 창
+Shop.Star,별,S,별 도장 글자
+Perk.StartMark,국,S,특성 창 시작 별 글자
+Shop.Level,단계,Level,주문 창

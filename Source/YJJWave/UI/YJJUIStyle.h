@@ -65,6 +65,13 @@ namespace YJJUI
 	inline const FBox2f ShopDotsCell = FBox2f(FVector2f(440.f, 100.f), FVector2f(944.f, 106.f));
 	inline const FBox2f ShopWearCell = FBox2f(FVector2f(440.f, 128.f), FVector2f(952.f, 384.f));
 	inline const FBox2f ShopRingCell = FBox2f(FVector2f(440.f, 400.f), FVector2f(760.f, 720.f));
+	inline const FBox2f ShopDiscCell = FBox2f(FVector2f(440.f, 740.f), FVector2f(696.f, 996.f));
+	/** MapSpots.png: 지역마다 동그란 그림 한 칸 (Regions.csv 순서), 마지막 칸은 아직 없는 지역 */
+	inline constexpr float SpotCellSize = 512.f;
+	inline constexpr int32 SpotColumns = 4;
+	inline constexpr int32 SpotEmpty = 7;
+	inline constexpr float SpotCellScale = 360.f / 330.f;   // 칸 너비 / 동그라미 지름
+	inline FBox2f SpotCell(int32 Region) { const FVector2f Min(Region % SpotColumns * SpotCellSize, Region / SpotColumns * SpotCellSize); return FBox2f(Min, Min + FVector2f(SpotCellSize)); }
 	inline constexpr int32 ShopTeethCount = 28;
 	inline constexpr int32 ShopDotsCount = 28;
 	inline constexpr float PosterCellSize = 1024.f;

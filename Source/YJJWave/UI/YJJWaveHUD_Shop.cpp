@@ -189,6 +189,28 @@ void AYJJWaveHUD::DrawRail(float X, float Y, float W)
 	DrawBox(X, Y + L.ShopRailH, W, 1.f, YJJUI::ShopInk);
 }
 
+void AYJJWaveHUD::DrawDisc(float CenterX, float CenterY, float Radius, const FLinearColor& Color)
+{
+	DrawPiece(ShopTexture, YJJUI::ShopDiscCell, CenterX - Radius, CenterY - Radius, Radius * Twice, Radius * Twice, Color);
+}
+
+void AYJJWaveHUD::DrawRimDisc(float CenterX, float CenterY, float Radius, float Line, const FLinearColor& Rim, const FLinearColor& Fill)
+{
+	// 테 두른 동그라미 (두 장을 한 배치로)
+	if (!ShopTexture || !ShopTexture->GetResource())
+	{
+		return;
+	}
+	const FVector2f Full(ShopTexture->GetSizeX(), ShopTexture->GetSizeY());
+	const FBox2f& Cell = YJJUI::ShopDiscCell;
+	const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, ShopTexture, SmallBatch);
+	const FVector2f Center = ViewOffset + FVector2f(CenterX, CenterY) * ViewScale;
+	const FVector2f Outer(Radius * ViewScale);
+	const FVector2f Inner(FMath::Max(Radius - Line, 0.f) * ViewScale);
+	AddQuad(Batch, Center - Outer, Outer * Twice, Cell.Min / Full, Cell.GetSize() / Full, Rim, false);
+	AddQuad(Batch, Center - Inner, Inner * Twice, Cell.Min / Full, Cell.GetSize() / Full, Fill, false);
+}
+
 void AYJJWaveHUD::DrawThinBar(float X, float Y, float W, float H, float Fraction, const FLinearColor& Color, const FLinearColor& Back)
 {
 	DrawBox(X, Y, W, H, Back);

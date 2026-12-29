@@ -50,6 +50,7 @@ void AYJJWaveHUD::DrawCutscene()
 	{
 		return;
 	}
+	const TGuardValue<bool> Style(bShopStyle, true);
 	const FYJJUILayout& L = UI();
 	const float Pad = L.PanelPad;
 	const float Left = L.SidePanelW;
@@ -61,7 +62,7 @@ void AYJJWaveHUD::DrawCutscene()
 	if (Line->bTitle)
 	{
 		DrawChapterCard(*Line, Mode->CutsceneTime());
-		DrawLabel(YJJLoc::Get(TEXT("Cut.Hint")), VirtualW - Pad, VirtualHeight - L.CutBarH * Half - L.TinyText * Half, L.TinyText, YJJUI::Muted, 1.f);
+		DrawLabel(YJJLoc::Get(TEXT("Cut.Hint")), VirtualW - Pad, VirtualHeight - L.CutBarH * Half - L.TinyText * Half, L.TinyText, YJJUI::ShopDimPaper, 1.f);
 		return;
 	}
 
@@ -70,34 +71,26 @@ void AYJJWaveHUD::DrawCutscene()
 	const float BoxH = L.CutBoxH;
 	const float BoxX = Left + (Width - BoxW) * Half;
 	const float BoxY = VirtualHeight - L.CutBarH - BoxH - Pad;
-	DrawPanel(BoxX, BoxY, BoxW, BoxH, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanelDark));
+	DrawSlip(BoxX, BoxY, BoxW, BoxH + L.ShopTear, YJJUI::ShopPaper);
 
-	// 초상화: 화자 유닛의 숨쉬기 그림
+	// 초상화: 화자 유닛 (식권에 그리는 그림과 같다)
 	const float Portrait = L.CutPortrait;
 	const float PX = BoxX + Pad;
 	const float PY = BoxY + BoxH - Portrait - Pad;
 	if (Line->Speaker != INDEX_NONE)
 	{
-		const FYJJUnitDef& Def = YJJData::Unit(Line->Speaker);
-		const FYJJAtlas& Atlas = AtlasFor(Def);
-		if (Atlas.Texture && Atlas.Texture->GetResource())
-		{
-			const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, Atlas.Texture, 1);
-			const FYJJAnimRange& Idle = AnimFor(Def, EYJJAnim::Idle);
-			const int32 Frame = Idle.LoopFrame(Mode->CutsceneTime(), L.AnimIdleFps, 0.f);
-			AddQuad(Batch, ViewOffset + FVector2f(PX, PY) * ViewScale, FVector2f(Portrait * ViewScale), Atlas.UV(Frame, RowFor(Def)), Atlas.CellUV, FLinearColor::White, Def.Team == EYJJTeam::Enemy);
-		}
+		DrawTicketUnit(Line->Speaker, PX + Portrait * Half, PY + Portrait, Portrait, FLinearColor::White);
 	}
 
 	// 이름 + 대사 (글자가 하나씩 나온다)
 	const float TextX = PX + Portrait + Pad;
 	const float TextW = BoxX + BoxW - Pad - TextX;
 	const FString Name = Line->Speaker != INDEX_NONE ? YJJLoc::Get(YJJData::Unit(Line->Speaker).NameKey) : FString();
-	DrawLabel(Name, TextX, BoxY + Pad, L.MidText, Line->Speaker != INDEX_NONE && YJJData::Unit(Line->Speaker).Team == EYJJTeam::Enemy ? YJJUI::BossText : YJJUI::Highlight, 0.f, TextW);
+	DrawLabel(Name, TextX, BoxY + Pad, L.MidText, Line->Speaker != INDEX_NONE && YJJData::Unit(Line->Speaker).Team == EYJJTeam::Enemy ? YJJUI::ShopRed : YJJUI::ShopDim, 0.f, TextW);
 	const FString& Full = YJJLoc::Get(Line->TextKey);
 	const int32 Shown = FMath::Clamp(FMath::FloorToInt(Mode->CutsceneTime() * L.CutTypeSpeed), 0, Full.Len());
-	DrawLabel(Full.Left(Shown), TextX, BoxY + Pad * Twice + L.MidText, L.BigText, YJJUI::Paper, 0.f, TextW);
-	DrawLabel(YJJLoc::Get(TEXT("Cut.Hint")), BoxX + BoxW - Pad, BoxY + BoxH - Pad - L.TinyText, L.TinyText, YJJUI::Muted, 1.f);
+	DrawLabel(Full.Left(Shown), TextX, BoxY + Pad * Twice + L.MidText, L.BigText, YJJUI::ShopInk, 0.f, TextW);
+	DrawLabel(YJJLoc::Get(TEXT("Cut.Hint")), BoxX + BoxW - Pad, BoxY + BoxH - Pad - L.TinyText, L.TinyText, YJJUI::ShopDim, 1.f);
 }
 
 void AYJJWaveHUD::DrawChapterCard(const FYJJCutLine& Line, float Time)
@@ -118,18 +111,18 @@ void AYJJWaveHUD::DrawChapterCard(const FYJJCutLine& Line, float Time)
 		return;
 	}
 	const float TitleY = VirtualHeight * L.CutTitleY;
-	DrawLabelCentered(Lines[0], CenterX, TitleY, L.TitleText * L.CutTitleScale, YJJUI::WithAlpha(YJJUI::Highlight, TitleAlpha), Width - L.TextPad * Twice);
+	DrawLabelCentered(Lines[0], CenterX, TitleY, L.TitleText * L.CutTitleScale, YJJUI::WithAlpha(YJJUI::ShopPaper, TitleAlpha), Width - L.TextPad * Twice);
 	// 제목 아래 가는 줄
 	const float RuleW = Width * L.CutRuleW;
 	const float RuleY = TitleY + L.TitleText * L.CutTitleScale * Half + L.CutSubGap;
-	DrawBox(CenterX - RuleW * Half, RuleY, RuleW, L.CutRuleH, YJJUI::WithAlpha(YJJUI::Highlight, TitleAlpha * L.CutRuleAlpha));
+	DrawBox(CenterX - RuleW * Half, RuleY, RuleW, L.CutRuleH, YJJUI::WithAlpha(YJJUI::ShopRed, TitleAlpha));
 
 	float Y = RuleY + L.CutSubGap + L.MidText * Half;
 	for (int32 Index = 1; Index < Lines.Num(); ++Index)
 	{
 		for (const FString& Wrapped : WrapText(Lines[Index], L.MidText, Width * L.CutSubW))
 		{
-			DrawLabelCentered(Wrapped, CenterX, Y, L.MidText, YJJUI::WithAlpha(YJJUI::Paper, SubAlpha), Width - L.TextPad * Twice);
+			DrawLabelCentered(Wrapped, CenterX, Y, L.MidText, YJJUI::WithAlpha(YJJUI::ShopDimPaper, SubAlpha), Width - L.TextPad * Twice);
 			Y += L.TipLineH;
 		}
 	}

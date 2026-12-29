@@ -200,7 +200,7 @@ void AYJJWaveHUD::DrawTalks()
 	// 나타났다 사라진다
 	const float Fade = FMath::Max(L.BubbleFade, KINDA_SMALL_NUMBER);
 	const float Alpha = FMath::Clamp(FMath::Min(TalkNow.Age / Fade, (Line.Duration - TalkNow.Age) / Fade), 0.f, 1.f);
-	DrawPanel(X, Y, W, H, YJJUI::WithAlpha(YJJUI::PanelTint, Alpha), FMath::RoundToInt(L.UiPanelDark));
+	DrawPanel(X, Y, W, H, YJJUI::WithAlpha(YJJUI::PanelTint, Alpha));
 	TalkTop = Y;
 	TalkBottom = Y + H;
 	DrawLabel(Name, X + PadX, Y + PadY, L.BubbleNameText, YJJUI::WithAlpha(Speaker.Team == EYJJTeam::Enemy ? YJJUI::ShopHot : YJJUI::ShopPink, Alpha));

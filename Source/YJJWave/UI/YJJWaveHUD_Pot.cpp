@@ -263,7 +263,7 @@ void AYJJWaveHUD::DrawUnitInfo()
 	const float H = Portrait + Pad * Twice;
 	const float X = WorldCenterVirtualX() - W * Half;
 	const float Y = VirtualHeight - H - L.HeroBarMargin;
-	DrawPanel(X, Y, W, H, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanelDark));
+	DrawPanel(X, Y, W, H, YJJUI::PanelTint);
 	// 얼굴 자리: 고른 유닛 그림 그대로 (전장에서 보이는 모습과 같게)
 	DrawUnitPortrait(Units.Type[Slot], X + Pad, Y + Pad, Portrait);
 	const float TX = X + Pad + Portrait + Pad;
@@ -349,7 +349,7 @@ void AYJJWaveHUD::DrawSpellTooltip()
 	const float H = Pad * Twice + LineH * Lines.Num();
 	const float X = FMath::Min(Mouse.X + L.TipOffset, VirtualW - W);
 	const float Y = FMath::Clamp(Mouse.Y - H - L.TipOffset, 0.f, VirtualHeight - H);
-	DrawPanel(X, Y, W, H, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanelDark));
+	DrawPanel(X, Y, W, H, YJJUI::PanelTint);
 	for (int32 Line = 0; Line < Lines.Num(); ++Line)
 	{
 		DrawValueLabel(Lines[Line].Key, X + Pad, Y + Pad + LineH * Line, L.SmallText, Lines[Line].Value, W - Pad * Twice);
@@ -400,7 +400,7 @@ void AYJJWaveHUD::DrawPotTooltip()
 	const float H = Pad * Twice + LineH * Lines.Num();
 	const float X = FMath::Min(Mouse.X + L.TipOffset, VirtualW - W);
 	const float Y = FMath::Clamp(Mouse.Y - H - L.TipOffset, 0.f, VirtualHeight - H);
-	DrawPanel(X, Y, W, H, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanelDark));
+	DrawPanel(X, Y, W, H, YJJUI::PanelTint);
 	for (int32 Line = 0; Line < Lines.Num(); ++Line)
 	{
 		DrawValueLabel(Lines[Line].Key, X + Pad, Y + Pad + LineH * Line, L.SmallText, Lines[Line].Value, W - Pad * Twice);

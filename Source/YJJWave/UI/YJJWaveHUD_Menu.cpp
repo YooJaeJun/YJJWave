@@ -1,4 +1,4 @@
-﻿// 타이틀 ("국거리 디펜스") → 월드맵 (지역 7곳, 지금은 숲지·공동묘지만 열림) → 전투
+﻿// 첫 화면 ("국거리 디펜스") → 월드맵 → 전투, 그리고 월드맵 위 전체 화면 창의 공통 틀
 #include "CanvasTypes.h"
 #include "Data/YJJGameData.h"
 #include "Data/YJJLoc.h"
@@ -8,16 +8,6 @@
 #include "UI/YJJUIStyle.h"
 #include "UI/YJJWaveHUD.h"
 #include "YJJWaveGameMode.h"
-
-void AYJJWaveHUD::DrawTexture(UTexture2D* Texture, float X, float Y, float W, float H, const FLinearColor& Color)
-{
-	if (!Texture || !Texture->GetResource())
-	{
-		return;
-	}
-	const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, Texture, 1);
-	AddQuad(Batch, ViewOffset + FVector2f(X, Y) * ViewScale, FVector2f(W, H) * ViewScale, FVector2f::ZeroVector, FVector2f::UnitVector, Color, false);
-}
 
 void AYJJWaveHUD::DrawUnitSprite(int32 Unit, float CenterX, float FootY, float Size, bool bFaceLeft)
 {
@@ -54,350 +44,6 @@ void AYJJWaveHUD::DrawUnitPortrait(int32 Unit, float X, float Y, float Box)
 	// 따로 그린 초상화는 전장 그림과 달라 보여서, 칸 안에 전장과 같은 유닛 그림을 세운다
 	const FYJJUILayout& L = UI();
 	DrawUnitSprite(Unit, X + Box * Half, Y + Box * L.PortraitFootY, Box * L.PortraitUnitScale, false);
-}
-
-void AYJJWaveHUD::DrawMenuButton(EButton Kind, int32 Index, float X, float Y, float W, float H, const FString& Text, bool bHighlight)
-{
-	const FYJJButton* Hover = ButtonAt(ToVirtual(MouseScreen()));
-	const bool bHover = Hover && Hover->Kind == static_cast<int32>(Kind) && Hover->Index == Index && Hover->Rect.Min == FVector2f(X, Y);
-	const FLinearColor Tint = bHighlight ? YJJUI::Highlight : (bHover ? FMath::Lerp(YJJUI::PanelTint, YJJUI::Highlight, Half) : YJJUI::PanelTint);
-	DrawPanel(X, Y, W, H, Tint, FMath::RoundToInt(UI().UiCard));
-	// 금테 포커스는 패드로 고를 때만 (마우스면 손 가는 곳이 곧 포커스라 테가 거슬린다)
-	if (bHighlight && bPadInput)
-	{
-		DrawPickedFrame(X, Y, W, H);
-	}
-	DrawLabelCentered(Text, X + W * Half, Y + H * Half, UI().MidText, YJJUI::Paper, W - UI().PanelPad);
-	AddButton(Kind, Index, X, Y, W, H);
-}
-
-void AYJJWaveHUD::DrawTitle()
-{
-	const FYJJUILayout& L = UI();
-	const float CenterX = VirtualW * Half;
-
-	// 바닥: 첫 스테이지 땅을 화면 가득 (가로세로 비율 그대로 가운데를 잘라, 도트 하나 = 화면 정수 px), 살짝 어둡게
-	UTexture2D* Ground = GroundFor(0);
-	if (Ground && Ground->GetResource())
-	{
-		const FVector2f Tex(Ground->GetSizeX(), Ground->GetSizeY());
-		const FVector2f Dots = Tex / FMath::Max(L.GroundDot, 1.f);
-		const float PerDot = FMath::Max(FMath::Max(FMath::CeilToFloat(ScreenSize.Y / Dots.Y), FMath::CeilToFloat(ScreenSize.X / Dots.X)), 1.f);
-		const FVector2f UVSize = ScreenSize / PerDot / Dots;
-		const FYJJQuadBatch Batch = BeginPointBatch(Canvas->Canvas, Ground, 1);
-		AddQuad(Batch, ViewOffset, ScreenSize, (FVector2f::UnitVector - UVSize) * Half, UVSize, FLinearColor::White, false);
-	}
-	DrawBox(0.f, 0.f, VirtualW, VirtualHeight, YJJUI::WithAlpha(YJJUI::Ink, L.TitleShade));
-
-	// 가운데 아래 마지막 냄비 (김이 오른다), 양옆에 졸병 무리와 해골 무리가 노려본다
-	const float PotSize = L.TitlePotSize;
-	const float PotFoot = VirtualHeight * L.TitlePotY;
-	if (BuildingAtlas.Texture && FxAtlas.Texture)
-	{
-		const FVector2f PotTopLeft(CenterX - PotSize * Half, PotFoot - PotSize * L.PotAnchorY);
-		{
-			const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, BuildingAtlas.Texture, SmallBatch);
-			AddQuad(Batch, ViewOffset + PotTopLeft * ViewScale, FVector2f(PotSize * ViewScale), BuildingAtlas.UV(FMath::RoundToInt(L.PotCell), 0), BuildingAtlas.CellUV, FLinearColor::White, false);
-		}
-		const int32 Puffs = FMath::RoundToInt(L.PotSteamPuffs);
-		const FYJJQuadBatch Steam = BeginPointBatch(Canvas->Canvas, FxAtlas.Texture, Puffs);
-		const FVector2f Rim = PotTopLeft + FVector2f(PotSize * Half, PotSize * L.PotRimY);
-		for (int32 Index = 0; Index < Puffs; ++Index)
-		{
-			const float Phase = FMath::Frac(AnimClock * Half + static_cast<float>(Index) / FMath::Max(Puffs, 1));
-			const float Puff = PotSize * L.TitleSteamScale * FMath::Lerp(Half, 1.f, Phase);
-			const FVector2f Spot = Rim + FVector2f(FMath::Sin(Phase * FullTurn + Index) * PotSize * PotSteamSpread, -PotSize * L.TitleSteamRise * Phase);
-			AddQuad(Steam, ViewOffset + (Spot - FVector2f(Puff * Half)) * ViewScale, FVector2f(Puff * ViewScale), FxAtlas.UV(FMath::RoundToInt(L.FxSteam)), FxAtlas.CellUV, YJJUI::WithAlpha(FLinearColor::White, L.PotSteamAlpha * FMath::Sin(Phase * UE_PI)), false);
-		}
-	}
-	const int32 Grunt = YJJData::Buildings().Num() > 0 ? YJJData::Building(0).Unit : INDEX_NONE;
-	// 첫 스테이지 적(멧돼지)이 맞선다 (예전 해골 그림은 지금 화풍과 안 맞는다)
-	const int32 Skeleton = YJJData::Units().IndexOfByPredicate([](const FYJJUnitDef& Def) { return Def.Id == TitleEnemyUnit; });
-	const int32 Rows = FMath::RoundToInt(L.TitleArmyRows);
-	const int32 Cols = FMath::RoundToInt(L.TitleArmyCols);
-	for (int32 Row = 0; Row < Rows; ++Row)
-	{
-		const float FootY = VirtualHeight * L.TitleArmyY + Row * L.TitleArmyRowGap;
-		for (int32 Col = 0; Col < Cols; ++Col)
-		{
-			const float Offset = PotSize * Half + L.TitleArmyGap * (Col + Half) + Row * L.TitleArmyGap * Half;
-			DrawUnitSprite(Grunt, CenterX - Offset, FootY, L.TitleUnitSize, false);
-			DrawUnitSprite(Skeleton, CenterX + Offset, FootY, L.TitleUnitSize, true);
-		}
-	}
-
-	// 제목 + 한 줄
-	const float TitleY = VirtualHeight * L.TitleLogoY;
-	DrawLabelCentered(YJJLoc::Get(TEXT("Title.Name")), CenterX, TitleY, L.TitleLogoSize, YJJUI::Highlight, VirtualW - L.PanelPad * Quadruple);
-	DrawLabelCentered(YJJLoc::Get(TEXT("Title.Tagline")), CenterX, TitleY + L.TitleLogoSize * Half + L.TitleTaglineGap, L.BigText, YJJUI::Paper);
-
-	// 버튼: 시작 · 옵션 · 종료
-	const float W = L.TitleButtonW;
-	const float H = L.TitleButtonH;
-	float Y = VirtualHeight * L.TitleButtonsY;
-	DrawMenuButton(EButton::TitleStart, 0, CenterX - W * Half, Y, W, H, YJJLoc::Get(TEXT("Title.Start")), true);
-	Y += H + L.TitleButtonGap;
-	DrawMenuButton(EButton::OpenOptions, 0, CenterX - W * Half, Y, W, H, YJJLoc::Get(TEXT("UI.Options")), false);
-	Y += H + L.TitleButtonGap;
-	DrawMenuButton(EButton::TitleQuit, 0, CenterX - W * Half, Y, W, H, YJJLoc::Get(TEXT("Title.Quit")), false);
-	DrawLabel(YJJLoc::Get(TEXT("Title.Hint")), VirtualW - L.PanelPad, VirtualHeight - L.PanelPad - L.TinyText, L.TinyText, YJJUI::Muted, 1.f);
-}
-
-void AYJJWaveHUD::DrawWorldMap()
-{
-	const FYJJUILayout& L = UI();
-	const AYJJWaveGameMode* Mode = GetWorld()->GetAuthGameMode<AYJJWaveGameMode>();
-	if (!Mode)
-	{
-		return;
-	}
-	FVector2f MapOrigin, MapSize;
-	MapFit(MapOrigin, MapSize);
-	DrawBox(0.f, 0.f, VirtualW, VirtualHeight, YJJUI::MapSea);
-	DrawTexture(WorldMapTexture, MapOrigin.X, MapOrigin.Y, MapSize.X, MapSize.Y, FLinearColor::White);
-
-	// 아직 없는 지역은 구름이 덮는다 (천천히 일렁인다). 열리면 걷힌다
-	if (FxAtlas.Texture)
-	{
-		const int32 Puffs = FMath::RoundToInt(L.RegionCloudPuffs);
-		const FYJJQuadBatch Batch = BeginPointBatch(Canvas->Canvas, FxAtlas.Texture, Puffs * YJJData::Regions().Num());
-		for (const FYJJRegionDef& Region : YJJData::Regions())
-		{
-			if (Region.bOpen)
-			{
-				continue;
-			}
-			const FVector2f P = MapOrigin + Region.MapPos * MapSize;
-			for (int32 Index = 0; Index < Puffs * RegionCloudLayers; ++Index)
-			{
-				// 가운데 하나 + 안쪽·바깥 고리 (겹쳐 짙게), 번호마다 다른 박자로 부풀었다 줄었다
-				const int32 Slot = Index % Puffs;
-				const float Angle = Slot * FullTurn / FMath::Max(Puffs - 1, 1) + Index;
-				const float Ring = Slot == 0 ? 0.f : L.RegionCloudRadius * (Slot % Alternate ? Half : 1.f);
-				const float Breath = 1.f + FMath::Sin(AnimClock * L.RegionCloudSpeed + Index) * L.RegionCloudBreath;
-				const float Size = L.RegionCloudSize * Breath;
-				const FVector2f Spot = P + FVector2f(FMath::Cos(Angle) * Ring * L.RegionCloudWide, FMath::Sin(Angle) * Ring);
-				AddQuad(Batch, ViewOffset + (Spot - FVector2f(Size * Half)) * ViewScale, FVector2f(Size * ViewScale), FxAtlas.UV(FMath::RoundToInt(L.FxSteam)), FxAtlas.CellUV, FLinearColor::White, false);
-			}
-		}
-	}
-	// 창이 열려 있으면 지도 그림만 (이름·깃발·머리글이 창 뒤로 비치지 않게)
-	if (MapPanel != EYJJMapPanel::None)
-	{
-		return;
-	}
-	// 지역 이름 (어두운 띠 위), 잠긴 곳은 "준비 중"
-	for (const FYJJRegionDef& Region : YJJData::Regions())
-	{
-		const FVector2f P = MapOrigin + Region.MapPos * MapSize;
-		const FString Name = YJJLoc::Get(Region.NameKey);
-		float NameW = 0.f;
-		MakeFont(Name, L.BigText, 1.f, 0.f, NameW);
-		const float BandW = NameW + L.PanelPad * Twice;
-		const float BandY = P.Y - L.RegionLabelLift - L.BigText * Half - L.PanelPad * Half;
-		DrawPanel(P.X - BandW * Half, BandY, BandW, L.BigText + L.PanelPad, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanelDark));
-		DrawLabelCentered(Name, P.X, P.Y - L.RegionLabelLift, L.BigText, Region.bOpen ? YJJUI::Highlight : YJJUI::Muted);
-		if (!Region.bOpen)
-		{
-			DrawLabelCentered(YJJLoc::Get(TEXT("Map.Soon")), P.X, P.Y, L.MidText, YJJUI::Ink);
-		}
-	}
-
-	// 스테이지 깃발 (킹덤러쉬식): 새 곳은 빨간 깃발(통통 뛴다), 깬 곳은 파란 깃발, 잠긴 곳은 회색. 발밑에 이름과 별
-	const TConstArrayView<FYJJStageDef> Stages = YJJData::Stages();
-	const FVector2f Mouse = ToVirtual(MouseScreen());
-	const float Pulse = Half + Half * FMath::Sin(AnimClock * L.GlowSpeed);
-	for (int32 Stage = 0; Stage < Stages.Num(); ++Stage)
-	{
-		const FVector2f P = MapOrigin + Stages[Stage].MapPos * MapSize;
-		const bool bOpen = Mode->IsStageOpen(Stage);
-		const bool bCleared = Mode->StageStars(Stage) > 0;
-		// P = 깃대가 꽂힌 흙더미 자리. 깃발 그림은 그 위로 선다
-		// 깃대 밑동이 P (땅)에 꽂힌다. 떠 있지 않게 발밑에 그림자, 새 곳은 깃발만 바람에 살랑 (통통 뛰지 않는다)
-		const FVector2f FlagCenter = P - FVector2f(0.f, L.StageFlagSize * Half);
-		const bool bHover = bOpen && FVector2f::Distance(Mouse, FlagCenter) <= L.StageFlagSize * Half;
-		const float Size = L.StageFlagSize * (bHover ? L.StageNodeHover : 1.f);
-		const bool bNew = bOpen && !bCleared;
-		const int32 Flag = FMath::RoundToInt(!bOpen ? L.UiFlagLocked : bCleared ? L.UiFlagCleared : L.UiFlagNew);
-		if (FxAtlas.Texture)
-		{
-			const FYJJQuadBatch Shadow = BeginPointBatch(Canvas->Canvas, FxAtlas.Texture, 1);
-			const float SW = Size * L.StageFlagShadowW;
-			AddQuad(Shadow, ViewOffset + (P - FVector2f(SW * Half, SW * L.BuildingShadowHeight * Half)) * ViewScale, FVector2f(SW, SW * L.BuildingShadowHeight) * ViewScale, FxAtlas.UV(FMath::RoundToInt(L.FxShadow)), FxAtlas.CellUV, FLinearColor(1.f, 1.f, 1.f, L.BuildingShadowAlpha), false);
-		}
-		const float Sway = bNew ? FMath::Sin(AnimClock * L.StageFlagBobSpeed) * L.StageFlagSway : 0.f;
-		if (UiAtlas.Texture)
-		{
-			// 밑동을 축으로 살짝 기울인다 (밑동은 땅에 그대로)
-			const FYJJQuadBatch FlagBatch = BeginBatch(Canvas->Canvas, UiAtlas.Texture, 1);
-			// 흙더미 가운데(StageFlagFootX·StageFlagFoot)가 P = 그림자 가운데에 오게 칸을 옮긴다
-			const FVector2f Pivot = P + FVector2f(Size * (Half - L.StageFlagFootX), -Size * (L.StageFlagFoot - Half)).GetRotated(FMath::RadiansToDegrees(Sway));
-			AddQuadRotated(FlagBatch, ViewOffset + Pivot * ViewScale, FVector2f(Size * ViewScale), Sway, UiAtlas.UV(Flag), UiAtlas.CellUV, bNew ? FMath::Lerp(FLinearColor::White, YJJUI::Highlight, Pulse * L.StageFlagGlow) : FLinearColor::White, false);
-		}
-		// 이름 + 별 (어두운 띠 위)
-		const FString Name = YJJLoc::Get(Stages[Stage].NameKey);
-		float NameW = 0.f;
-		MakeFont(Name, L.SmallText, 1.f, 0.f, NameW);
-		const int32 MaxStars = FMath::RoundToInt(L.ResultStarCount);
-		const float Star = L.StageStarSize;
-		const float BandW = FMath::Max(NameW, MaxStars * Star) + L.PanelPad * Twice;
-		const float BandY = P.Y + L.StageNameGap;
-		DrawPanel(P.X - BandW * Half, BandY, BandW, L.SmallText + Star + L.PanelPad, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanelDark));
-		DrawLabelCentered(Name, P.X, BandY + L.PanelPad * Half + L.SmallText * Half, L.SmallText, bOpen ? YJJUI::Paper : YJJUI::Muted);
-		const float StarsLeft = P.X - MaxStars * Star * Half;
-		for (int32 Index = 0; Index < MaxStars; ++Index)
-		{
-			const bool bEarned = Index < Mode->StageStars(Stage);
-			DrawIcon(FMath::RoundToInt(L.UiStar), StarsLeft + Index * Star, BandY + L.PanelPad * Half + L.SmallText, Star, bEarned ? YJJUI::PerkTaken : YJJUI::WithAlpha(YJJUI::Ink, L.ResultStarEmptyAlpha));
-		}
-		const int32 StageHeat = YJJMeta::StageHeat(Mode->GetProgress(), Stage);
-		// 깬 곳: 곰탕 단계와 이 스테이지 고유 전리품 모은 수
-		int32 Taken = 0;
-		int32 Total = 0;
-		YJJMeta::StageTrophies(Mode->GetProgress(), Stage, Taken, Total);
-		if (StageHeat > 0)
-		{
-			DrawLabelCentered(Total > 0 ? YJJLoc::Format(TEXT("Map.StageHeatTrophy"), { StageHeat, Taken, Total }) : YJJLoc::Format(TEXT("Map.StageHeat"), { StageHeat }), P.X, BandY + L.SmallText + Star + L.PanelPad + L.SmallText * Half, L.SmallText, YJJUI::Highlight);
-		}
-		if (bOpen && MapPanel == EYJJMapPanel::None)
-		{
-			AddButton(EButton::WorldStage, Stage, P.X - Size * Half, P.Y - Size, Size, Size + L.StageNameGap + L.SmallText + Star + L.PanelPad);
-		}
-	}
-
-	// 머리글 + 타이틀로
-	const float Pad = L.PanelPad;
-	// 머리글은 어두운 판 위에 (지도 가장자리 구름이 희어서)
-	DrawPanel(Pad, Pad, L.MapHeaderW, L.TitleText + L.SmallText + L.TextPad * Twice + Pad, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanelDark));
-	DrawLabel(YJJLoc::Get(TEXT("Map.Title")), Pad + L.TextPad, Pad + L.TextPad, L.TitleText, YJJUI::Highlight);
-	DrawLabel(YJJLoc::Get(TEXT("Map.Hint")), Pad + L.TextPad, Pad + L.TextPad + L.TitleText + Pad, L.SmallText, YJJUI::Paper, 0.f, L.MapHeaderW - L.TextPad * Twice);
-	DrawMenuButton(EButton::WorldBack, 0, VirtualW - Pad - L.TitleButtonW, Pad, L.TitleButtonW, L.TitleButtonH, YJJLoc::Get(TEXT("Map.Back")), false);
-}
-
-void AYJJWaveHUD::MapFit(FVector2f& OutOrigin, FVector2f& OutSize) const
-{
-	// 그림 비율을 지킨다. 화면을 꽉 채우려면(cover) 넘치는 쪽이 잘리는데, 지역·스테이지 자리(+여백)가 잘리면 그만큼 덜 키운다
-	const FYJJUILayout& L = UI();
-	const FVector2f Art = WorldMapTexture ? FVector2f(WorldMapTexture->GetSizeX(), WorldMapTexture->GetSizeY()) : FVector2f(VirtualW, VirtualHeight);
-	FVector2f Min(1.f), Max(0.f);
-	for (const FYJJRegionDef& Region : YJJData::Regions())
-	{
-		Min = FVector2f::Min(Min, Region.MapPos);
-		Max = FVector2f::Max(Max, Region.MapPos);
-	}
-	for (const FYJJStageDef& Stage : YJJData::Stages())
-	{
-		Min = FVector2f::Min(Min, Stage.MapPos);
-		Max = FVector2f::Max(Max, Stage.MapPos);
-	}
-	const FVector2f Span = FVector2f::Max(Max - Min + FVector2f(L.MapSafeX, L.MapSafeY) * Twice, FVector2f(KINDA_SMALL_NUMBER));
-	const float Contain = FMath::Min(VirtualW / Art.X, VirtualHeight / Art.Y);
-	const float Cover = FMath::Max(VirtualW / Art.X, VirtualHeight / Art.Y);
-	const float Safe = FMath::Min(VirtualW / (Art.X * FMath::Min(Span.X, 1.f)), VirtualHeight / (Art.Y * FMath::Min(Span.Y, 1.f)));
-	const float Scale = FMath::Max(Contain, FMath::Min(Cover, Safe));
-	OutSize = Art * Scale;
-	// 가운데에 두되, 지역들 가운데가 화면 가운데에 오도록 잘림 쪽을 옮긴다
-	const FVector2f Mid = (Min + Max) * Half;
-	OutOrigin = FVector2f(VirtualW, VirtualHeight) * Half - Mid * OutSize;
-	OutOrigin.X = OutSize.X >= VirtualW ? FMath::Clamp(OutOrigin.X, VirtualW - OutSize.X, 0.f) : (VirtualW - OutSize.X) * Half;
-	OutOrigin.Y = OutSize.Y >= VirtualHeight ? FMath::Clamp(OutOrigin.Y, VirtualHeight - OutSize.Y, 0.f) : (VirtualHeight - OutSize.Y) * Half;
-}
-
-void AYJJWaveHUD::DrawMapButtons()
-{
-	// 월드맵 우측 하단: 그림 + 아래 글자 버튼 (영웅 · 주문 · 특성 · 병영 · 도감 · 랭킹). 창이 열려 있으면 왼쪽 위 닫기만
-	const FYJJUILayout& L = UI();
-	if (MapPanel != EYJJMapPanel::None)
-	{
-		if (MapPanel == EYJJMapPanel::Perks)
-		{
-			DrawMenuButton(EButton::MapClose, 0, L.BookPad, L.BookPad, L.BookCloseSize, L.BookCloseSize, BackGlyph, false);
-		}
-		return;
-	}
-	const AYJJWaveGameMode* Mode = GetWorld()->GetAuthGameMode<AYJJWaveGameMode>();
-	const int32 HeroFace = Mode && YJJData::Heroes().Num() > 0 ? YJJData::Heroes()[YJJData::HeroIndex(Mode->GetProgress().Hero)].Portrait : FMath::RoundToInt(L.UiHero);
-	const int32 BarracksIcon = YJJData::Buildings().Num() > 0 ? YJJData::Building(0).IconCol : FMath::RoundToInt(L.UiSword);
-	const int32 Icons[MapPanelCount] = { HeroFace, FMath::RoundToInt(L.UiMeteor), FMath::RoundToInt(L.UiBigStar), BarracksIcon, FMath::RoundToInt(L.UiPot), FMath::RoundToInt(L.UiRank) };
-	const float Size = L.MapButtonSize;
-	const float LabelH = L.MidText + L.PanelPad;
-	const float Y = VirtualHeight - L.MapButtonMargin - Size - LabelH;
-	for (int32 Index = 0; Index < MapPanelCount; ++Index)
-	{
-		const float X = VirtualW - L.MapButtonMargin - (MapPanelCount - Index) * Size - (MapPanelCount - 1 - Index) * L.MapButtonGap;
-		const bool bHover = HoverButton(EButton::MapPanel) && ButtonAt(ToVirtual(MouseScreen()))->Index == Index;
-		DrawPanel(X, Y, Size, Size, bHover ? FMath::Lerp(YJJUI::PanelTint, YJJUI::Highlight, Half) : YJJUI::PanelTint, FMath::RoundToInt(L.UiCard));
-		const float Icon = Size * L.MapButtonIcon;
-		if (Index == 0 && Mode && YJJData::Heroes().Num() > 0)
-		{
-			DrawUnitPortrait(YJJData::Heroes()[YJJData::HeroIndex(Mode->GetProgress().Hero)].Unit, X + (Size - Icon) * Half, Y + (Size - Icon) * Half, Icon);
-		}
-		else
-		{
-			DrawIcon(Icons[Index], X + (Size - Icon) * Half, Y + (Size - Icon) * Half, Icon);
-		}
-		// 글자는 버튼 아래 작은 판에
-		DrawPanel(X - L.PanelPad * Half, Y + Size - L.PanelPad, Size + L.PanelPad, LabelH, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanelDark));
-		DrawLabelCentered(YJJLoc::Get(MapPanelKeys[Index]), X + Size * Half, Y + Size - L.PanelPad + LabelH * Half, L.MidText, YJJUI::Highlight, Size);
-		AddButton(EButton::MapPanel, Index, X, Y, Size, Size + LabelH);
-	}
-}
-
-void AYJJWaveHUD::LayoutBook(int32 CenterSlots)
-{
-	// 목록·설명은 디자인 폭으로 두되, 가운데가 BookCenterMin 보다 좁아지면 둘을 같이 줄인다 (BookSideMin 비율까지)
-	const FYJJUILayout& L = UI();
-	const float Pad = L.BookPad;
-	Book.Top = Pad * Twice + L.BookCloseSize;
-	Book.Bottom = VirtualHeight - Pad;
-	const float Fit = FMath::Clamp((VirtualW - Pad * Twice - L.BookCenterMin) / (L.BookListW + L.BookInfoW), L.BookSideMin, 1.f);
-	Book.ListX = Pad;
-	Book.ListW = L.BookListW * Fit;
-	Book.InfoW = L.BookInfoW * Fit;
-	Book.InfoX = VirtualW - Pad - Book.InfoW;
-	Book.CenterW = Book.InfoX - (Book.ListX + Book.ListW);
-	Book.CenterX = Book.ListX + Book.ListW + Book.CenterW * Half;
-	// 가운데 아래 칸 줄이 가운데 폭에 들어가게, 큰 그림은 그 칸 줄(제목 글자 포함) 위에서 발이 끝나게
-	const int32 Slots = FMath::Max(CenterSlots, 1);
-	Book.SlotSize = FMath::Min(L.BookSlotSize, (Book.CenterW - Pad - (Slots - 1) * L.BookTileGap) / Slots);
-	const float SlotTop = Book.Bottom - Pad - Book.SlotSize - L.MidText - Pad;
-	Book.HeroSize = FMath::Min3(L.BookHeroSize, Book.CenterW - Pad, (SlotTop - Book.Top) / FMath::Max(L.FootAnchor, KINDA_SMALL_NUMBER));
-}
-
-void AYJJWaveHUD::DrawBookFrame(int32 CenterSlots)
-{
-	const FYJJUILayout& L = UI();
-	LayoutBook(CenterSlots);
-	DrawBox(0.f, 0.f, VirtualW, VirtualHeight, YJJUI::BookBack);
-	DrawMenuButton(EButton::MapClose, 0, L.BookPad, L.BookPad, L.BookCloseSize, L.BookCloseSize, BackGlyph, false);
-}
-
-void AYJJWaveHUD::FitBookTiles(int32 Count, float Avail, int32& OutCols, float& OutSize) const
-{
-	const FYJJUILayout& L = UI();
-	// 양옆 여백을 넉넉히 두고, 넘치면 먼저 칸을 줄이고 (최소 크기까지) 그래도 넘치면 한 줄에 하나 더
-	const float Width = Book.ListW - L.BookPad * Twice;
-	OutCols = FMath::Max(1, FMath::FloorToInt((Width + L.BookTileGap) / (L.BookTileSize + L.BookTileGap)));
-	for (;; ++OutCols)
-	{
-		const int32 Rows = FMath::DivideAndRoundUp(Count, OutCols);
-		const float FitW = (Width - (OutCols - 1) * L.BookTileGap) / OutCols;
-		const float FitH = (Avail + L.BookTileGap) / Rows - L.BookTileGap;
-		OutSize = FMath::Min3(L.BookTileSize, FitW, FitH);
-		if (OutSize >= L.BookTileMin || OutCols >= Count)
-		{
-			return;
-		}
-	}
-}
-
-void AYJJWaveHUD::FitBoxGrid(int32 Count, float Cell, float Avail, int32& OutCols, float& OutCell) const
-{
-	const FYJJUILayout& L = UI();
-	const float Width = Book.CenterW - L.BookPad * Twice;
-	OutCols = FMath::Clamp(FMath::FloorToInt((Width + L.BoxGap) / (Cell + L.BoxGap)), 1, FMath::Max(FMath::RoundToInt(L.BoxCols), 1));
-	const int32 Rows = FMath::DivideAndRoundUp(FMath::Max(Count, 1), OutCols);
-	OutCell = FMath::Min3(Cell, (Width - (OutCols - 1) * L.BoxGap) / OutCols, (Avail + L.BoxGap) / Rows - L.BoxGap);
 }
 
 float AYJJWaveHUD::BoxDotPixels(float DrawSize, float CellDots) const
@@ -441,21 +87,6 @@ void AYJJWaveHUD::DrawBoxUnit(int32 Unit, float CenterX, float FootY, const FLin
 	AddQuad(Batch, TopLeft, FVector2f(Screen), Atlas.UV(Frame, Big ? 0 : Def.AtlasRow), Atlas.CellUV, Tint, false);
 }
 
-void AYJJWaveHUD::DrawBoxBuilding(int32 Building, float CenterX, float FootY, const FLinearColor& Tint, int32 DotScale)
-{
-	if (!YJJData::Buildings().IsValidIndex(Building) || !BuildingAtlas.Texture || !BuildingAtlas.Texture->GetResource())
-	{
-		return;
-	}
-	const FYJJUILayout& L = UI();
-	const float CellDots = BuildingAtlas.CellUV.X * BuildingAtlas.Texture->GetSizeX() / FMath::Max(L.BuildingDot, 1.f);
-	// 병영 그림은 손그림 그대로라 부드럽게 (점 샘플링하면 도트처럼 깨져 보인다)
-	const float Screen = CellDots * BoxDotPixels(L.PlotDrawSize, CellDots) * DotScale;
-	const FVector2f TopLeft = SnapToScreen(FVector2f(CenterX, FootY)) - FVector2f(FMath::RoundToFloat(Screen * Half), FMath::RoundToFloat(Screen * L.PlotAnchor));
-	const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, BuildingAtlas.Texture, 1);
-	AddQuad(Batch, TopLeft, FVector2f(Screen), BuildingAtlas.UV(YJJData::Building(Building).AtlasCol, 0), BuildingAtlas.CellUV, Tint, false);
-}
-
 void AYJJWaveHUD::DrawCardBuilding(int32 Building, float CenterX, float FootY, float Size, const FLinearColor& Tint)
 {
 	if (!YJJData::Buildings().IsValidIndex(Building) || !BuildingAtlas.Texture || !BuildingAtlas.Texture->GetResource() || Size <= 0.f)
@@ -468,60 +99,542 @@ void AYJJWaveHUD::DrawCardBuilding(int32 Building, float CenterX, float FootY, f
 	AddQuad(Batch, TopLeft, FVector2f(Screen), BuildingAtlas.UV(YJJData::Building(Building).AtlasCol, 0), BuildingAtlas.CellUV, Tint, false);
 }
 
-void AYJJWaveHUD::DrawCheckMark(float Right, float Bottom)
+void AYJJWaveHUD::DrawTitle()
 {
+	// 첫 화면: 빨간 간판, 간판에 매단 식권 셋, 아래에서 졸병 떼와 짐승 떼가 솥을 사이에 두고 맞선다
+	const TGuardValue<bool> Style(bShopStyle, true);
 	const FYJJUILayout& L = UI();
-	const FVector2f Origin(Right - L.CheckMarkSize, Bottom - L.CheckMarkSize);
-	for (const bool bInk : { true, false })
+	const float CenterX = VirtualW * Half;
+	UTexture2D* Ground = GroundFor(0);
+	if (Ground && Ground->GetResource())
 	{
-		for (int32 Point = 1; Point < UE_ARRAY_COUNT(CheckMarkPoints); ++Point)
+		const FVector2f Tex(Ground->GetSizeX(), Ground->GetSizeY());
+		const float High = Tex.Y * L.SignGroundShare;
+		const float Wide = FMath::Min(High * VirtualW / VirtualHeight, Tex.X);
+		const FVector2f From((Tex.X - Wide) * Half, FMath::Clamp(Tex.Y * L.SignGroundY - High * Half, 0.f, Tex.Y - High));
+		DrawPiece(Ground, FBox2f(From, From + FVector2f(Wide, High)), 0.f, 0.f, VirtualW, VirtualHeight, FLinearColor::White);
+	}
+
+	// 양쪽 무리: 자리는 한 번 정해 두고 발 높이 차례로 그린다 (X·Y = 자리 비율, Z = 종류)
+	if (SignCrowdSpots.Num() == 0)
+	{
+		FRandomStream Spots(SignCrowdSeed);
+		for (int32 Index = 0; Index < FMath::RoundToInt(L.SignCrowd); ++Index)
 		{
-			DrawLine(Origin + FVector2f(CheckMarkPoints[Point - 1][0], CheckMarkPoints[Point - 1][1]) * L.CheckMarkSize, Origin + FVector2f(CheckMarkPoints[Point][0], CheckMarkPoints[Point][1]) * L.CheckMarkSize,
-				bInk ? YJJUI::Ink : YJJUI::Good, L.CheckMarkThick + (bInk ? L.BarBorder * Twice : 0.f));
+			SignCrowdSpots.Add(FVector3f(Spots.FRand(), Spots.FRand(), static_cast<float>(Index)));
+		}
+		SignCrowdSpots.Sort([](const FVector3f& A, const FVector3f& B) { return A.Y < B.Y; });
+	}
+	for (const FVector3f& Spot : SignCrowdSpots)
+	{
+		const int32 Index = FMath::RoundToInt(Spot.Z);
+		const bool bFoe = Index % Alternate != 0;
+		const FName Wanted = SignUnits[bFoe ? 1 : 0][Index / Alternate % SignUnitKinds];
+		const int32 Unit = YJJData::Units().IndexOfByPredicate([Wanted](const FYJJUnitDef& Def) { return Def.Id == Wanted; });
+		if (Unit == INDEX_NONE)
+		{
+			continue;
+		}
+		const float Side = FMath::Lerp(L.SignCrowdIn, L.SignCrowdOut, Spot.X);
+		DrawUnitSprite(Unit, VirtualW * (bFoe ? 1.f - Side : Side), FMath::Lerp(L.SignCrowdTop, L.SignCrowdBottom, Spot.Y), YJJData::Unit(Unit).DrawSize * L.SignUnitScale, bFoe);
+	}
+	if (BuildingAtlas.Texture && FxAtlas.Texture)
+	{
+		const float PotSize = L.TitlePotSize;
+		const FVector2f PotTopLeft(CenterX - PotSize * Half, VirtualHeight * L.TitlePotY - PotSize * L.PotAnchorY);
+		{
+			const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, BuildingAtlas.Texture, SmallBatch);
+			AddQuad(Batch, ViewOffset + PotTopLeft * ViewScale, FVector2f(PotSize * ViewScale), BuildingAtlas.UV(FMath::RoundToInt(L.PotCell), 0), BuildingAtlas.CellUV, FLinearColor::White, false);
+		}
+		const int32 Puffs = FMath::RoundToInt(L.PotSteamPuffs);
+		const FYJJQuadBatch Steam = BeginPointBatch(Canvas->Canvas, FxAtlas.Texture, Puffs);
+		const FVector2f Rim = PotTopLeft + FVector2f(PotSize * Half, PotSize * L.PotRimY);
+		for (int32 Index = 0; Index < Puffs; ++Index)
+		{
+			const float Phase = FMath::Frac(AnimClock * Half + static_cast<float>(Index) / FMath::Max(Puffs, 1));
+			const float Puff = PotSize * L.TitleSteamScale * FMath::Lerp(Half, 1.f, Phase);
+			const FVector2f Spot = Rim + FVector2f(FMath::Sin(Phase * FullTurn + Index) * PotSize * PotSteamSpread, -PotSize * L.TitleSteamRise * Phase);
+			AddQuad(Steam, ViewOffset + (Spot - FVector2f(Puff * Half)) * ViewScale, FVector2f(Puff * ViewScale), FxAtlas.UV(FMath::RoundToInt(L.FxSteam)), FxAtlas.CellUV, YJJUI::WithAlpha(FLinearColor::White, L.PotSteamAlpha * FMath::Sin(Phase * UE_PI)), false);
+		}
+	}
+
+	// 간판
+	DrawShade(0.f, 0.f, VirtualW, L.SignH, 1.f);
+	DrawBox(0.f, 0.f, VirtualW, L.SignH, YJJUI::ShopRed);
+	DrawBox(0.f, L.SignH, VirtualW, L.SignLine, YJJUI::ShopInk);
+	for (const float ScrewX : { L.SignScrewX, VirtualW - L.SignScrewX })
+	{
+		DrawDisc(ScrewX, L.SignH * Half, L.SignScrew, FMath::Lerp(YJJUI::ShopRed, YJJUI::ShopInk, Half));
+	}
+	const float Room = VirtualW - L.SignScrewX * Quadruple;
+	DrawLabelCentered(YJJLoc::Get(TEXT("Title.Name")), CenterX, L.SignNameY, L.SignName, YJJUI::ShopPaper, Room);
+	DrawLabelCentered(YJJLoc::Get(TEXT("Title.Tagline")), CenterX, L.SignTagY, L.SignTag, YJJUI::ShopPink, Room);
+
+	// 간판에 매단 식권 단추: 시작 · 옵션 · 종료
+	const TPair<EButton, const TCHAR*> Tickets[] = { { EButton::TitleStart, TEXT("Title.Start") }, { EButton::OpenOptions, TEXT("Shop.Options") }, { EButton::TitleQuit, TEXT("Title.Quit") } };
+	const int32 Count = UE_ARRAY_COUNT(Tickets);
+	const float W = L.SignTicketW;
+	const float Y = L.SignTicketY;
+	for (int32 Index = 0; Index < Count; ++Index)
+	{
+		const float X = CenterX + (Index - Count * Half) * (W + L.SignTicketGap) + L.SignTicketGap * Half;
+		const bool bMain = Index == 0;
+		AddButton(Tickets[Index].Key, 0, X, Y, W, L.SignTicketH);
+		const bool bHover = IsHovered(Tickets[Index].Key, 0);
+		for (const float StringX : { X + L.SignStringIn, X + W - L.SignStringIn })
+		{
+			DrawBox(StringX - L.SignString * Half, L.SignH + L.SignLine, L.SignString, Y - L.SignH - L.SignLine, YJJUI::ShopInk);
+		}
+		DrawSlip(X, Y, W, L.SignTicketH, bMain ? (bHover ? YJJUI::ShopRedHot : YJJUI::ShopRed) : YJJUI::ShopPaper);
+		DrawLabelCentered(YJJLoc::Get(Tickets[Index].Value), X + W * Half, Y + (L.SignTicketH - L.ShopTear) * Half, L.SignTicketText, bMain ? YJJUI::ShopPaper : YJJUI::ShopInk, W - L.ShopPad * Twice);
+		if (bHover)
+		{
+			DrawRing(X, Y, W, L.SignTicketH - L.ShopTear, L.ShopHoverW, bMain ? YJJUI::ShopInk : YJJUI::ShopRed);
+		}
+	}
+
+	// 오른쪽 아래 조작 안내
+	const FString Hint = YJJLoc::Get(TEXT("Title.Hint"));
+	float HintW = 0.f;
+	MakeFont(Hint, L.SmallText, 1.f, 0.f, HintW);
+	const float PlateW = HintW + L.ShopPad * Twice;
+	const float PlateH = L.SmallText + L.ShopPad;
+	DrawBox(VirtualW - PlateW, VirtualHeight - PlateH, PlateW, PlateH, YJJUI::ShopInk);
+	DrawLabelCentered(Hint, VirtualW - PlateW * Half, VirtualHeight - PlateH * Half, L.SmallText, YJJUI::ShopDimPaper);
+}
+
+float AYJJWaveHUD::MapFit() const
+{
+	// 지도 동그라미 크기: 좁은 화면에서는 가로 비율만큼 (SpotMin 까지) 줄인다
+	return FMath::Clamp(VirtualW / DesignWidth, UI().SpotMin, 1.f);
+}
+
+void AYJJWaveHUD::DrawRoute(const FVector2f& From, const FVector2f& To, float Bend, bool bOpen)
+{
+	// 지역 사이 길: 살짝 휜 줄. 아직 못 가는 길은 끊긴 줄
+	const FYJJUILayout& L = UI();
+	FVector2f Before = From;
+	for (int32 Step = 1; Step <= RouteSteps; ++Step)
+	{
+		const float T = static_cast<float>(Step) / RouteSteps;
+		const FVector2f Now = FMath::Lerp(From, To, T) + FVector2f(FMath::Sin(T * UE_PI) * Bend, 0.f);
+		if (bOpen || Step / RouteDash % Alternate == 0)
+		{
+			DrawLine(Before, Now, bOpen ? YJJUI::ShopRed : YJJUI::ShopDim, bOpen ? L.RouteW : L.RouteDotW);
+		}
+		Before = Now;
+	}
+}
+
+void AYJJWaveHUD::DrawStageSpot(int32 Stage, const FVector2f& At, float Fit)
+{
+	// 스테이지 하나: 동그란 지역 그림, 그 아래를 덮는 이름표 (이름, 곰탕·전리품, 별 도장 셋)
+	const FYJJUILayout& L = UI();
+	const AYJJWaveGameMode* Mode = GetWorld()->GetAuthGameMode<AYJJWaveGameMode>();
+	const FYJJStageDef& Def = YJJData::Stages()[Stage];
+	const bool bOpen = Mode->IsStageOpen(Stage);
+	const int32 Stars = Mode->StageStars(Stage);
+	const float R = L.SpotR * Fit;
+	const float W = L.SpotSlipW * Fit;
+	const float H = L.SpotSlipH * Fit;
+	const float X = At.X - W * Half;
+	const float Y = At.Y + R - L.SpotSlipUp * Fit;
+	if (bOpen)
+	{
+		AddButton(EButton::WorldStage, Stage, At.X - R, At.Y - R, R * Twice, Y + H - At.Y + R);
+		if (IsHovered(EButton::WorldStage, Stage))
+		{
+			DrawDisc(At.X, At.Y, R + L.SpotRing * Twice * Fit, YJJUI::ShopRed);
+		}
+	}
+	const float Tone = bOpen ? 1.f : L.SpotLockTint;
+	const float Cell = R * Twice * YJJUI::SpotCellScale;
+	DrawPiece(SpotTexture, YJJUI::SpotCell(Def.Region), At.X - Cell * Half, At.Y - Cell * Half, Cell, Cell, FLinearColor(Tone, Tone, Tone, 1.f));
+
+	const float Head = L.SpotSlipHead * Fit;
+	const float Pad = L.ShopPad * Fit;
+	DrawSlip(X, Y, W, H, bOpen ? YJJUI::ShopPaper : YJJUI::ShopSpent);
+	DrawBox(X, Y, W, Head, !bOpen ? YJJUI::ShopCool : (Stars > 0 ? YJJUI::ShopInk : YJJUI::ShopRed));
+	DrawLabelCentered(YJJLoc::Get(Def.NameKey), At.X, Y + Head * Half, L.SpotName * Fit, YJJUI::ShopPaper, W - Pad * Twice);
+	const int32 MaxStars = FMath::RoundToInt(L.ResultStarCount);
+	const float DotStep = L.SpotDotStep * Fit;
+	const float DotR = L.SpotDotR * Fit;
+	const float NoteY = Y + L.SpotNoteY * Fit;
+	const float DotsX = X + W - Pad - DotR - (MaxStars - 1) * DotStep;
+	for (int32 Index = 0; Index < MaxStars; ++Index)
+	{
+		DrawRimDisc(DotsX + Index * DotStep, NoteY, DotR, L.SpotDotLine, bOpen ? YJJUI::ShopRed : YJJUI::ShopDim, Index < Stars ? YJJUI::ShopRed : (bOpen ? YJJUI::ShopPaper : YJJUI::ShopSpent));
+	}
+	int32 Taken = 0;
+	int32 Total = 0;
+	YJJMeta::StageTrophies(Mode->GetProgress(), Stage, Taken, Total);
+	const int32 Heat = YJJMeta::StageHeat(Mode->GetProgress(), Stage);
+	const FString Note = !bOpen ? YJJLoc::Get(TEXT("Book.Locked")) : Heat <= 0 ? FString() : Total > 0 ? YJJLoc::Format(TEXT("Map.StageHeatTrophy"), { Heat, Taken, Total }) : YJJLoc::Format(TEXT("Map.StageHeat"), { Heat });
+	DrawLabelLeftMiddle(Note, X + Pad, NoteY, L.SpotNote * Fit, YJJUI::ShopDim, 0.f, DotsX - DotR - X - Pad * Twice);
+}
+
+void AYJJWaveHUD::DrawWorldMap()
+{
+	// 월드맵: 종이 한 장. 동그란 지역 그림들을 빨간 길이 잇는다
+	const TGuardValue<bool> Style(bShopStyle, true);
+	const FYJJUILayout& L = UI();
+	const AYJJWaveGameMode* Mode = GetWorld()->GetAuthGameMode<AYJJWaveGameMode>();
+	DrawBox(0.f, 0.f, VirtualW, VirtualHeight, YJJUI::ShopPoster);
+	if (!Mode || MapPanel != EYJJMapPanel::None)
+	{
+		return;
+	}
+	DrawBox(0.f, 0.f, VirtualW, L.ShopBand, YJJUI::ShopRed);
+	DrawBox(0.f, VirtualHeight - L.ShopBand, VirtualW, L.ShopBand, YJJUI::ShopRed);
+	const TConstArrayView<FYJJStageDef> Stages = YJJData::Stages();
+	const TConstArrayView<FYJJRegionDef> Regions = YJJData::Regions();
+	const FVector2f Paper(VirtualW, VirtualHeight);
+	const float Fit = MapFit();
+
+	// 길: 스테이지를 차례로 잇고, 그 뒤로 아직 없는 지역까지
+	TArray<TPair<FVector2f, bool>> Stops;
+	for (int32 Stage = 0; Stage < Stages.Num(); ++Stage)
+	{
+		Stops.Emplace(Stages[Stage].MapPos * Paper, Mode->IsStageOpen(Stage));
+	}
+	for (const FYJJRegionDef& Region : Regions)
+	{
+		if (!Region.bOpen)
+		{
+			Stops.Emplace(Region.MapPos * Paper, false);
+		}
+	}
+	for (int32 Index = 1; Index < Stops.Num(); ++Index)
+	{
+		DrawRoute(Stops[Index - 1].Key, Stops[Index].Key, Index % Alternate ? -L.RouteBend : L.RouteBend, Stops[Index].Value);
+	}
+
+	// 아직 없는 지역: 빈 동그라미에 "준비 중" 도장
+	const float EmptyR = L.SpotEmptyR * Fit;
+	for (const FYJJRegionDef& Region : Regions)
+	{
+		if (Region.bOpen)
+		{
+			continue;
+		}
+		const FVector2f At = Region.MapPos * Paper;
+		const float Cell = EmptyR * Twice * YJJUI::SpotCellScale;
+		DrawPiece(SpotTexture, YJJUI::SpotCell(YJJUI::SpotEmpty), At.X - Cell * Half, At.Y - Cell * Half, Cell, Cell, FLinearColor::White);
+		DrawLabelCentered(YJJLoc::Get(Region.NameKey), At.X, At.Y - L.SpotEmptyNameY * Fit, L.SpotEmptyName * Fit, YJJUI::ShopDim, EmptyR * Twice - L.ShopPad * Twice);
+		const float StampY = At.Y + L.SpotEmptyStampY * Fit;
+		PushTurn(At.X, StampY, -L.SpotTilt, Fit);
+		DrawStamp(YJJLoc::Get(TEXT("Map.Soon")), At.X, StampY, L.SpotEmptyStamp, YJJUI::ShopDim, YJJUI::ShopPosterName);
+		PopTurn();
+	}
+	for (int32 Stage = 0; Stage < Stages.Num(); ++Stage)
+	{
+		DrawStageSpot(Stage, Stops[Stage].Key, Fit);
+	}
+
+	// 머리글: 왼쪽 위 제목, 오른쪽 위 영혼, 왼쪽 아래 돌아가기
+	const float X = L.MapTitleX;
+	DrawLabelLeftMiddle(YJJLoc::Get(TEXT("Map.Title")), X, L.MapTitleY, L.MapTitle, YJJUI::ShopInk, 0.f, VirtualW * Half - X);
+	DrawLabelLeftMiddle(YJJLoc::Get(TEXT("Map.Hint")), X, L.MapHintY, L.MapHintText, YJJUI::ShopDim, 0.f, VirtualW * Quarter);
+	DrawLabelLeftMiddle(YJJLoc::Format(TEXT("Shop.Souls"), { FormatCount(Mode->GetProgress().Souls) }), VirtualW - X, L.MapSoulY, L.MapSoulText, YJJUI::ShopRed, 1.f, VirtualW * Quarter);
+	DrawBackText(EButton::WorldBack, X, VirtualW * Quarter);
+}
+
+void AYJJWaveHUD::DrawMapButtons()
+{
+	// 월드맵 오른쪽 아래: 걸이에 걸린 창 식권 여섯 (영웅 · 주문 · 특성 · 병영 · 도감 · 랭킹)
+	if (MapPanel != EYJJMapPanel::None)
+	{
+		return;
+	}
+	const TGuardValue<bool> Style(bShopStyle, true);
+	const FYJJUILayout& L = UI();
+	const AYJJWaveGameMode* Mode = GetWorld()->GetAuthGameMode<AYJJWaveGameMode>();
+	const int32 Icons[MapPanelCount] = { INDEX_NONE, FMath::RoundToInt(L.UiMeteor), FMath::RoundToInt(L.UiBigStar), INDEX_NONE, FMath::RoundToInt(L.UiPot), FMath::RoundToInt(L.UiRank) };
+	const float W = L.RailTicketW;
+	const float H = L.RailTicketH;
+	const float Total = MapPanelCount * W + (MapPanelCount - 1) * L.RailTicketGap;
+	const float Left = VirtualW - L.RailRight - Total;
+	const float Y = L.RailY + L.ShopTicketHang;
+	DrawRail(Left - L.RailEnd, L.RailY, Total + L.RailEnd * Twice);
+	for (int32 Index = 0; Index < MapPanelCount; ++Index)
+	{
+		const float X = Left + Index * (W + L.RailTicketGap);
+		const float StripY = Y + H - L.ShopTear - L.RailStrip;
+		AddButton(EButton::MapPanel, Index, X, Y, W, H);
+		const bool bHover = IsHovered(EButton::MapPanel, Index);
+		DrawSlip(X, Y, W, H, YJJUI::ShopPaper);
+		if (static_cast<EYJJMapPanel>(Index) == EYJJMapPanel::Heroes && Mode && YJJData::Heroes().Num() > 0)
+		{
+			// 출전 중인 영웅 얼굴 (식권 위쪽을 꽉 채운다)
+			const FBox2f Face = YJJUI::PosterTicketCell(YJJData::HeroIndex(Mode->GetProgress().Hero));
+			const float Tall = StripY - Y;
+			const float Wide = Tall * Face.GetSize().X / Face.GetSize().Y;
+			const float Cut = Wide > W ? Face.GetSize().X * (1.f - W / Wide) * Half : 0.f;
+			DrawPiece(PosterTexture, FBox2f(Face.Min + FVector2f(Cut, 0.f), Face.Max - FVector2f(Cut, 0.f)), X, Y, W, Tall, FLinearColor::White);
+		}
+		else if (static_cast<EYJJMapPanel>(Index) == EYJJMapPanel::Barracks && YJJData::Buildings().Num() > 0)
+		{
+			DrawTicketUnit(YJJData::Building(0).Unit, X + W * Half, StripY - L.ShopPad * Quarter, L.RailIcon, FLinearColor::White);
+		}
+		else
+		{
+			DrawIcon(Icons[Index], X + (W - L.RailIcon) * Half, Y + L.RailIconY, L.RailIcon);
+		}
+		DrawBox(X, StripY, W, L.RailStrip, bHover ? YJJUI::ShopRed : YJJUI::ShopInk);
+		DrawLabelCentered(YJJLoc::Get(MapPanelKeys[Index]), X + W * Half, StripY + L.RailStrip * Half, L.RailText, YJJUI::ShopPaper, W - L.ShopPad);
+		if (bHover)
+		{
+			DrawRing(X, Y, W, H - L.ShopTear, L.ShopHoverW, YJJUI::ShopRed);
 		}
 	}
 }
 
-void AYJJWaveHUD::DrawBoxCell(int32 Index, float X, float Y, float Size, bool bPicked, bool bEquipped, bool bLocked, TFunctionRef<void(float, float, const FLinearColor&)> DrawSprite)
+// ---------------------------------------------------------------------------------------------
+// 전체 화면 창 공통: 왼쪽 식권 줄 · 가운데 칸 · 오른쪽 차림표
+
+void AYJJWaveHUD::LayoutBook()
 {
+	// 가운데가 BookCenterMin 보다 좁아지면 양옆을 같이 줄인다 (BookSideMin 비율까지)
 	const FYJJUILayout& L = UI();
-	const bool bHover = HoverButton(EButton::BookPick) && ButtonAt(ToVirtual(MouseScreen()))->Index == Index;
-	DrawPanel(X, Y, Size, Size, bPicked ? YJJUI::Highlight : (bHover ? FMath::Lerp(YJJUI::PanelTint, YJJUI::Highlight, Half) : YJJUI::PanelTint), FMath::RoundToInt(L.UiCard));
-	if (bPicked)
-	{
-		DrawPickedFrame(X, Y, Size, Size);
-	}
-	// 잠긴 것은 그림자만 (무엇이 있는지는 보이게)
-	DrawSprite(X + Size * Half, Y + Size * L.BoxFoot, bLocked ? YJJUI::WithAlpha(YJJUI::Ink, L.BoxLockedAlpha) : FLinearColor::White);
-	if (bEquipped)
-	{
-		// 그림(발이 아래쪽)을 가리지 않게 오른쪽 위에
-		DrawCheckMark(X + Size - L.PanelPad, Y + L.PanelPad + L.CheckMarkSize);
-	}
-	AddButton(EButton::BookPick, Index, X, Y, Size, Size);
+	Book.Fit = FMath::Clamp((VirtualW - L.BookCenterMin) / (L.BookListW + L.BookInfoW), L.BookSideMin, 1.f);
+	Book.ListW = L.BookListW * Book.Fit;
+	Book.InfoW = L.BookInfoW * Book.Fit;
+	Book.InfoX = VirtualW - Book.InfoW;
+	Book.TextX = Book.InfoX + L.WinInfoX * Book.Fit;
+	Book.TextRight = VirtualW - L.WinInfoX * Book.Fit;
+	Book.CenterX = (Book.ListW + Book.InfoX) * Half;
+	Book.CenterW = Book.InfoX - Book.ListW;
 }
 
-void AYJJWaveHUD::DrawPartyRow(int32 Index, float X, float Y, float W, float H, const FString& Name, const FString& Sub, bool bPicked, TFunctionRef<void(float, float, const FLinearColor&)> DrawSprite)
+void AYJJWaveHUD::DrawBackText(EButton Kind, float X, float W)
+{
+	// "ESC 돌아가기": 글자뿐인 단추
+	const FYJJUILayout& L = UI();
+	AddButton(Kind, 0, X, L.ShopBackY - L.ShopBackH * Half, W * Half, L.ShopBackH);
+	DrawLabelLeftMiddle(YJJLoc::Get(TEXT("Shop.Back")), X, L.ShopBackY, L.ShopNoteText, IsHovered(Kind, 0) ? YJJUI::ShopRed : YJJUI::ShopDim, 0.f, W * Half);
+}
+
+void AYJJWaveHUD::DrawHeadPair(const FString& Head, const FString& Note, float X0, float X1, const FLinearColor& NoteColor)
+{
+	// 줄 제목과 오른쪽 끝 숫자
+	const FYJJUILayout& L = UI();
+	float NoteW = 0.f;
+	MakeFont(Note, L.WinHeadNote, 1.f, 0.f, NoteW);
+	DrawLabelLeftMiddle(Head, X0, L.WinHeadY, L.WinHead, YJJUI::ShopInk, 0.f, X1 - X0 - NoteW - L.ShopLeaderGap);
+	DrawLabelLeftMiddle(Note, X1, L.WinHeadY, L.WinHeadNote, NoteColor, 1.f);
+}
+
+void AYJJWaveHUD::DrawBookFrame(const FString& Head, const FString& Note, bool bInfo)
 {
 	const FYJJUILayout& L = UI();
-	DrawPanel(X, Y, W, H, bPicked ? YJJUI::Highlight : YJJUI::PanelTint, FMath::RoundToInt(L.UiCard));
-	if (bPicked)
+	LayoutBook();
+	DrawBox(0.f, 0.f, VirtualW, VirtualHeight, YJJUI::ShopPaper);
+	DrawBox(0.f, 0.f, Book.ListW, VirtualHeight, YJJUI::ShopPoster);
+	DrawBox(0.f, 0.f, VirtualW, L.ShopBand, YJJUI::ShopRed);
+	DrawBox(Book.ListW, L.ShopBand, L.ShopFrame, VirtualHeight - L.ShopBand, YJJUI::ShopInk);
+	const float Pad = L.WinPadX * Book.Fit;
+	DrawHeadPair(Head, Note, Pad, Book.ListW - Pad, YJJUI::ShopRed);
+	DrawRail(Pad - L.RailEnd, L.WinRailY, Book.ListW - Pad * Twice + L.RailEnd * Twice);
+	if (bInfo)
 	{
-		DrawPickedFrame(X, Y, W, H);
+		DrawBox(Book.InfoX, L.ShopBand, L.ShopFrame, VirtualHeight - L.ShopBand, YJJUI::ShopInk);
 	}
-	// 왼쪽 정사각 그림 자리, 오른쪽 이름 · 한 줄
-	const float Pad = L.PanelPad;
-	const float Box = FMath::Min(H - Pad * Twice, W * L.PartySpriteShare);
-	DrawPanel(X + Pad, Y + Pad, Box, H - Pad * Twice, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanelDark));
-	DrawSprite(X + Pad + Box * Half, Y + Pad + (H - Pad * Twice) * L.BoxFoot, FLinearColor::White);
-	const float TextX = X + Pad * Twice + Box;
-	const float TextW = W - (TextX - X) - Pad;
-	DrawLabel(Name, TextX, Y + H * Half - L.MidText, L.MidText, YJJUI::Paper, 0.f, TextW);
-	DrawLabel(Sub, TextX, Y + H * Half + Pad * Quarter, L.SmallText, YJJUI::Muted, 0.f, TextW);
-	if (Index != INDEX_NONE)
+	const float BackX = bInfo ? Book.TextX : Book.ListW + L.WinGridX * Book.Fit;
+	DrawBackText(EButton::MapClose, BackX, Book.TextRight - BackX);
+}
+
+void AYJJWaveHUD::DrawInfoHead(const FString& Title, const FLinearColor& Color)
+{
+	// 차림표 머리: 제목과 두 줄
+	const FYJJUILayout& L = UI();
+	const float W = Book.TextRight - Book.TextX;
+	DrawLabelLeftMiddle(Title, Book.TextX, L.WinHeadY, L.WinTitle, Color, 0.f, W);
+	DrawBox(Book.TextX, L.ShopRuleY, W, L.ShopHeadLine, YJJUI::ShopInk);
+	DrawBox(Book.TextX, L.ShopRuleY + L.ShopHeadLine + L.ShopFrame, W, Twice, YJJUI::ShopInk);
+}
+
+float AYJJWaveHUD::DrawInfoText(const FString& Text, float Y, float Size, const FLinearColor& Color)
+{
+	// 차림표 설명: 폭에 맞춰 줄을 나누고 다음 줄 높이를 돌려준다
+	const FYJJUILayout& L = UI();
+	const float W = Book.TextRight - Book.TextX;
+	for (const FString& Line : WrapText(Text, Size, W))
 	{
-		AddButton(EButton::BookPick, Index, X, Y, W, H);
+		DrawValueLabel(Line, Book.TextX, Y, Size, Color, W);
+		Y += Size + L.ShopDescStep - L.ShopNoteText;
 	}
+	return Y;
+}
+
+void AYJJWaveHUD::DrawInfoSlab(EButton Kind, const FString& Text, bool bCan, bool bMain, bool bDim)
+{
+	// 차림표 맨 아래 단추 (bCan = 눌린다, bMain = 빨강, bDim = 흐린 판에 까닭만)
+	const FYJJUILayout& L = UI();
+	const float W = Book.TextRight - Book.TextX;
+	if (bCan)
+	{
+		AddButton(Kind, 0, Book.TextX, L.ShopEquipY, W, L.ShopEquipH);
+	}
+	const FLinearColor Ready = IsHovered(Kind, 0) ? YJJUI::ShopRedHot : YJJUI::ShopRed;
+	DrawSlab(Book.TextX, L.ShopEquipY, W, L.ShopEquipH, Text, L.ShopEquipText, bDim ? YJJUI::ShopCool : (bMain ? Ready : YJJUI::ShopInk), YJJUI::ShopPaper);
+	if (bCan && !bMain && IsHovered(Kind, 0))
+	{
+		DrawRing(Book.TextX, L.ShopEquipY, W, L.ShopEquipH, L.ShopHoverW, YJJUI::ShopRed);
+	}
+}
+
+void AYJJWaveHUD::FitBoxGrid(int32 Count, int32& OutCols, float& OutCell) const
+{
+	// 칸이 가장 커지는 열 수를 고른다 (BoxCell 보다 크지 않게, 같으면 줄이 적은 쪽, 그래도 같으면 열이 적은 쪽)
+	const FYJJUILayout& L = UI();
+	const float Width = Book.CenterW - L.WinGridX * Book.Fit * Twice;
+	const float Tall = VirtualHeight - L.WinGridEnd - L.WinGridY;
+	OutCols = 1;
+	OutCell = 0.f;
+	int32 BestRows = 0;
+	for (int32 Cols = 1; Cols <= FMath::Max(FMath::RoundToInt(L.BoxCols), 1); ++Cols)
+	{
+		const int32 Rows = FMath::DivideAndRoundUp(FMath::Max(Count, 1), Cols);
+		const float Cell = FMath::Min3(L.BoxCell, (Width - (Cols - 1) * L.BoxGap) / Cols, ((Tall + L.BoxGap) / Rows - L.BoxGap) / FMath::Max(L.BoxTall, KINDA_SMALL_NUMBER));
+		if (Cell > OutCell || (Cell == OutCell && Rows < BestRows))
+		{
+			BestRows = Rows;
+			OutCols = Cols;
+			OutCell = Cell;
+		}
+	}
+}
+
+void AYJJWaveHUD::DrawBoxGrid(const FString& Head, const FString& Note, int32 Count, TFunctionRef<void(int32, float, float, float)> DrawCell)
+{
+	// 가운데 칸들: 줄 제목을 칸 줄 폭에 맞추고 칸마다 DrawCell(번호, x, y, 칸 너비)
+	const FYJJUILayout& L = UI();
+	int32 Cols = 1;
+	float Cell = L.BoxCell;
+	FitBoxGrid(Count, Cols, Cell);
+	const float Wide = Cols * Cell + (Cols - 1) * L.BoxGap;
+	const float Left = Book.CenterX - Wide * Half;
+	DrawHeadPair(Head, Note, Left, Left + Wide, YJJUI::ShopDim);
+	for (int32 Index = 0; Index < Count; ++Index)
+	{
+		DrawCell(Index, Left + Index % Cols * (Cell + L.BoxGap), L.WinGridY + Index / Cols * (Cell * L.BoxTall + L.BoxGap), Cell);
+	}
+}
+
+void AYJJWaveHUD::DrawBoxCell(int32 Index, float X, float Y, float Cell, const FString& Name, const FString& Tag, bool bPicked, bool bLocked, TFunctionRef<void(float, float, float, float, const FLinearColor&)> DrawSprite)
+{
+	const FYJJUILayout& L = UI();
+	const float H = Cell * L.BoxTall;
+	const float Strip = Cell * L.WinCellStrip;
+	const float StripY = Y + H - L.ShopTear - Strip;
+	const float Pad = Cell * L.WinCellHead;
+	AddButton(EButton::BookPick, Index, X, Y, Cell, H);
+	DrawSlip(X, Y, Cell, H, bLocked ? YJJUI::ShopSpent : YJJUI::ShopPaper);
+	// 잠긴 것은 그림자만 (무엇이 있는지는 보이게)
+	DrawSprite(X + Cell * Half, StripY - Pad * Half, Cell - Pad, StripY - Y - Pad * (1.f + Half), bLocked ? YJJUI::WithAlpha(YJJUI::ShopInk, L.WinShadow) : FLinearColor::White);
+	DrawBox(X, StripY, Cell, Strip, bPicked ? YJJUI::ShopRed : (bLocked ? YJJUI::ShopCool : YJJUI::ShopInk));
+	DrawLabelCentered(Name, X + Cell * Half, StripY + Strip * Half, Cell * L.WinCellName, YJJUI::ShopPaper, Cell - Pad * Half);
+	if (bLocked)
+	{
+		const float StampX = X + Cell * Half;
+		const float StampY = (Y + StripY) * Half;
+		PushTurn(StampX, StampY, L.WinCellTilt);
+		DrawStamp(YJJLoc::Get(TEXT("Book.Locked")), StampX, StampY, Cell * L.WinCellStamp, YJJUI::ShopDim, YJJUI::ShopSpent);
+		PopTurn();
+	}
+	if (!Tag.IsEmpty())
+	{
+		const float TagText = Cell * L.WinCellTag;
+		float TagW = 0.f;
+		MakeFont(Tag, TagText, 1.f, 0.f, TagW);
+		TagW = FMath::Min(TagW + Pad, Cell);
+		DrawBox(X + Cell - TagW, Y, TagW, TagText + Pad * Half, YJJUI::ShopRed);
+		DrawLabelCentered(Tag, X + Cell - TagW * Half, Y + (TagText + Pad * Half) * Half, TagText, YJJUI::ShopPaper, TagW);
+	}
+	if (bPicked || IsHovered(EButton::BookPick, Index))
+	{
+		DrawRing(X, Y, Cell, H - L.ShopTear, L.ShopHoverW, YJJUI::ShopRed);
+	}
+}
+
+void AYJJWaveHUD::DrawPartyTicket(int32 Slot, int32 Count, int32 Pick, const FString& Number, const FString& Name, const FString& Note, const FString& Value, TFunctionRef<void(float, float, float, float, const FLinearColor&)> DrawSprite)
+{
+	// 왼쪽 식권 줄 한 장: 번호 토막 · 그림 · 이름과 값. Pick 이 INDEX_NONE 이면 빈 자리
+	const FYJJUILayout& L = UI();
+	const float Pitch = FMath::Min(L.WinRowPitch, (VirtualHeight - L.WinRowY) / FMath::Max(Count, 1));
+	const float H = FMath::Min(L.WinRowH, Pitch - L.WinRowGap);
+	const float Y = L.WinRowY + Slot * Pitch;
+	const float X = L.WinPadX * Book.Fit;
+	const float W = Book.ListW - X * Twice;
+	const float Stub = L.WinRowNoW * Book.Fit;
+	const float Pad = L.ShopPad * Half;
+	const bool bEmpty = Pick == INDEX_NONE;
+	const bool bPicked = !bEmpty && Pick == BookView;
+	DrawSlip(X, Y, W, H, bEmpty ? YJJUI::ShopSpent : YJJUI::ShopPaper);
+	DrawBox(X, Y, Stub, H - L.ShopTear, bPicked ? YJJUI::ShopRed : (bEmpty ? YJJUI::ShopCool : YJJUI::ShopInk));
+	DrawLabelCentered(Number, X + Stub * Half, Y + (H - L.ShopTear) * Half, L.WinRowNo * Book.Fit, YJJUI::ShopPaper, Stub - Pad);
+	const float TextX = X + W * L.WinRowArt;
+	const float Right = X + W - Pad * Twice;
+	const float Bottom = Y + H - L.ShopTear;
+	DrawSprite((X + Stub + TextX) * Half, Bottom - Pad, TextX - X - Stub - Pad * Triple, H - L.ShopTear - Pad * Twice, FLinearColor::White);
+	// 값이 있으면 이름 아래 작은 이름표와 값, 없으면 설명을 줄 나눠
+	float NameY = Y + H * Quarter + Pad;
+	if (Value.IsEmpty() && !Name.IsEmpty())
+	{
+		// 값이 없는 식권은 긴 이름을 두 줄로
+		const TArray<FString> NameLines = WrapText(Name, L.WinRowName, Right - TextX);
+		for (int32 Line = 0; Line + 1 < NameLines.Num(); ++Line)
+		{
+			DrawLabelLeftMiddle(NameLines[Line], TextX, NameY, L.WinRowName, bEmpty ? YJJUI::ShopDim : YJJUI::ShopInk, 0.f, Right - TextX);
+			NameY += L.WinRowName + Pad;
+		}
+		DrawLabelLeftMiddle(NameLines.Last(), TextX, NameY, L.WinRowName, bEmpty ? YJJUI::ShopDim : YJJUI::ShopInk, 0.f, Right - TextX);
+	}
+	else
+	{
+		DrawLabelLeftMiddle(Name, TextX, NameY, L.WinRowName, bEmpty ? YJJUI::ShopDim : YJJUI::ShopInk, 0.f, Right - TextX);
+	}
+	const float ValueY = Bottom - H * Quarter - Pad;
+	if (!Value.IsEmpty())
+	{
+		float NoteW = 0.f;
+		MakeFont(Note, L.WinRowNote, 1.f, 0.f, NoteW);
+		DrawLabelLeftMiddle(Note, TextX, ValueY, L.WinRowNote, YJJUI::ShopDim, 0.f);
+		DrawLabelLeftMiddle(Value, Right, ValueY, L.WinRowValue * Book.Fit, YJJUI::ShopInk, 1.f, Right - TextX - NoteW - Pad);
+	}
+	else
+	{
+		float LineY = NameY + L.WinRowName * Half + Pad;
+		for (const FString& Line : WrapText(Note, L.WinRowNote, Right - TextX))
+		{
+			if (LineY + L.WinRowNote > Bottom)
+			{
+				break;
+			}
+			DrawLabel(Line, TextX, LineY, L.WinRowNote, YJJUI::ShopDim, 0.f, Right - TextX);
+			LineY += L.WinRowNote + L.CardLineGap;
+		}
+	}
+	if (!bEmpty)
+	{
+		AddButton(EButton::BookPick, Pick, X, Y, W, H);
+		if (!bPicked && IsHovered(EButton::BookPick, Pick))
+		{
+			DrawRing(X, Y, W, H - L.ShopTear, L.ShopHoverW, YJJUI::ShopRed);
+		}
+	}
+}
+
+void AYJJWaveHUD::DrawFitIcon(int32 Icon, float CenterX, float FootY, float RoomW, float RoomH, const FLinearColor& Tint)
+{
+	const float Size = FMath::Min(RoomW, RoomH) * UI().WinIconArt;
+	DrawIcon(Icon, CenterX - Size * Half, FootY - (RoomH + Size) * Half, Size, Tint);
+}
+
+void AYJJWaveHUD::DrawFitBuilding(int32 Building, float CenterX, float FootY, float RoomW, float RoomH, const FLinearColor& Tint)
+{
+	const float Share = FMath::Max(UI().CardBuildingArtH, KINDA_SMALL_NUMBER);
+	DrawCardBuilding(Building, CenterX, FootY, FMath::Min(RoomW, RoomH) / Share, Tint);
 }
 
 FString AYJJWaveHUD::BuildingSummary(int32 Building) const
@@ -543,100 +656,45 @@ FString AYJJWaveHUD::BuildingSummary(int32 Building) const
 	return YJJLoc::Get(TEXT("UI.PlotAura"));
 }
 
-void AYJJWaveHUD::DrawBookTile(int32 Index, float X, float Y, int32 Icon, bool bPicked, bool bEquipped, float InSize)
-{
-	const FYJJUILayout& L = UI();
-	const float Size = InSize > 0.f ? InSize : L.BookTileSize;
-	const bool bHover = HoverButton(EButton::BookPick) && ButtonAt(ToVirtual(MouseScreen()))->Index == Index;
-	DrawPanel(X, Y, Size, Size, bPicked ? YJJUI::Highlight : (bHover ? FMath::Lerp(YJJUI::PanelTint, YJJUI::Highlight, Half) : YJJUI::PanelTint), FMath::RoundToInt(L.UiCard));
-	if (bPicked)
-	{
-		DrawPickedFrame(X, Y, Size, Size);
-	}
-	const float Inner = Size - L.PanelPad * Twice;
-	DrawIcon(Icon, X + L.PanelPad, Y + L.PanelPad, Inner);
-	if (bEquipped)
-	{
-		DrawCheckMark(X + Size - L.PanelPad, Y + Size - L.PanelPad);
-	}
-	AddButton(EButton::BookPick, Index, X, Y, Size, Size);
-}
-
 void AYJJWaveHUD::DrawHeroSkills()
 {
-	// 주문 창: 영웅·병영·요리 창과 같은 3칸. 왼쪽 장착 주문 줄 (F1·F2·F3 고정) · 가운데 주문 상자 · 오른쪽 이름·설명·Lv 수치
+	// 주문 창: 왼쪽 장착 주문 (F1·F2·F3 고정) · 가운데 주문 칸 · 오른쪽 차림표 (설명·Lv 수치)
+	const TGuardValue<bool> Style(bShopStyle, true);
 	const FYJJUILayout& L = UI();
-	const int32 Count = static_cast<int32>(EYJJSpell::Count);
-	DrawBookFrame(SpellCenterSlots);
-	BookView = FMath::Clamp(BookView, 0, Count - 1);
-	const EYJJSpell Spell = static_cast<EYJJSpell>(BookView);
-	const FString Key = YJJData::SpellKey(Spell);
-	const float Top = Book.Top;
-	const float Bottom = Book.Bottom;
-	const float Pad = L.BookPad;
 	const FYJJBattle* Current = Battle();
-
-	// 주문 그림: 칸 발 위치에 맞춰 가운데 (요리 창과 같은 방식)
-	const auto SpellPicture = [this](int32 Index, float Size)
+	const int32 Count = static_cast<int32>(EYJJSpell::Count);
+	BookView = FMath::Clamp(BookView, 0, Count - 1);
+	const FString Total = YJJLoc::Format(TEXT("Shop.OutOf"), { Count, Count });
+	DrawBookFrame(YJJLoc::Get(TEXT("Shop.SpellHead")), Total);
+	const auto NameOf = [](int32 Index) { return YJJLoc::Get(FString(TEXT("Spell.")) + YJJData::SpellKey(static_cast<EYJJSpell>(Index))); };
+	const auto LevelOf = [Current](int32 Index)
 	{
-		const int32 Icon = SpellIcon(static_cast<EYJJSpell>(Index));
-		return [this, Icon, Size](float X, float Foot, const FLinearColor& Tint)
-		{
-			DrawIcon(Icon, X - Size * Half, Foot - Size, Size, Tint);
-		};
+		const EYJJSpell Spell = static_cast<EYJJSpell>(Index);
+		return YJJLoc::Format(TEXT("Shop.OutOf"), { Current->SpellLevel(Spell), YJJData::SpellMaxLevel(Spell) });
 	};
-
-	// 왼쪽: 장착 주문 줄 (병영 창 출전 줄처럼, 위에서부터 F1·F2·F3)
-	const float ListX = Book.ListX;
-	DrawPanel(ListX, Top, Book.ListW, Bottom - Top, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanel));
-	DrawLabelCentered(YJJLoc::Get(TEXT("Book.EquippedSpells")), ListX + Book.ListW * Half, Top + Pad, L.BigText, YJJUI::Highlight, Book.ListW - Pad * Twice);
-	const float RowW = Book.ListW - Pad * Twice;
-	const float RowsTop = Top + Pad * Twice + L.BigText;
-	const float RowH = FMath::Min(L.PartyRowH, (Bottom - Pad - RowsTop + L.BookTileGap) / Count - L.BookTileGap);
-	const float RowIcon = (RowH - L.PanelPad * Twice) * L.DexIconShare;
+	const auto Picture = [this](int32 Index)
+	{
+		return [this, Index](float X, float Foot, float RoomW, float RoomH, const FLinearColor& Tint) { DrawFitIcon(SpellIcon(static_cast<EYJJSpell>(Index)), X, Foot, RoomW, RoomH, Tint); };
+	};
 	for (int32 Index = 0; Index < Count; ++Index)
 	{
-		const EYJJSpell Each = static_cast<EYJJSpell>(Index);
-		const float Y = RowsTop + Index * (RowH + L.BookTileGap);
-		const FString Level = Current ? YJJLoc::Format(TEXT("Spell.LvOf"), { Current->SpellLevel(Each), YJJData::SpellMaxLevel(Each) }) : FString();
-		DrawPartyRow(Index, ListX + Pad, Y, RowW, RowH, YJJLoc::Get(FString(TEXT("Spell.")) + YJJData::SpellKey(Each)), Level, Index == BookView, SpellPicture(Index, RowIcon));
-		DrawLabel(FString::Printf(TEXT("F%d"), Index + 1), ListX + Pad + L.PanelPad * Half, Y + L.PanelPad * Half, L.SmallText, YJJUI::Paper);
+		DrawPartyTicket(Index, Count, Index, YJJLoc::Get(FString(TEXT("Key.")) + YJJData::SpellKey(static_cast<EYJJSpell>(Index))), NameOf(Index), YJJLoc::Get(TEXT("Shop.Level")), LevelOf(Index), Picture(Index));
 	}
-
-	// 가운데: 주문 상자 (모두 장착 중)
-	const float CenterLeft = Book.CenterX - Book.CenterW * Half;
-	DrawPanel(CenterLeft, Top, Book.CenterW, Bottom - Top, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanel));
-	DrawLabelCentered(YJJLoc::Get(TEXT("Book.Spells")), Book.CenterX, Top + Pad, L.BigText, YJJUI::Highlight, Book.CenterW - Pad * Twice);
-	const float GridTop = Top + Pad * Twice + L.BigText;
-	int32 Cols = 1;
-	float Cell = L.BoxCell;
-	FitBoxGrid(Count, L.BoxCell, Bottom - Pad - GridTop, Cols, Cell);
-	const float GridLeft = Book.CenterX - (Cols * Cell + (Cols - 1) * L.BoxGap) * Half;
-	for (int32 Index = 0; Index < Count; ++Index)
+	DrawBoxGrid(YJJLoc::Get(TEXT("Book.Spells")), Total, Count, [&](int32 Index, float X, float Y, float Cell)
 	{
-		DrawBoxCell(Index, GridLeft + (Index % Cols) * (Cell + L.BoxGap), GridTop + (Index / Cols) * (Cell + L.BoxGap), Cell, Index == BookView, true, false, SpellPicture(Index, Cell * L.DexIconShare));
-	}
+		DrawBoxCell(Index, X, Y, Cell, NameOf(Index), FString(), Index == BookView, false, Picture(Index));
+	});
 
-	// 오른쪽 설명
-	const float InfoX = Book.InfoX;
-	DrawPanel(InfoX, Top, Book.InfoW, Bottom - Top, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanel));
-	float RowY = Top + Pad;
-	DrawLabel(YJJLoc::Get(TEXT("Spell.") + Key), InfoX + Pad, RowY, L.TitleText, YJJUI::Highlight, 0.f, Book.InfoW - Pad * Twice);
-	RowY += L.TitleText + L.BookTitleGap;
-	for (const FString& Line : WrapText(YJJLoc::Get(TEXT("SpellDesc.") + Key), L.SmallText, Book.InfoW - Pad * Twice))
-	{
-		DrawLabel(Line, InfoX + Pad, RowY, L.SmallText, YJJUI::Paper);
-		RowY += L.TipLineH;
-	}
-	RowY += Pad * Half;
+	const EYJJSpell Spell = static_cast<EYJJSpell>(BookView);
+	DrawInfoHead(NameOf(BookView), YJJUI::ShopInk);
+	DrawFitIcon(SpellIcon(Spell), (Book.TextX + Book.TextRight) * Half, L.WinArtY + L.WinArtH, L.WinArtH, L.WinArtH, FLinearColor::White);
+	float Y = DrawInfoText(YJJLoc::Get(FString(TEXT("SpellDesc.")) + YJJData::SpellKey(Spell)), L.WinDescY, L.ShopNoteText, YJJUI::ShopInk) + L.WinSectionGap;
+	DrawBox(Book.TextX, Y, Book.TextRight - Book.TextX, Twice, YJJUI::ShopInk);
+	Y += L.WinSectionGap;
 	TArray<FString> Stats;
 	SpellText(Spell).ParseIntoArray(Stats, TEXT("\n"));
 	for (const FString& Stat : Stats)
 	{
-		for (const FString& Line : WrapText(Stat, L.SmallText, Book.InfoW - Pad * Twice))
-		{
-			DrawValueLabel(Line, InfoX + Pad, RowY, L.SmallText, YJJUI::Muted, Book.InfoW - Pad * Twice);
-			RowY += L.TipLineH;
-		}
+		Y = DrawInfoText(Stat, Y, L.ShopNoteText, YJJUI::ShopInk) + L.CardLineGap;
 	}
 }

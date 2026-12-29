@@ -72,19 +72,19 @@ struct FYJJWallPiece
 	float Height = 0.f;                        // 성벽 칸 그림 높이 (월드)
 };
 
-/** 전체 화면 창(영웅·주문·병영·도감) 배치. 화면이 좁으면 목록·설명 폭과 가운데 그림·칸을 줄인다 (LayoutBook) */
+/** 전체 화면 창(주문·병영·도감·랭킹·특성) 배치. 화면이 좁으면 양옆 폭을 줄인다 (LayoutBook) */
 struct FYJJBookLayout
 {
-	float Top = 0.f;
-	float Bottom = 0.f;
-	float ListX = 0.f;
 	float ListW = 0.f;
 	float InfoX = 0.f;
 	float InfoW = 0.f;
 	float CenterX = 0.f;
 	float CenterW = 0.f;
-	float HeroSize = 0.f;
-	float SlotSize = 0.f;
+	/** 차림표 글 왼쪽·오른쪽 끝 */
+	float TextX = 0.f;
+	float TextRight = 0.f;
+	/** 좁은 화면에서 양옆을 줄인 비율 */
+	float Fit = 1.f;
 };
 
 /** 아틀라스 한 장 (정사각 칸) */
@@ -285,6 +285,7 @@ private:
 		CallWave,
 		PlotUpgrade,
 		PlotSell,
+		PerkTake,
 	};
 
 	/** 기다리지 않는 판 (Horde 밖 필드만). 유닛은 View() */
@@ -429,8 +430,11 @@ private:
 	void DrawPlotTooltip();
 	void DrawTree();
 	void DrawGameOver();
-	/** 결과 별: 빈 별이 먼저, 얻은 만큼 하나씩 채워진다 (Start = 빈 별이 나타나는 때) */
-	void DrawResultStars(float CenterX, float Y, float Start, int32 Stars);
+	/** 결과 영수증 한 장. 다 찍히는 때(결과 창 시작부터 초)를 돌려준다 */
+	float DrawReceipt(float X, float Y, float K);
+	TArray<TPair<FString, FString>> ReceiptRows() const;
+	/** 결과 별 도장: 빈 동그라미에 얻은 만큼 하나씩 찍힌다 (Start = 첫 도장이 찍히는 때) */
+	void DrawResultStars(float CenterX, float CenterY, float Start, int32 Stars, float K);
 	/** 결과 창 Start 초부터 0→1 (한 칸이 나타나는 진행) */
 	float ResultStep(float Start) const;
 	/** 성벽과 성문 (진지 오른쪽 끝, 세로로 길게): 그림자를 깔고 조각들을 WallPieces 에 모은다 (조각은 DrawUnits 가 유닛과 앞뒤를 맞춰 그린다) */
@@ -473,8 +477,8 @@ private:
 	void DrawDexBook();
 	/** 랭킹 창: 왼쪽 스테이지 목록 · 오른쪽 그 스테이지 상위 기록 */
 	void DrawRankingBook();
-	/** 결과 창 아래쪽: 곰탕·뼈 육수 한 줄 + 전리품 카드 (RowY 부터, 다 그린 아래 y 를 돌려준다) */
-	float DrawResultLoot(float X, float W, float RowY, float Alpha);
+	/** 결과 오른쪽: 걸이에 걸린 전리품 식권 */
+	void DrawResultLoot(float X, float W, float Top, float K);
 	/** 좌측 패널 머리 아래: 곰탕·오늘의 적·대표 요리 (있을 때만, 다음 y 를 돌려준다) */
 	float DrawMetaLines(float X, float Y, float W);
 	/** 왼쪽 맨 위 스테이지 칸에 마우스가 있으면 오늘의 적·대표 요리를 옆에 띄운다 */
@@ -482,28 +486,40 @@ private:
 	float HeaderY = 0.f;
 	/** 짓기 카드·숫자 키 칸 → 병영 번호 (출전 병영 순서, 없으면 INDEX_NONE) */
 	int32 LoadoutBuilding(int32 Slot) const;
-	/** 전체 화면 창 공통: 어두운 바탕 + 왼쪽 위 닫기 */
-	/** 창 배치를 화면 너비에 맞춰 계산하고 (CenterSlots = 가운데 아래 칸 수) 어두운 바탕·닫기 버튼을 그린다 */
-	void DrawBookFrame(int32 CenterSlots);
-	void LayoutBook(int32 CenterSlots);
-	/** 월드맵 그림 자리: 화면을 채우되 지역·스테이지가 잘리지 않게 (비율 유지, 남는 곳은 바다색) */
-	void MapFit(FVector2f& OutOrigin, FVector2f& OutSize) const;
-	/** 특성 성좌 배율: 성좌가 화면 안에 들어가게 (TreeScale 보다 커지지 않는다) */
-	float TreeFitScale() const;
-	/** 왼쪽 목록 칸 (얼굴·그림 + 고른 표시) */
-	void DrawBookTile(int32 Index, float X, float Y, int32 Icon, bool bPicked, bool bEquipped, float Size = 0.f);
-	/** 왼쪽 목록 칸: Count 개가 판 높이 Avail 안에 들어가는 열 수와 칸 크기 (BookTileSize 보다 크지 않게) */
-	void FitBookTiles(int32 Count, float Avail, int32& OutCols, float& OutSize) const;
-	/** 포켓몬 상자식 창 가운데 칸 줄: 한 줄 칸 수와 칸 크기 (높이가 모자라면 칸을 줄인다) */
-	void FitBoxGrid(int32 Count, float Cell, float Avail, int32& OutCols, float& OutCell) const;
-	/** 상자 칸 하나 (판·고른 테두리·출전 표시·누르기). DrawSprite(가운데 x, 발 y, 색) 로 안의 그림을 그린다 */
-	void DrawBoxCell(int32 Index, float X, float Y, float Size, bool bPicked, bool bEquipped, bool bLocked, TFunctionRef<void(float, float, const FLinearColor&)> DrawSprite);
-	/** 왼쪽 출전 줄 한 칸: 그림 자리 + 이름 + 아래 한 줄. Index 가 INDEX_NONE 이면 누를 수 없다 */
-	void DrawPartyRow(int32 Index, float X, float Y, float W, float H, const FString& Name, const FString& Sub, bool bPicked, TFunctionRef<void(float, float, const FLinearColor&)> DrawSprite);
+	/** 전체 화면 창 공통: 양옆 폭을 화면 너비에 맞추고 (LayoutBook) 종이 바탕·줄 제목·걸이·돌아가기를 그린다. bInfo = 오른쪽 차림표가 있다 */
+	void DrawBookFrame(const FString& Head, const FString& Note, bool bInfo = true);
+	void LayoutBook();
+	void DrawHeadPair(const FString& Head, const FString& Note, float X0, float X1, const FLinearColor& NoteColor);
+	void DrawBackText(EButton Kind, float X, float W);
+	/** 차림표: 머리 (제목과 두 줄) · 설명 글 (다음 y 를 돌려준다) · 맨 아래 단추 */
+	void DrawInfoHead(const FString& Title, const FLinearColor& Color);
+	float DrawInfoText(const FString& Text, float Y, float Size, const FLinearColor& Color);
+	void DrawInfoSlab(EButton Kind, const FString& Text, bool bCan, bool bMain, bool bDim = false);
+	/** 지도 동그라미 크기 비율 (좁은 화면에서 줄인다) */
+	float MapFit() const;
+	void DrawRoute(const FVector2f& From, const FVector2f& To, float Bend, bool bOpen);
+	void DrawStageSpot(int32 Stage, const FVector2f& At, float Fit);
+	/** 특성 별자리: 차림표 왼쪽 빈자리에 맞춘 배율과 (0, 0) 이 놓일 자리 */
+	float TreeFitScale(FVector2f& OutOrigin) const;
+	float TreeLeft() const;
+	void DrawPerkInfo(int32 Perk);
+	FString PerkTitle(int32 Perk) const;
+	int32 PerkIcon(int32 Perk) const;
+	void TakePerk(int32 Perk);
+	/** 가운데 칸 줄: 칸이 가장 커지는 열 수와 칸 너비 */
+	void FitBoxGrid(int32 Count, int32& OutCols, float& OutCell) const;
+	void DrawBoxGrid(const FString& Head, const FString& Note, int32 Count, TFunctionRef<void(int32, float, float, float)> DrawCell);
+	/** 가운데 칸 하나 (이름 띠·꼬리표·잠김 도장·누르기). DrawSprite(가운데 x, 발 y, 자리 너비, 자리 높이, 색) 로 안의 그림을 그린다 */
+	void DrawBoxCell(int32 Index, float X, float Y, float Cell, const FString& Name, const FString& Tag, bool bPicked, bool bLocked, TFunctionRef<void(float, float, float, float, const FLinearColor&)> DrawSprite);
+	/** 왼쪽 식권 줄의 Slot 번째 (모두 Count 장). Pick 이 INDEX_NONE 이면 빈 자리라 누를 수 없다 */
+	void DrawPartyTicket(int32 Slot, int32 Count, int32 Pick, const FString& Number, const FString& Name, const FString& Note, const FString& Value, TFunctionRef<void(float, float, float, float, const FLinearColor&)> DrawSprite);
+	/** 자리(너비·높이)에 맞춘 아이콘·건물 */
+	void DrawFitIcon(int32 Icon, float CenterX, float FootY, float RoomW, float RoomH, const FLinearColor& Tint);
+	void DrawFitBuilding(int32 Building, float CenterX, float FootY, float RoomW, float RoomH, const FLinearColor& Tint);
+	/** 종이 위 뜯는 점선 */
+	void DrawCut(float X, float Y, float W);
 	/** 전투와 같은 비율의 작은 유닛 그림 (Units.png, 숨쉬기). 도트 하나 = 정수 px */
 	void DrawBoxUnit(int32 Unit, float CenterX, float FootY, const FLinearColor& Tint, int32 DotScale = 1);
-	/** 전투와 같은 비율의 병영 그림 (Buildings.png 1단계) */
-	void DrawBoxBuilding(int32 Building, float CenterX, float FootY, const FLinearColor& Tint, int32 DotScale = 1);
 	/** 병영 카드 막사: 정해진 칸 크기(가상 좌표)로 부드럽게 줄여 그린다 (손그림이라 정수 배에 묶지 않는다) */
 	void DrawCardBuilding(int32 Building, float CenterX, float FootY, float Size, const FLinearColor& Tint = FLinearColor::White);
 	/** 상자 그림 도트 하나의 화면 px: 전투 크기 × BoxMapScale 을 가장 가까운 정수로 (최소 1) */
@@ -527,9 +543,7 @@ private:
 	void DrawTitle();
 	void DrawWorldMap();
 	/** 메뉴 버튼 하나 (가운데 글자) */
-	void DrawMenuButton(EButton Kind, int32 Index, float X, float Y, float W, float H, const FString& Text, bool bHighlight);
 	/** 텍스처 한 장을 화면 영역에 (UV 전체) */
-	void DrawTexture(UTexture2D* Texture, float X, float Y, float W, float H, const FLinearColor& Color);
 	/** 유닛 숨쉬기 그림 한 장 (타이틀 장식) */
 	void DrawUnitSprite(int32 Unit, float CenterX, float FootY, float Size, bool bFaceLeft);
 	/** 얼굴 자리(정사각 칸)에 초상화 대신 유닛 그림 그대로 */
@@ -541,12 +555,10 @@ private:
 	UTexture2D* GroundOuterFor(int32 Stage);
 	UTexture2D* LoadGroundFile(const FString& File);
 	void DrawDebugLine();
-	void DrawPanel(float X, float Y, float W, float H, const FLinearColor& Color, int32 Cell);
+	void DrawPanel(float X, float Y, float W, float H, const FLinearColor& Color);
 	void DrawBox(float X, float Y, float W, float H, const FLinearColor& Color);
 	/** 사각형 바깥 둘레 테 (두께 Thick) */
 	void DrawRing(float X, float Y, float W, float H, float Thick, const FLinearColor& Color);
-	/** 고른 칸: 바깥에 깜빡이는 금테와 은은한 빛 (색만 바뀌어 잘 안 보이던 것) */
-	void DrawPickedFrame(float X, float Y, float W, float H);
 	/** 방금 누른 버튼 둘레가 번쩍이며 퍼진다 (모든 버튼 공통) */
 	void DrawClickFlash();
 	void DrawBar(float X, float Y, float W, float H, float Fraction, const FLinearColor& Color);
@@ -568,6 +580,9 @@ private:
 	float DrawVertical(const FString& Text, float CenterX, float Top, float Size, float MaxH, const FLinearColor& Color);
 	/** 식권 걸이 봉 */
 	void DrawRail(float X, float Y, float W);
+	/** 꽉 찬 동그라미 / 테 두른 동그라미 */
+	void DrawDisc(float CenterX, float CenterY, float Radius, const FLinearColor& Color);
+	void DrawRimDisc(float CenterX, float CenterY, float Radius, float Line, const FLinearColor& Rim, const FLinearColor& Fill);
 	void DrawThinBar(float X, float Y, float W, float H, float Fraction, const FLinearColor& Color, const FLinearColor& Back);
 	/** 이다음 그리는 것을 돌리고 키운다 (도, 배). PopTurn 까지 */
 	void PushTurn(float CenterX, float CenterY, float Degrees, float Scale = 1.f);
@@ -598,8 +613,6 @@ private:
 	/** 칸 너비에 맞춰 띄어쓰기 단위로 줄을 나눈다 (글자를 줄이지 않고) */
 	TArray<FString> WrapText(const FString& Text, float Size, float MaxWidth);
 	void DrawLine(const FVector2f& A, const FVector2f& B, const FLinearColor& Color, float Thickness);
-	/** 출전 표시: 오른쪽 아래 모서리(Right, Bottom) 에 초록 체크 (먹선 테두리) */
-	void DrawCheckMark(float Right, float Bottom);
 	void AddButton(EButton Kind, int32 Index, float X, float Y, float W, float H);
 	const FYJJButton* ButtonAt(const FVector2f& Virtual) const;
 	FVector2f MouseScreen() const;
@@ -607,7 +620,6 @@ private:
 	bool IsMouseOverUI() const;
 
 	// 특성 성좌
-	FVector2f PerkToVirtual(const FVector2f& PerkPos) const;
 	int32 PerkAt(const FVector2f& Virtual) const;
 	FString PerkText(int32 Perk) const;
 	/** 특성·카드 공통: 능력치 줄 + 특수 효과 줄 */
@@ -693,7 +705,7 @@ private:
 	UPROPERTY() TObjectPtr<UTexture2D> GroundTexture;
 	/** 스테이지별 바닥 (파일 이름 → 텍스처) */
 	UPROPERTY() TMap<FString, TObjectPtr<UTexture2D>> GroundTextures;
-	UPROPERTY() TObjectPtr<UTexture2D> WorldMapTexture;
+	UPROPERTY() TObjectPtr<UTexture2D> SpotTexture;
 	/** 바닥을 구운 스테이지 (바뀌면 다시 굽는다) */
 	int32 GroundStage = INDEX_NONE;
 	/** 결과 창이 뜬 지 (실제 시간, 별 연출) */
@@ -824,10 +836,6 @@ private:
 	/** 다음 웨이브 버튼을 누르고 있다 (짧게 떼면 부르고, 꾹 누르면 정보만) */
 	bool bWaveCallHeld = false;
 	float WaveCallPressTime = 0.f;
-	/** 도감 가운데 아래 칸 수 (대표 요리 하나) */
-	static constexpr int32 DexCenterSlots = 1;
-	// 주문 창 3칸 배치 (가운데 아래 칸 줄 없음)
-	static constexpr int32 SpellCenterSlots = 1;
 	static constexpr int32 MapPanelCount = static_cast<int32>(EYJJMapPanel::None);   // 영웅·주문·특성·병영·도감·랭킹
 	/** 월드맵 아래 버튼 글자 (EYJJMapPanel 순서) */
 	inline static const TCHAR* const MapPanelKeys[MapPanelCount] = { TEXT("Map.Heroes"), TEXT("Map.Spells"), TEXT("Map.Perks"), TEXT("Map.Barracks"), TEXT("Map.Dex"), TEXT("Map.Ranking") };
@@ -843,6 +851,8 @@ private:
 	inline static const TCHAR* LaneKeys[] = { TEXT("Lane.Top"), TEXT("Lane.Mid"), TEXT("Lane.Bot") };
 	int32 HoverPerk = INDEX_NONE;
 	int32 ForcedHoverPerk = INDEX_NONE;
+	/** 마지막에 누른 별 (손이 별 위에 없으면 차림표에 이 별) */
+	int32 TreePick = 0;
 	float FrameMs = 0.f;
 	float UnitDrawMs = 0.f;
 	double HudDrawSeconds = 0.0;
@@ -996,15 +1006,23 @@ private:
 	bool bTouchPointer = false;
 	float PinchStartZoom = 1.f;
 	FVector2f PinchLastMid = FVector2f::ZeroVector;
-	static constexpr const TCHAR* WorldMapFile = TEXT("WorldMap.png");
 	/** 늘 쓰는 밉 그림 (LoadArt) */
-	enum EMipArt : int32 { MipUnits, MipFx, MipBuildings, MipUi, MipProps, MipSmoothUnits, MipBuildingShadows, MipCampShadows, MipShop, MipPoster, NumMipArt };
-	inline static const TCHAR* const MipArtFiles[NumMipArt] = { TEXT("Units.png"), TEXT("Fx.png"), TEXT("Buildings.png"), TEXT("UI.png"), TEXT("Props.png"), TEXT("SmoothUnits.png"), TEXT("BuildingShadows.png"), TEXT("CampShadows.png"), TEXT("Shop.png"), TEXT("HeroPoster.png") };
+	enum EMipArt : int32 { MipUnits, MipFx, MipBuildings, MipUi, MipProps, MipSmoothUnits, MipBuildingShadows, MipCampShadows, MipShop, MipPoster, MipSpots, NumMipArt };
+	inline static const TCHAR* const MipArtFiles[NumMipArt] = { TEXT("Units.png"), TEXT("Fx.png"), TEXT("Buildings.png"), TEXT("UI.png"), TEXT("Props.png"), TEXT("SmoothUnits.png"), TEXT("BuildingShadows.png"), TEXT("CampShadows.png"), TEXT("Shop.png"), TEXT("HeroPoster.png"), TEXT("MapSpots.png") };
 	static constexpr const TCHAR* GameFontFace = TEXT("Regular");
 	/** 스크린샷·확인용: "X Y 확대" 를 넣으면 카메라를 그 자리에 고정한다 (비우면 평소대로). 예: yjj.ShotCam "520 650 1.6" */
 	static TAutoConsoleVariable<FString> ShotCamVar;
-	/** 타이틀 화면에서 졸병과 맞서는 적 */
-	inline static const FName TitleEnemyUnit = TEXT("Boar");
+	/** 첫 화면에서 맞서는 무리: 왼쪽 졸병 떼, 오른쪽 짐승 떼 */
+	static constexpr int32 SignUnitKinds = 3;
+	inline static const FName SignUnits[Alternate][SignUnitKinds] = { { TEXT("Grunt"), TEXT("Grunt"), TEXT("Archer") }, { TEXT("Boar"), TEXT("Boar"), TEXT("Squirrel") } };
+	static constexpr int32 SignCrowdSeed = 4;
+	/** 첫 화면 무리의 자리 (X·Y = 0~1 자리, Z = 번호), 발 높이 차례 */
+	TArray<FVector3f> SignCrowdSpots;
+	/** 화면 배치를 그린 기준 너비 (16:9) */
+	static constexpr float DesignWidth = 1920.f;
+	/** 지도 길 하나를 나누는 토막 수와 끊긴 줄의 토막 길이 */
+	static constexpr int32 RouteSteps = 48;
+	static constexpr int32 RouteDash = 3;
 	enum EShotCamField : int32 { ShotCamX, ShotCamY, ShotCamZoom, ShotCamFields };
 	/** 큰 유닛 그림 파일: 앞 + 유닛 Id + 뒤 */
 	static constexpr const TCHAR* BigArtPrefix = TEXT("Big_");

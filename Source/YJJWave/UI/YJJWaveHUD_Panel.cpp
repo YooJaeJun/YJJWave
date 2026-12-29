@@ -31,7 +31,7 @@ float AYJJWaveHUD::DrawMetaLines(float X, float Y, float W)
 	}
 	const float Pad = L.PanelPad;
 	const float H = Lines.Num() * (L.SmallText + L.HeatLineGap) - L.HeatLineGap + Pad * Twice;
-	DrawPanel(X, Y, W, H, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanelDark));
+	DrawPanel(X, Y, W, H, YJJUI::PanelTint);
 	float RowY = Y + Pad;
 	for (const TPair<FString, FLinearColor>& Line : Lines)
 	{
@@ -190,7 +190,7 @@ void AYJJWaveHUD::DrawBuyPopup(float X, float W)
 	const int32 NumButtons = UE_ARRAY_COUNT(BuyCountKeys);
 	const float H = L.BuyH;
 	const float Y = BuyPopupY + L.BuyPopupGap;
-	DrawPanel(X - Pad * Half, Y - Pad * Half, W + Pad, H + Pad, YJJUI::PanelTint, FMath::RoundToInt(L.UiPanelDark));
+	DrawPanel(X - Pad * Half, Y - Pad * Half, W + Pad, H + Pad, YJJUI::PanelTint);
 	const float ButtonW = (W - L.CardGap * (NumButtons - 1)) / NumButtons;
 	for (int32 Index = 0; Index < NumButtons; ++Index)
 	{
