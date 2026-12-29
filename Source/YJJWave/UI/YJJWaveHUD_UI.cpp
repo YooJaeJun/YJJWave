@@ -2037,17 +2037,37 @@ int32 AYJJWaveHUD::NextMassacreStep(int32 After)
 	return TNumericLimits<int32>::Max();
 }
 
-void AYJJWaveHUD::AddBanner(const FString& Text, FName Sound)
+void AYJJWaveHUD::AddBanner(const FString& Text, EYJJNotice Kind, FName Sound)
 {
-	// 한 번에 BannerMax 개까지: 넘치면 가장 오래된 것부터 내린다
-	const int32 Max = FMath::Max(FMath::RoundToInt(UI().BannerMax), 1);
-	while (Banners.Num() >= Max)
+	if (Kind == EYJJNotice::Minor && Banners.Num() > 0)
 	{
-		Banners.RemoveAt(0);
+		return;
 	}
-	FYJJAudio::Play(this, Sound);
-	FYJJBanner& Banner = Banners.AddDefaulted_GetRef();
+	int32 At = 0;
+	if (Kind == EYJJNotice::Instant)
+	{
+		// 앞선 즉답은 지우고, 떠 있던 알림은 뒤로 밀려 남은 시간만큼 이어서 뜬다
+		Banners.RemoveAll([](const FYJJBanner& Banner) { return Banner.Kind == EYJJNotice::Instant; });
+	}
+	else
+	{
+		// 떠 있는 것 뒤로, 급한 것부터 온 차례대로
+		while (At < Banners.Num() && (Banners[At].bShown || Banners[At].Kind >= Kind))
+		{
+			++At;
+		}
+	}
+	FYJJBanner& Banner = Banners.InsertDefaulted_GetRef(At);
 	Banner.Text = Text;
+	Banner.Kind = Kind;
+	Banner.Sound = Sound;
+	// 줄이 길면 맨 뒤(가장 덜 급한 것)부터 버린다
+	Banners.SetNum(FMath::Min(Banners.Num(), FMath::Max(FMath::RoundToInt(UI().BannerMax), 1)));
+}
+
+bool AYJJWaveHUD::CanShowBanner() const
+{
+	return Banners.Num() > 0 && !Battle()->bCardPending && (TalkNow.Talk == INDEX_NONE || Banners[0].Kind == EYJJNotice::Instant);
 }
 
 void AYJJWaveHUD::Shake()
@@ -2062,36 +2082,50 @@ void AYJJWaveHUD::WarnGoldShort(int32 Gold, int32 Cost)
 		return;
 	}
 	GoldShortAt = AnimClock;
-	AddBanner(YJJLoc::Format(TEXT("UI.GoldShort"), { FormatCount(Cost - Gold) }), SoundDenied);
+	AddBanner(YJJLoc::Format(TEXT("UI.GoldShort"), { FormatCount(Cost - Gold) }), EYJJNotice::Instant, SoundDenied);
 }
 
 void AYJJWaveHUD::UpdateBanners(float Dt)
 {
 	const FYJJUILayout& L = UI();
 	ShakeLeft = FMath::Max(ShakeLeft - Dt, 0.f);
-	const bool bHold = Battle() && Battle()->bCardPending;
-	for (int32 Index = Banners.Num() - 1; Index >= 0; --Index)
+	const FYJJBattle* Current = Battle();
+	// 한 장씩: 맨 앞만 시간이 가고 나머지는 기다린다. 너무 오래 밀린 소식은 버린다 (국자 뜨기 동안은 모두 멈춤)
+	const bool bShow = CanShowBanner();
+	for (int32 Index = Banners.Num() - 1; Index >= 0 && !Current->bCardPending; --Index)
 	{
-		Banners[Index].Age += bHold ? 0.f : Dt;
-		if (Banners[Index].Age >= L.BannerTime)
+		FYJJBanner& Banner = Banners[Index];
+		if (Index == 0 && bShow)
+		{
+			if (!Banner.bShown)
+			{
+				Banner.bShown = true;
+				FYJJAudio::Play(this, Banner.Sound);
+			}
+			Banner.Age += Dt;
+		}
+		else
+		{
+			Banner.Wait += Dt;
+		}
+		if (Banner.Age >= L.BannerTime || (Banner.Kind != EYJJNotice::Urgent && Banner.Wait >= L.BannerWaitMax))
 		{
 			Banners.RemoveAt(Index);
 		}
 	}
 
-	const FYJJBattle* Current = Battle();
 	const FYJJHordeView& Units = View();
 	// 아군 수가 처음으로 500·1000·2000… 을 넘을 때
 	const int32 Allies = Units.Num(EYJJTeam::Player);
 	if (NextMilestone > 0.f && Allies >= NextMilestone)
 	{
-		AddBanner(YJJLoc::Format(TEXT("UI.Milestone"), { FormatCount(NextMilestone) }));
+		AddBanner(YJJLoc::Format(TEXT("UI.Milestone"), { FormatCount(NextMilestone) }), EYJJNotice::Minor);
 		NextMilestone *= FMath::Max(L.MilestoneFactor, 1.f + KINDA_SMALL_NUMBER);
 	}
 	// 연속 처치가 50·100·200·300·500·1000… 을 넘는 순간에만 학살
 	if (NextMassacre > 0 && ComboCount >= NextMassacre)
 	{
-		AddBanner(YJJLoc::Format(TEXT("UI.Massacre"), { FormatCount(NextMassacre) }));
+		AddBanner(YJJLoc::Format(TEXT("UI.Massacre"), { FormatCount(NextMassacre) }), EYJJNotice::Minor);
 		while (ComboCount >= NextMassacre)
 		{
 			NextMassacre = NextMassacreStep(NextMassacre);
@@ -2114,7 +2148,7 @@ void AYJJWaveHUD::UpdateBanners(float Dt)
 		bBossSeen = false;
 		if (!Current->bGameOver || Current->bVictory)
 		{
-			AddBanner(YJJLoc::Get(TEXT("UI.BossDown")));
+			AddBanner(YJJLoc::Get(TEXT("UI.BossDown")), EYJJNotice::Urgent);
 		}
 	}
 }
@@ -2122,26 +2156,22 @@ void AYJJWaveHUD::UpdateBanners(float Dt)
 void AYJJWaveHUD::DrawBanners()
 {
 	const TGuardValue<bool> Style(bShopStyle, true);
-	// 국자 뜨기 제목 자리와 겹친다. 고르는 동안은 멈춰 두었다가 이어서 보여 준다
-	if (Battle()->bCardPending)
+	if (!CanShowBanner() || !Banners[0].bShown)
 	{
 		return;
 	}
 	const FYJJUILayout& L = UI();
-	const float RowH = L.ShopNoticeH + L.ShopTicketGap;
-	// 대사 상자가 배너 줄과 겹치면 상자 아래로
+	const FYJJBanner& Banner = Banners[0];
+	// 대사 상자와 겹치면 (금화 부족처럼 바로 뜨는 알림) 상자 아래로
 	float Top = L.BannerY;
-	if (TalkBottom > TalkTop && TalkTop < Top + RowH * Banners.Num() && TalkBottom > Top - RowH * Half)
+	const float HalfH = L.ShopNoticeH * Half;
+	if (TalkBottom > TalkTop && TalkTop < Top + HalfH && TalkBottom > Top - HalfH)
 	{
-		Top = TalkBottom + L.BannerTalkGap + RowH * Half;
+		Top = TalkBottom + L.BannerTalkGap + HalfH;
 	}
-	for (int32 Index = 0; Index < Banners.Num(); ++Index)
-	{
-		const FYJJBanner& Banner = Banners[Index];
-		const float T = Banner.Age / FMath::Max(L.BannerTime, KINDA_SMALL_NUMBER);
-		// 도장을 찍듯 처음엔 크게 나왔다가 끝에 사라진다
-		const float Pop = 1.f + FMath::Max(0.f, 1.f - T * L.BannerPopSpeed) * L.BannerPop;
-		const float Alpha = FMath::Clamp((1.f - T) * L.BannerFadeSharpness, 0.f, 1.f);
-		DrawNotice(Banner.Text, WorldCenterVirtualX(), Top + Index * RowH, Pop, Alpha);
-	}
+	const float T = Banner.Age / FMath::Max(L.BannerTime, KINDA_SMALL_NUMBER);
+	// 도장을 찍듯 처음엔 크게 나왔다가 끝에 사라진다
+	const float Pop = 1.f + FMath::Max(0.f, 1.f - T * L.BannerPopSpeed) * L.BannerPop;
+	const float Alpha = FMath::Clamp((1.f - T) * L.BannerFadeSharpness, 0.f, 1.f);
+	DrawNotice(Banner.Text, WorldCenterVirtualX(), Top, Pop, Alpha);
 }

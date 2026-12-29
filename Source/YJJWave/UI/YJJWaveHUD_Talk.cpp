@@ -37,7 +37,7 @@ void AYJJWaveHUD::TakeEvents()
 		else if (Event.Trigger == EYJJTalkTrigger::WaveStart && Current->Level > 1)
 		{
 			// 웨이브마다 한 줄 (마지막은 진지와 보스를 부수라고)
-			AddBanner(Current->Level >= Current->NumWaves() ? YJJLoc::Get(TEXT("UI.LastWave")) : YJJLoc::Format(TEXT("UI.WaveBanner"), { Current->Level, Current->NumWaves() }));
+			AddBanner(Current->Level >= Current->NumWaves() ? YJJLoc::Get(TEXT("UI.LastWave")) : YJJLoc::Format(TEXT("UI.WaveBanner"), { Current->Level, Current->NumWaves() }), Current->Level >= Current->NumWaves() ? EYJJNotice::Urgent : EYJJNotice::Normal);
 		}
 		else if (Event.Trigger == EYJJTalkTrigger::Stall)
 		{
@@ -46,11 +46,11 @@ void AYJJWaveHUD::TakeEvents()
 		}
 		else if (Event.Trigger == EYJJTalkTrigger::Flank && Event.Unit >= 0 && Event.Unit < YJJLane::Count)
 		{
-			AddBanner(YJJLoc::Format(TEXT("UI.Flank"), { YJJLoc::Get(LaneKeys[Event.Unit]) }));
+			AddBanner(YJJLoc::Format(TEXT("UI.Flank"), { YJJLoc::Get(LaneKeys[Event.Unit]) }), EYJJNotice::Urgent);
 		}
 		else if (Event.Trigger == EYJJTalkTrigger::MiniBossAppear && YJJData::Units().IsValidIndex(Event.Unit))
 		{
-			AddBanner(YJJLoc::Format(TEXT("UI.MiniBoss"), { YJJLoc::Get(YJJData::Unit(Event.Unit).NameKey) }));
+			AddBanner(YJJLoc::Format(TEXT("UI.MiniBoss"), { YJJLoc::Get(YJJData::Unit(Event.Unit).NameKey) }), EYJJNotice::Urgent);
 		}
 		else if (Event.Trigger == EYJJTalkTrigger::PotOverflow)
 		{

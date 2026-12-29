@@ -881,7 +881,8 @@ struct FYJJUILayout
 	UPROPERTY() float MilestoneFactor = 0.f;   // 다음 물량 배너는 이 배수
 	UPROPERTY() float MassacreFirst = 0.f;   // 첫 학살 배너: 연속 처치가 이 수를 넘을 때 (다음은 100·200·300·500·1000…)
 	UPROPERTY() float GoldShortGap = 0.f;   // 금화 부족 배너를 연타해도 다시 띄우기까지 초
-	UPROPERTY() float BannerMax = 0.f;   // 한 번에 떠 있는 배너 최대 수 (넘치면 오래된 것부터 내린다)
+	UPROPERTY() float BannerMax = 0.f;   // 알림 줄 최대 길이 (뜬 것 하나 + 기다리는 것, 넘치면 덜 급한 것부터 버린다)
+	UPROPERTY() float BannerWaitMax = 0.f;   // 이만큼(초) 밀린 알림은 버린다 (급한 것은 빼고)
 	UPROPERTY() float ShakeTime = 0.f;   // 화면 흔들림 시간
 	UPROPERTY() float ShakePixels = 0.f;   // 화면 흔들림 세기 (픽셀)
 	UPROPERTY() float DeathRiseFromFling = 0.f;   // 세게 맞아 날아갈수록 더 높이 튄다 (밀쳐진 속도 비율)

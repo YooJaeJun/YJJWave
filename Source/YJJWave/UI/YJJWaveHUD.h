@@ -114,10 +114,24 @@ struct FYJJQuadBatch
 };
 
 /** 화면 위쪽 큰 글자 (물량 돌파·학살·보스 처치) */
+/** 알림 급수: 큰 것이 먼저 뜬다 */
+enum class EYJJNotice : uint8
+{
+	Minor,    // 자랑거리 (연속 처치·병력 수): 다른 알림이 있으면 건너뛴다
+	Normal,
+	Urgent,   // 보스·마지막 웨이브·습격: 기다리는 줄 맨 앞, 오래 밀려도 버리지 않는다
+	Instant   // 방금 누른 것에 대한 대답 (금화 부족): 떠 있는 알림을 밀어내고 바로
+};
+
 struct FYJJBanner
 {
 	FString Text;
+	FName Sound;
+	EYJJNotice Kind = EYJJNotice::Normal;
 	float Age = 0.f;
+	/** 못 뜨고 기다린 시간 */
+	float Wait = 0.f;
+	bool bShown = false;
 };
 
 /** 지금 주고받는 말풍선 대화 (Dialogues.csv) */
@@ -633,7 +647,10 @@ private:
 	static float* OptionVolume(int32 Row);
 	void DrawBanners();
 	void UpdateBanners(float Dt);
-	void AddBanner(const FString& Text, FName Sound = SoundBanner);
+	/** 알림을 줄에 세운다. 한 번에 한 장씩 뜬다 (Banners[0]) */
+	void AddBanner(const FString& Text, EYJJNotice Kind = EYJJNotice::Normal, FName Sound = SoundBanner);
+	/** 맨 앞 알림이 지금 떠도 되나: 대사 중에는 즉답만, 국자 뜨기 중에는 아무것도 */
+	bool CanShowBanner() const;
 	/** 금화가 모자라 못 지을 때 배너로 알린다 (Gold >= Cost 면 안 띄움, 연타는 GoldShortGap 초에 한 번) */
 	void WarnGoldShort(int32 Gold, int32 Cost);
 	/** 버튼 동작 (누른 뒤 ClickActDelay 만큼 늦게) */

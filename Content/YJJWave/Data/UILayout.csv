@@ -562,7 +562,8 @@ MilestoneFirst,500,첫 물량 배너: 아군이 이 수를 넘을 때
 MilestoneFactor,2,다음 물량 배너는 이 배수
 MassacreFirst,50,"첫 학살 배너: 연속 처치가 이 수를 넘을 때 (다음은 100, 200, 300, 500, 1000…)"
 GoldShortGap,1.2,금화 부족 배너를 연타해도 다시 띄우기까지 초
-BannerMax,2,한 번에 떠 있는 배너 최대 수 (넘치면 오래된 것부터 내린다)
+BannerMax,3,알림 줄 최대 길이 (뜬 것 하나 + 기다리는 것. 넘치면 덜 급한 것부터 버린다)
+BannerWaitMax,5,이만큼(초) 밀린 알림은 버린다 (보스·마지막 웨이브·습격은 빼고)
 ShakeTime,0.35,화면 흔들림 시간
 ShakePixels,6,화면 흔들림 세기 (픽셀)
 DeathRiseFromFling,0.6,세게 맞아 날아갈수록 더 높이 튄다 (밀쳐진 속도 비율)
@@ -736,11 +737,11 @@ ShopWaveNote,20,다음 웨이브 금화 글자
 ShopWaveNoteY,57,다음 웨이브 금화 가운데 높이
 ShopWaveBar,5,다음 웨이브 시간 줄 두께
 ShopWaveBarY,74,다음 웨이브 시간 줄 자리
-ShopNoticeH,92,알림 종이 높이
-ShopNoticeText,44,알림 도장 글자
+ShopNoticeH,60,알림 종이 높이
+ShopNoticeText,30,알림 도장 글자
 ShopNoticePadX,18,알림 도장 글자 옆 여백
 ShopNoticePadY,8,알림 도장 글자 위아래 여백
-ShopNoticeOut,40,알림 도장과 종이 끝 사이
+ShopNoticeOut,28,알림 도장과 종이 끝 사이
 ShopNoticeTilt,-2,알림 종이 기울기 (도)
 ShopStampLine,0.085,도장 테 두께 (글자 크기 비율)
 ShopMenuShare,0.41,영웅 창: 차림표 너비 (화면 비율)
