@@ -15,11 +15,18 @@ STYLE = ("{what} Hand-inked black and white manga illustration of a mysterious f
          "Bold black contour lines with lively tapered inner ink lines, fills are only flat white, {dark}, and one glowing accent color {color} in the eyes and at the tips of the hair and cloth. "
          "Flat cel coloring with one crisp shadow tone, no soft gradient, no texture, no metal, no armor plates, no muscles, no background. "
          "One adult character, full body from head to feet with margin, plain flat white background, no text, no other objects.")
+# 귀여운 쪽: 머리가 몸만 한 꼬마 요정
+CUTE = ("{what} Hand-inked black and white line drawing of a tiny chibi mascot for a cute mobile game, very big round head as large as the whole body, small simple rounded body, tiny hands and tiny feet, "
+        "huge round eyes in {color}, tiny smiling mouth, soft puffy simple shapes. Even bold black contour lines, only a few thin inner ink lines, "
+        "fills are only flat white and {dark}, and one accent color {color} used sparingly. Flat coloring, no gradient, no texture, no blush shading, no background. "
+        "One character, full body from head to feet with margin, plain flat white background, no text, no other objects.")
+CUTE_NAMES = ("HeroTteok",)
 HEROES = {
     "Captain": ("A proud slim lady general standing on one leg with the other knee raised, arms crossed, wearing a round plain cooking pot turned upside down as a helmet with a tiny knob on top, an enormous long crimson ponytail plume that streams to the left in many pointed locks, short white general's coat with tall collar, a huge torn white cape blowing far to the left with crimson tips, black leggings and pointed boots.", "light grey, solid black", "crimson red"),
     "HeroCook": ("A serene tall goddess of soup with closed eyes and a faint smile, a tall pleated white chef hat worn like a crown, extremely long wavy white hair whose locks turn into curling steam, off the shoulder layered white draped gown with a very long trailing skirt and floating ribbons that swirl around her like steam from a bowl, both hands spread gracefully to the sides.", "light warm grey", "golden yellow"),
     "HeroPot": ("A slim mysterious young man with pale white skin sitting sideways in the air with crossed legs, wearing a wide black Korean gat hat, extremely long black hair flowing down in many pointed locks with violet tips, layered black hanbok robe with huge wide sleeves and long torn trailing hems with violet flame shaped tips, sleepy glowing violet eyes, one hand raised with the palm up.", "dark charcoal grey, solid black", "violet"),
     "HeroSpice": ("A cool tall lady sharpshooter with one eye closed, a crown of small chili pepper stems in her hair, one gigantic high ponytail made of many long curved pointed locks like chili peppers with emerald tips sweeping to the left, a long white split coat with tall collar whose tails fly far to the left, black gloves and boots, leaning back in a sideways stance, both arms stretched forward to the right with open hands.", "light grey, solid black", "emerald green"),
+    "HeroTteok": ("A cheerful little rice cake fairy sitting sideways on an invisible bench with both legs dangling, seen from the front, wearing a big puffy round bonnet shaped like a steamed white rice cake with one large five petal pink flower on top, short fluffy white bob hair curling outward, a puffy white korean hanbok jacket with oversized round sleeves that hide the hands, a big pink ribbon bow whose two long ends float to the side, a short balloon shaped layered white skirt over long puffy white trousers, tiny round shoes.", "light grey", "cherry blossom pink"),
 }
 
 if __name__ == "__main__":
@@ -28,7 +35,7 @@ if __name__ == "__main__":
     client = Client({"klein": "black-forest-labs/FLUX.2-klein-4B", "zimage": "Tongyi-MAI/Z-Image-Turbo"}[model], token=os.environ.get("HF_TOKEN"), verbose=False)
     for name in names:
         what, dark, color = HEROES[name]
-        prompt = STYLE.format(what=what, dark=dark, color=color)
+        prompt = (CUTE if name in CUTE_NAMES else STYLE).format(what=what, dark=dark, color=color)
         try:
             if model == "klein":
                 res = client.predict(prompt=prompt, input_images=[], mode_choice="Distilled (4 steps)", seed=seed, randomize_seed=False, width=SIDE, height=SIDE,

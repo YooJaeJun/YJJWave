@@ -30,7 +30,8 @@
   - 근육·갑옷·금속 질감으로 채운 첫 AI 시안(호랑이·봉황·가마솥 귀신·고추 용)은 "AI 슬롭" 이라 전부 폐기.
   - 새 방향: 납작한 흑백 선화 + 강조색 하나 + 큰 고리·긴 막대 같은 도형. 인물만 그림 AI (`Tools/Art/AI/hero_order.py`, Z-Image-Turbo), 도형·소품·쫄병은 쫄병 펜으로 그려 합친다 (Saved/PixelTest/HeroAI/compose.py → heroes2.png).
   - 영웅은 고유 이름으로 부른다 (사용자, 2026-12-29). 제안한 이름, 답 기다림: 대장 = 홍도 (빨강, 냄비 투구와 거대한 식칼), 요리사 = 설렁 (금, 국물 여신과 국자), 투척꾼 = 가마 (보라, 갓 쓴 가마솥 도사), 포수 = 청양 (초록, 고추 고리와 긴 대포). 정해지면 Localization.csv 의 Unit.Hero* 를 바꾼다.
-  - 홍도 공격 동작 시안: Saved/PixelTest/HeroAI/captain_anim.py (몸·다리·식칼·쫄병 그리기), captain_attack.py (46장, 때림 22번째) → Saved/PixelTest/Captain_attack.gif. 답 기다림. 나머지 동작은 그 뒤.
+  - 홍도 공격 동작 시안: Saved/PixelTest/HeroAI/captain_anim.py (몸·다리·식칼·쫄병 그리기), captain_attack.py (46장, 때림 22번째) → Saved/PixelTest/Captain_attack.gif. 사용자가 괜찮다고 함 (2026-12-29). 나머지 동작은 아직.
+  - 귀여운 영웅 시안 '꿀떡' (분홍): 머리 큰 꼬마 떡 요정이 거대한 떡꼬치에 앉고, 떡 사이에 쫄병이 떡인 척 꿰여 있다. 인물은 FLUX.2-klein (hero_order.py 의 HeroTteok), 나머지는 Saved/PixelTest/HeroAI/cute.py → hero_cute.png. 답 기다림.
 - 다음: 나머지 병사 다섯 동작 → 영웅·보스. 베테랑·장군·몬스터·정예·건물·소품은 아직 옛 그림체라 쫄병과 따로 논다.
 
 ## 지금 (2026-12-23)
