@@ -39,7 +39,8 @@ AI 원화 (gen2d.py: FLUX.1-schnell, HF Space)
 | Big_<유닛>.png | 큰 유닛(장군·진급 영웅·보스·진지 등) 따로. 스테이지마다 나오는 것만 뒤에서 읽는다 |
 | Buildings.png | 병영·진지 (칸 256px) |
 | Fx.png / UI.png | 효과·아이콘 |
-| Ground*.png / Props.png | 땅·바위 |
+| Shop.png / HeroPoster.png | 국밥집 화면 부품, 영웅 포스터와 식권 그림 (`Tools/Art/shop_ui.py`) |
+| Ground*.png / Props.png | 땅 (`Tools/Art/ground_paint.py`) ·바위 |
 - `Anims.csv`: 유닛별 동작(걷기·공격·맞음·어지러움·시체·서 있기) 프레임 수와 빠르기. 예) 졸병 걷기 10, 공격 10, 맞음 2, 어지러움 4, 시체 1, 서 있기 5.
 
 ### 4. 실행 중 그리기

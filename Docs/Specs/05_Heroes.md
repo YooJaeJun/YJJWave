@@ -1,6 +1,6 @@
 # 05. 영웅 · 스킬 · 돌진 · 보스 스킬
 
-> 근거 코드: `Sim/YJJBattle.cpp` (SpawnHero·TickHeroAI·StartCharge·SummonAround), `Sim/YJJHorde.cpp` (TickSkills·SetHero), `UI/YJJWaveHUD_Menu.cpp` (영웅 창: DrawHeroLineup·FitBoxGrid·DrawBoxCell·DrawPartyRow)
+> 근거 코드: `Sim/YJJBattle.cpp` (SpawnHero·TickHeroAI·StartCharge·SummonAround), `Sim/YJJHorde.cpp` (TickSkills·SetHero), `UI/YJJWaveHUD_Shop.cpp` (영웅 창: DrawHeroLineup·DrawHeroPoster)
 > 근거 표: `Heroes.csv`, `Skills.csv`, `Units.csv`, `Tuning.csv Hero*·Skill*`
 
 ## 1. 기획 의도
@@ -65,14 +65,11 @@
 - 대기 `HeroChargeCooldown`(9초). AI 도 쓰고, 플레이어도 E 키로 쓸 수 있다.
 - 돌진·처치 애니메이션이 따로 있다 (커밋 c909195).
 
-## 7. 영웅 창 (월드맵, 포켓몬 상자식)
-- **왼쪽 출전 줄** "출전 영웅": 세로로 2자리 (`PartyHeroRowH` 170).
-  - 1번: 지금 출전 중인 영웅 그림 + 이름 + "출전 중". 누르면 오른쪽 설명이 그 영웅으로.
-  - 2번: 늘 잠김 "스테이지 {3} 돌파" (`HeroSlot2Stage`). 그림 없음.
-- **가운데 상자** "영웅": 영웅 4명을 칸 격자로 (`BoxHeroCell` 160, 한 줄 최대 `BoxCols` 6, 간격 `BoxGap` 16).
-  - 그림은 **전투와 같은 비율 크기**(`BoxMapScale` 0.711)로, 도트 하나를 정수 px(졸병 1, 영웅 2)로 맞춰 점 샘플링. 서 있기 애니가 돈다.
-  - 고른 칸은 밝게, 출전 중인 영웅 칸 구석에 체크 표시.
-- **오른쪽 설명**: 이름, 설명, 능력치 막대 3개(체력 · 초당 공격력 · 속도, 영웅들 중 가장 높은 값 기준), 스킬 3개(그림 · 이름 · 종류 · 대기 초), 아래 출전 버튼 ("출전" / "출전 중").
+## 7. 영웅 창 (월드맵, 가게 벽 포스터)
+- 가게 벽에 붙은 **차림표 포스터**처럼 보인다. 나무 틀과 금테는 없다.
+- **포스터**: 영웅 한 명의 큰 그림 (`HeroPoster.png`), 이름, 별명 한 줄. 그림은 전장 그림이 아니라 따로 그린 것이다.
+- **식권 줄**: 영웅 4명이 식권으로 걸려 있다. 누르면 포스터가 그 영웅으로 바뀐다. 출전 중인 영웅에는 도장이 찍힌다.
+- **설명**: 능력치(체력, 초당 공격력, 속도)와 스킬 3개, 아래에 출전 버튼 ("출전" / "출전 중").
 
 ## 8. 보스·진급 영웅 스킬 (저절로)
 | 스킬 | 주인 | 종류 | 대기 | 첫 대기 | 반경 | 피해 배수 | 특이 |
