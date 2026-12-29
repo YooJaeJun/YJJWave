@@ -784,6 +784,7 @@ struct FYJJUILayout
 	UPROPERTY() float CardBuildingX = 0.f;   // 병영 카드: 막사 그림 가운데 (카드 너비 비율)
 	UPROPERTY() float CardUnitX = 0.f;
 	UPROPERTY() float CardBuildingMaxW = 0.f;   // 병영 카드: 막사 그림 칸이 넘지 않는 너비 (카드 너비 비율)
+	UPROPERTY() float BoxSmoothMax = 0.f;   // 상자 창 매끈한 그림 칸 최대 크기 (가상 px, 큰 영웅이 상자 밖으로 나가 글자를 가리지 않게)
 	UPROPERTY() float BoxMaxDot = 0.f;   // 상자 창 그림 도트 하나 최대 크기 (가상 px, 큰 유닛이 칸을 넘지 않게)
 	UPROPERTY() float GroundDot = 0.f;   // 땅 그림 도트 한 칸 px (타이틀 바닥을 정수 배로)
 	UPROPERTY() float CardBuildingArtH = 0.f;   // 병영 카드: 막사 그림 칸 중 발 위로 보이는 높이 비율 (카드에 들어가는 배율 고르기)

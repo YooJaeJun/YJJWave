@@ -425,8 +425,8 @@ void AYJJWaveHUD::DrawBoxUnit(int32 Unit, float CenterX, float FootY, const FLin
 	const int32 Frame = Idle.LoopFrame(AnimClock, L.AnimIdleFps, CenterX);
 	if ((Big && Def.IsSmoothArt()) || SmoothRow)
 	{
-		// 매끈한 그림: 도트 정수 배 없이 전장 크기에 비례해 부드럽게
-		const float Smooth = Def.ArtSize() * L.BoxMapScale * ViewScale * DotScale;
+		// 매끈한 그림: 도트 정수 배 없이 전장 크기에 비례해 부드럽게 (상자보다 큰 영웅은 BoxSmoothMax 까지만)
+		const float Smooth = FMath::Min(Def.ArtSize() * L.BoxMapScale, L.BoxSmoothMax) * ViewScale * DotScale;
 		const FVector2f SmoothTopLeft = SnapToScreen(FVector2f(CenterX, FootY)) - FVector2f(Smooth * Half - (Half - Def.FootX) * Smooth, Smooth * FootYFor(Def));
 		const FYJJQuadBatch SmoothBatch = BeginBatch(Canvas->Canvas, Atlas.Texture, 1);
 		AddQuad(SmoothBatch, SmoothTopLeft, FVector2f(Smooth), Atlas.UV(Frame, RowFor(Def)), Atlas.CellUV, Tint, false);

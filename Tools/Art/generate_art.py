@@ -987,6 +987,10 @@ def big_specs():
 
 def big_atlas(name):
     """큰 유닛 하나 (Big_이름.png): 논리 칸마다 중간 프레임. 칸 번호 = 논리 칸 × 중간 수 + 중간"""
+    if name in bake_hero.CAST:       # 코드로 움직이는 영웅: 붓 배율이 달라 따로 굽는다
+        import subprocess
+        subprocess.check_call([sys.executable, bake_hero.__file__])
+        return Image.open(os.path.join(OUT, "Big_%s.png" % name)).convert("RGBA")
     cell, sub_count = big_specs()[name]
     layout, columns = anim_layout(name, False)
     total = columns * sub_count
@@ -1020,6 +1024,7 @@ SMOOTH_COLS = 32    # SmoothUnits.png 한 줄 칸 수: 유닛 하나 = 한 줄 (
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "Cast"))
 import bake as cast_bake   # noqa: E402
+import bake_hero           # noqa: E402
 
 
 def smooth_rows():
@@ -1062,6 +1067,9 @@ def props_atlas():
 def units_atlas():
     atlas = Image.new("RGBA", (UNIT_CELL * UNIT_COLS, UNIT_CELL * UNIT_ROWS), (0, 0, 0, 0))
     for row, u in enumerate(UNITS):
+        if u["name"] in bake_hero.CAST:
+            atlas.paste(bake_hero.small_row(u["name"]), (0, row * UNIT_CELL))
+            continue
         if has_drawn(u["name"]):
             layout, columns = anim_layout(u["name"], True)
             assert columns <= UNIT_COLS, "%s: 동작 칸 %d 이 Units.png 한 줄 %d 칸을 넘는다 (Anims.csv)" % (u["name"], columns, UNIT_COLS)
@@ -1093,7 +1101,7 @@ def units_atlas():
     for row in range(UNIT_ROWS):
         box = (0, row * UNIT_CELL, atlas.size[0], (row + 1) * UNIT_CELL)
         strip = atlas.crop(box)
-        if strip.getbbox():
+        if strip.getbbox() and names.get(row) not in bake_hero.CAST:
             name = names.get(row)
             d = unit_dots()[name][0] if name in unit_dots() else unit_dot(UNIT_CELL, sizes.get(name, UNIT_DOT_FALLBACK_SIZE))
             atlas.paste(dot_pass(strip, d, cell=UNIT_CELL), box)

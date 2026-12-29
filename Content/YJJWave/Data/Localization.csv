@@ -86,7 +86,7 @@ Perk.Cost,클릭: {0} 영혼으로 찍기,Click: take for {0} souls,
 Perk.NeedSouls,영혼 부족 ({0} 필요),Need {0} souls,
 Stage.Meadow,숲 어귀,Forest Edge,스테이지 1
 Stage.SkullHill,해골 언덕,Skull Hill,스테이지 3
-Unit.Hero,대장,Captain,내 영웅 (중심)
+Unit.Hero,홍도,Hongdo,내 영웅 (중심). 붉은 대장
 Perk.KindSmall,작은 별,Minor,
 Perk.KindNotable,중간 별,Notable,
 Perk.KindKeystone,쐐기,Keystone,

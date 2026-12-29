@@ -6,12 +6,13 @@ Grunt_Dazed,Grunt,Dazed,57,14,3 3 3 3 3 3 3 3 3 3 3 3 3 3,30,냄비콩
 Grunt_Idle,Grunt,Idle,71,31,4 4 4 4 4 4 4 4 4 4 4 4 2 2 2 1 1 1 1 1 1 1 1 1 1 2 2 2 5 5 4,30,냄비콩: 냄비가 흘러내려 콩 뛰어 고쳐 쓴다
 Grunt_Death,Grunt,Death,102,26,1 1 1 1 2 2 2 2 2 2 2 2 2 2 2 2 3 3 3 3 3 3 3 8 8 7,30,냄비콩: 날아가 튕기고 냄비와 몽둥이가 따로 떨어진다
 Grunt_Corpse,Grunt,Corpse,127,1,,,냄비콩: 쓰러짐 마지막 칸
-Archer_Walk,Archer,Walk,0,8,,,나노바나나 걷기 8장 (SmoothUnits.png)
-Archer_Attack,Archer,Attack,8,12,2 2 2 1 3 1 1 4 2 2 2 2,,나노바나나 12장 (한 그림에 한 번에 주문): 0 섬 1~3 젖혀 들기 4 최고점 5~6 휘두르기 7 때림(피해 = 동작 절반) 8 여운 9~11 복귀. Hold = 칸마다 보이는 시간 비율 (SmoothUnits.png)
-Archer_Hit,Archer,Hit,20,2,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-Archer_Dazed,Archer,Dazed,22,4,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-Archer_Corpse,Archer,Corpse,26,1,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-Archer_Idle,Archer,Idle,27,4,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+Archer_Walk,Archer,Walk,0,24,1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1,,대파 궁수 (Tools/Art/Cast/bake.py)
+Archer_Attack,Archer,Attack,24,23,2 2 2 2 2 2 2 2 1 1 1 1 1 1 1 2 2 2 2 2 2 3 2,,대파 궁수 (Tools/Art/Cast/bake.py)
+Archer_Hit,Archer,Hit,47,10,1 1 1 1 1 1 3 3 3 3,30,대파 궁수 (Tools/Art/Cast/bake.py)
+Archer_Dazed,Archer,Dazed,57,14,3 3 3 3 3 3 3 3 3 3 3 3 3 3,30,대파 궁수 (Tools/Art/Cast/bake.py)
+Archer_Idle,Archer,Idle,71,31,4 4 4 4 4 4 4 4 4 4 4 4 2 2 2 1 1 1 1 1 1 1 1 1 1 2 2 2 5 5 4,30,대파 궁수 (Tools/Art/Cast/bake.py)
+Archer_Death,Archer,Death,102,26,1 1 1 1 2 2 2 2 2 2 2 2 2 2 2 2 3 3 3 3 3 3 3 8 8 7,30,대파 궁수 (Tools/Art/Cast/bake.py)
+Archer_Corpse,Archer,Corpse,127,1,,,대파 궁수 (Tools/Art/Cast/bake.py)
 Veteran_Walk,Veteran,Walk,0,8,,,나노바나나 걷기 8장 (몸통 자리로 맞춰 좌우로 튀지 않게)
 Veteran_Attack,Veteran,Attack,8,12,2 2 2 1 3 1 1 4 2 2 2 2,,"나노바나나 원화 12장 (둔기, 한 그림에 한 번에 주문): 0 섬 1~3 젖혀 들기 4 최고점 멈춤 5~6 휘두르기(궤적) 7 땅 쾅(번쩍 · 피해 = 동작 절반) 8 먼지 9~11 들어 올려 복귀. Hold = 칸마다 보이는 시간 비율"
 Veteran_Hit,Veteran,Hit,20,2,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
@@ -30,12 +31,13 @@ Shield_Hit,Shield,Hit,20,2,,,나노바나나 숨쉬기4·맞기2·기절4·쓰�
 Shield_Dazed,Shield,Dazed,22,4,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
 Shield_Corpse,Shield,Corpse,26,1,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
 Shield_Idle,Shield,Idle,27,4,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-Hero_Walk,Hero,Walk,0,8,,,나노바나나 걷기 8장
-Hero_Attack,Hero,Attack,8,12,2 2 2 1 3 1 1 4 2 2 2 2,,나노바나나 12장 (한 그림에 한 번에 주문): 0 섬 1~3 젖혀 들기 4 최고점 5~6 휘두르기 7 때림(피해 = 동작 절반) 8 여운 9~11 복귀. Hold = 칸마다 보이는 시간 비율
-Hero_Hit,Hero,Hit,20,2,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-Hero_Dazed,Hero,Dazed,22,4,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-Hero_Corpse,Hero,Corpse,26,1,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-Hero_Idle,Hero,Idle,27,4,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
+Hero_Walk,Hero,Walk,0,28,1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1,,홍도 (Tools/Art/Cast/bake_hero.py)
+Hero_Attack,Hero,Attack,28,32,2 2 2 2 2 2 3 3 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 2 2 2 2 1 1 2 2,,홍도 (Tools/Art/Cast/bake_hero.py)
+Hero_Hit,Hero,Hit,60,8,1 1 2 2 2 2 2 2,30,홍도 (Tools/Art/Cast/bake_hero.py)
+Hero_Dazed,Hero,Dazed,68,10,3 3 3 3 3 3 3 3 3 3,30,홍도 (Tools/Art/Cast/bake_hero.py)
+Hero_Idle,Hero,Idle,78,20,3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3,30,홍도 (Tools/Art/Cast/bake_hero.py)
+Hero_Death,Hero,Death,98,20,4 3 3 2 2 3 3 2 2 2 2 2 2 2 3 4 5 6 13 1,30,홍도 (Tools/Art/Cast/bake_hero.py)
+Hero_Corpse,Hero,Corpse,117,1,,,홍도 (Tools/Art/Cast/bake_hero.py)
 General_Walk,General,Walk,0,8,,,나노바나나 걷기 8장
 General_Attack,General,Attack,8,12,2 2 2 1 3 1 1 4 2 2 2 2,,나노바나나 12장 (한 그림에 한 번에 주문): 0 섬 1~3 젖혀 들기 4 최고점 5~6 휘두르기 7 때림(피해 = 동작 절반) 8 여운 9~11 복귀. Hold = 칸마다 보이는 시간 비율
 General_Hit,General,Hit,20,2,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트

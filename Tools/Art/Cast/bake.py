@@ -11,6 +11,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from PIL import Image
 import kong_anim as K
+import pa_anim as P
 import puppet
 
 ROOT = os.path.join(HERE, "..", "..", "..")
@@ -19,6 +20,7 @@ DATA = os.path.join(ROOT, "Content", "YJJWave", "Data")
 CELL, COLS = 256, 32            # UILayout SmoothCell, UnitColumns
 VIEW = 500                      # 한 칸에 담는 넓이 (그림 좌표)
 VIEW_X, VIEW_Y = -102, -200      # 그 왼쪽 위
+PA_VIEW = (-154, -199, 506)     # 대파 궁수: 뒤로 날아가고 화살이 앞으로 나가 칸이 왼쪽으로 치우친다 (왼쪽, 위, 넓이)
 FPS = 30
 
 
@@ -45,14 +47,19 @@ def gaps(pick, total):
     return [b - a for a, b in zip(pick, pick[1:] + [total])]
 
 
-CAST = {"Grunt": [
-    ("Walk", K.walk, steps((0, 24, 1)), gaps),
-    ("Attack", K.attack, steps((0, 8, 2), (8, 19, 1), (19, 31, 2), (31, 36, 3)), attack_hold),
-    ("Hit", K.hit, steps((0, 6, 1), (6, 18, 3)), gaps),
-    ("Dazed", K.dazed, steps((0, 42, 3)), gaps),
-    ("Idle", K.idle, steps((0, 48, 4), (48, 54, 2), (54, 64, 1), (64, 70, 2), (70, 84, 5)), gaps),
-    ("Death", K.death, steps((0, 4, 1), (4, 28, 2), (28, 49, 3), (49, 72, 8)), gaps),
-]}
+def soldier(A):
+    """손으로 짠 병사 동작 (kong_anim·pa_anim 은 동작 길이가 같다)"""
+    return [
+        ("Walk", A.walk, steps((0, 24, 1)), gaps),
+        ("Attack", A.attack, steps((0, 8, 2), (8, 19, 1), (19, 31, 2), (31, 36, 3)), attack_hold),
+        ("Hit", A.hit, steps((0, 6, 1), (6, 18, 3)), gaps),
+        ("Dazed", A.dazed, steps((0, 42, 3)), gaps),
+        ("Idle", A.idle, steps((0, 48, 4), (48, 54, 2), (54, 64, 1), (64, 70, 2), (70, 84, 5)), gaps),
+        ("Death", A.death, steps((0, 4, 1), (4, 28, 2), (28, 49, 3), (49, 72, 8)), gaps),
+    ]
+
+
+CAST = {"Grunt": soldier(K), "Archer": soldier(P)}
 
 
 MONSTER = (("Walk", steps((0, 24, 2)), gaps), ("Attack", [0, 4, 7, 9, 11, 13, 14, 15, 16, 17, 19, 22, 26, 30, 33], attack_hold),
@@ -89,11 +96,14 @@ def monster_cell(img, box, scale, view):
     return big.transform((CELL * 4, CELL * 4), Image.AFFINE, (unit / 4, 0, -left, 0, unit / 4, -top), Image.BILINEAR).resize((CELL, CELL), Image.BOX).convert("RGBA")
 
 
-def cell(state):
+def cell(job):
     """그림 좌표 VIEW 넓이를 칸 하나로. 맞는 번쩍임·별은 게임 효과가 따로 그리므로 뺀다"""
-    img = Image.fromarray(K.frame(state))
-    x, y = K.OX + VIEW_X, K.OY + VIEW_Y
-    big = img.crop((x, y, x + VIEW, y + VIEW))
+    name, state = job
+    motion = P if name == "Archer" else K
+    left, top, wide = PA_VIEW if name == "Archer" else (VIEW_X, VIEW_Y, VIEW)
+    img = Image.fromarray(motion.frame(state))
+    x, y = motion.OX + left, motion.OY + top
+    big = img.crop((x, y, x + wide, y + wide))
     # 가장자리 색이 검게 번지지 않게 알파를 곱한 채 줄인다
     return big.convert("RGBa").resize((CELL, CELL), Image.LANCZOS).convert("RGBA")
 
@@ -135,7 +145,7 @@ def bake(name, pool):
               1.86 * max(who.w * 1.06, 44) / view[2], 40 * who.spread() * (.5 if who.m.get("legs4") else 1)))
         images = [monster_cell(*m, view) for m in made]
     else:
-        images = pool.map(cell, states)
+        images = pool.map(cell, [(name, s) for s in states])
     for i, img in enumerate(images):
         out.paste(img, ((i % COLS) * CELL, (i // COLS) * CELL))
     return out
