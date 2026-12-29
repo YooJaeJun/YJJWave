@@ -984,12 +984,26 @@ def big_specs():
         return {r["Name"]: (int(float(r["BigCell"])), int(r["BigSub"])) for r in csv.DictReader(f) if int(r["BigRow"]) >= 0}
 
 
+_camp_cache = {}
+
+
+def camp_frame(u, action, cell):
+    """적 진지 한 칸: 서 있는 건물 또는 무너진 무더기 (모든 동작 칸이 같다)"""
+    key = (u["name"], action == "corpse", cell)
+    if key not in _camp_cache:
+        _art_cache[u["name"]] = kitchen.source(kitchen.CAMPS[u["name"]])
+        _camp_cache[key] = rubble(u, cell) if key[1] else kitchen.camp_cell(u["name"], cell)
+    return _camp_cache[key]
+
+
 def big_atlas(name):
     """큰 유닛 하나 (Big_이름.png): 논리 칸마다 중간 프레임. 칸 번호 = 논리 칸 × 중간 수 + 중간"""
     if name in bake_hero.CAST:       # 코드로 움직이는 영웅: 붓 배율이 달라 따로 굽는다
         import subprocess
         subprocess.check_call([sys.executable, bake_hero.__file__])
         return Image.open(os.path.join(OUT, "Big_%s.png" % name)).convert("RGBA")
+    if name in cast_bake.BIG:        # 선으로 그린 배우 (Cast/drawn.py)
+        return cast_bake.bake_big(name)
     cell, sub_count = big_specs()[name]
     layout, columns = anim_layout(name, False)
     total = columns * sub_count
@@ -1001,7 +1015,9 @@ def big_atlas(name):
             continue
         for sub in range(sub_count):
             phase = (frame - first + sub / sub_count) / count
-            if has_drawn(name):
+            if name in kitchen.CAMPS:    # 적 진지는 건물이라 움직이지 않는다
+                img = camp_frame(u, action, cell)
+            elif has_drawn(name):
                 img = drawn_frame(name, action, frame - first, cell)
             elif name in rig.RIGS:
                 img = rig.frame(name, action, phase, cell)
@@ -1024,6 +1040,8 @@ SMOOTH_COLS = 32    # SmoothUnits.png 한 줄 칸 수: 유닛 하나 = 한 줄 (
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "Cast"))
 import bake as cast_bake   # noqa: E402
 import bake_hero           # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import kitchen_buildings as kitchen   # noqa: E402
 
 
 def smooth_rows():
@@ -1069,6 +1087,13 @@ def units_atlas():
         if u["name"] in bake_hero.CAST:
             atlas.paste(bake_hero.small_row(u["name"]), (0, row * UNIT_CELL))
             continue
+        if u["name"] in cast_bake.BIG:
+            atlas.paste(cast_bake.small_row(u["name"]), (0, row * UNIT_CELL))
+            continue
+        if u["name"] in cast_bake.CAST:      # SmoothUnits.png 로 그린다: 이 줄은 게임이 안 쓰므로 있던 그대로
+            box = (0, row * UNIT_CELL, atlas.size[0], (row + 1) * UNIT_CELL)
+            atlas.paste(Image.open(os.path.join(OUT, "Units.png")).convert("RGBA").crop(box), box[:2])
+            continue
         if has_drawn(u["name"]):
             layout, columns = anim_layout(u["name"], True)
             assert columns <= UNIT_COLS, "%s: 동작 칸 %d 이 Units.png 한 줄 %d 칸을 넘는다 (Anims.csv)" % (u["name"], columns, UNIT_COLS)
@@ -1076,6 +1101,12 @@ def units_atlas():
                 action, first, count = action_of(frame, layout)
                 if action is not None:
                     atlas.alpha_composite(drawn_frame(u["name"], action, frame - first, UNIT_CELL), (frame * UNIT_CELL, row * UNIT_CELL))
+            continue
+        if u["name"] in kitchen.CAMPS:
+            for frame in range(BIG_LOGICAL):
+                action = action_of(frame)[0]
+                if action is not None:
+                    atlas.alpha_composite(camp_frame(u, action, UNIT_CELL), (frame * UNIT_CELL, row * UNIT_CELL))
             continue
         if u["name"] in rig.RIGS:
             # AI 원화 리그 유닛: 칸마다 동작·위상으로 (작은 칸은 중간 프레임 없음)
@@ -1100,7 +1131,7 @@ def units_atlas():
     for row in range(UNIT_ROWS):
         box = (0, row * UNIT_CELL, atlas.size[0], (row + 1) * UNIT_CELL)
         strip = atlas.crop(box)
-        if strip.getbbox() and names.get(row) not in bake_hero.CAST:
+        if strip.getbbox() and names.get(row) not in bake_hero.CAST and names.get(row) not in cast_bake.CAST:
             name = names.get(row)
             d = unit_dots()[name][0] if name in unit_dots() else unit_dot(UNIT_CELL, sizes.get(name, UNIT_DOT_FALLBACK_SIZE))
             atlas.paste(dot_pass(strip, d, cell=UNIT_CELL), box)
@@ -1780,14 +1811,11 @@ def gemini_pot():
 
 BUILDING_FIT = 0.86         # Gemini 병영 그림 너비·높이 상한 (칸 비율)
 BUILDING_BASE = 0.9         # 병영 바닥 자리 (칸 높이 비율, UILayout PlotAnchor)
-BUILDING_TIER_STAR = 0.17   # 강화 단계 별 크기 (칸 비율)
 FORT_FIT = 0.9              # 성벽·성문·빈 터 그림 상한 (칸 비율)
 FORT_BASE = 0.92            # 성벽·성문 바닥 (UILayout WallAnchor)
 PLOT_FIT = 0.78             # 빈 터 너비 (칸 비율)
 BUILDING_COLS = 16          # Buildings.png 칸 수 (가로). 게임은 그림 너비로 칸 수를 센다
-NEW_BARRACKS_COL = 8        # 새 병영 다섯 종 첫 칸 (노병 막사, 장군 막사, 금고, 뼈 부엌, 북 망루: Buildings.csv AtlasCol)
-CATAPULT_COL = 13           # 솥단지 투석대 칸 (Buildings.csv Catapult AtlasCol)
-CATAPULT_UI_CELL = 61       # UI.png 솥단지 투석대 아이콘 (Buildings.csv Catapult IconCol)
+UI_EMPTY = (8, 9, 10, 11, 12, 13, 14, 15, 46, 47, 48, 50, 56, 57, 60, 61)   # UI.png 에서 안 쓰는 칸
 CATAPULT_POT_BOX = (0.63, 0.0, 0.89, 0.28)   # 투석대 원화에서 날아가는 솥으로 오려 낼 자리 (그림 비율 x0, y0, x1, y1)
 CATAPULT_ARM_CUT = (0.16, 0.86)                # 오린 솥 왼쪽 아래에 걸친 투석대 팔을 지우는 자리 (오린 그림 비율 x 미만, y 초과)
 FX_SOUP_CELL = 19           # Fx.png 날아가는 솥 칸 (UILayout FxSoup)
@@ -1831,87 +1859,28 @@ def _place_grounded(img, C, fit_w, fit_h, base):
     return cell
 
 
-def _tier_stars(cell, tier, C):
-    """강화 단계: 지붕 위에 금별 tier 개 (UI 아이콘 결의 금별)"""
-    star = gemini_icons("UIIconsA")[6]
-    sz = round(C * BUILDING_TIER_STAR)
-    star = star.resize((sz, round(sz * star.size[1] / star.size[0])), Image.LANCZOS)
-    box = cell.getbbox()
-    y = max(0, box[1] - sz // 3)
-    total = tier * sz * 0.8
-    for k in range(tier):
-        cell.alpha_composite(star, (round(C / 2 - total / 2 + k * sz * 0.8), y))
-    return cell
-
-
 def buildings_atlas():
-    """줄 = 강화 단계 (병영 0~3 칸, 새 병영 8~12 칸). 0줄: 4 빈 칸, 5 성벽 탑(옛), 6 냄비, 7 뚜껑 / 1줄: 4 성벽 조각, 5 성문 탑 (UILayout.csv Wall*·Gate*)"""
+    """줄 = 강화 단계 (병영 0~3 칸, 새 병영 8~12 칸). 0줄: 4 빈 칸, 5 성문 탑, 6 냄비, 7 뚜껑 / 1줄: 4·5·6 비움 (성벽 칸이 작게 그려질 때 비치지 않게) (UILayout.csv Wall*·Gate*)"""
     C = 256
     atlas = Image.new("RGBA", (C * BUILDING_COLS, C * 4), (0, 0, 0, 0))
     pot, lid = gemini_pot()
     atlas.alpha_composite(pot, (6 * C, 0))
     atlas.alpha_composite(lid, (7 * C, 0))
-    # Gemini 그림 (승인 화풍): 병영 4종 × 강화 단계(금별), 빈 건설 터, 성벽 조각, 성문 탑
-    barracks = gemini_icons("Barracks")
-    fort = gemini_icons("Fort")
-    columns = [(k, art) for k, art in enumerate(barracks)]
-    columns += [(NEW_BARRACKS_COL + k, art) for k, art in enumerate(gemini_icons("NewBarracks"))]
-    columns += [(CATAPULT_COL, gemini_icons("Catapult")[0])]
-    for col, art in columns:
-        base = _place_grounded(art, C, BUILDING_FIT, BUILDING_FIT, BUILDING_BASE)
+    # 국밥집 물건으로 지은 건물 (kitchen_buildings.py): 병영 열 × 강화 단계(빨간 깃발), 빈 터, 성문 탑, 세로 성벽
+    for col, name in kitchen.COLUMNS.items():
+        base = _place_grounded(kitchen.source(name), C, BUILDING_FIT, BUILDING_FIT, BUILDING_BASE)
         for tier in range(4):
-            cell = base.copy()
-            if tier:
-                cell = _tier_stars(cell, tier, C)
-            atlas.alpha_composite(cell, (col * C, tier * C))
-    atlas.alpha_composite(_place(fort[2], C, PLOT_FIT, FORT_FIT, BUILDING_BASE), (4 * C, 0))
-    stone = gemini_icons("StoneWall")
-    atlas.alpha_composite(_place_grounded(stone[0], C, FORT_FIT, FORT_FIT, FORT_BASE), (4 * C, C))
-    atlas.alpha_composite(_place_grounded(stone[1], C, FORT_FIT, FORT_FIT, FORT_BASE), (5 * C, C))
-    for k, cell in enumerate(wall_strip_cells(C)):
+            atlas.alpha_composite(kitchen.pennants(base.copy(), tier, C), (col * C, tier * C))
+    atlas.alpha_composite(_place(kitchen.source("Plot"), C, PLOT_FIT, FORT_FIT, BUILDING_BASE), (4 * C, 0))
+    atlas.alpha_composite(_place_grounded(kitchen.source("Tower"), C, FORT_FIT, FORT_FIT, FORT_BASE), (5 * C, 0))
+    strip = _table_values("UILayout.csv", ("WallStripTopH", "WallStripBottomH", "WallStripBottomGround", "WallStripFaceH"))
+    for k, cell in enumerate(kitchen.wall_strip(C, *strip)):
         atlas.alpha_composite(cell, ((WALL_STRIP_COL + k) * C, WALL_STRIP_ROW * C))
     return atlas   # 손그림 그대로 (예전 도트: dot_pass(atlas, BUILDING_DOT))
 
 
-# 세로로 이어지는 성벽 (Gemini 시안 AI/Approved/WallStrip.png: 몸통 · 아래 끝(정면) · 위 끝). 칸 = 2줄 4·5·6 (UILayout WallStrip*)
+# 세로로 이어지는 성벽 (kitchen_buildings.wall_strip: 몸통 · 아래 끝(정면) · 위 끝). 칸 = 2줄 4·5·6 (UILayout WallStrip*)
 WALL_STRIP_ROW, WALL_STRIP_COL = 2, 4
-WALL_STRIP_PERIOD = 92                       # 시안에서 성가퀴 한 주기 (px)
-WALL_STRIP_MID = (69, 218, 389, 218 + 3 * WALL_STRIP_PERIOD)   # 몸통: 세 주기 (위아래 이음매 없이 반복)
-WALL_STRIP_BOTTOM = (525, 218 + 3 * WALL_STRIP_PERIOD, 853, 750)   # 아래 끝: 몸통과 같은 주기에서 시작, 정면 + 부스러기
-WALL_STRIP_TOP = (987, 10, 1307, 218)        # 위 끝: 닫힌 끝 ~ 몸통과 같은 주기 (오른쪽 아래 워터마크는 안 들어간다)
-WALL_STRIP_DOT = 4                           # 도트 격자 (칸 px)
-WALL_STRIP_WHITE = 235                       # 이보다 밝은 무채색 = 바탕
-
-
-def wall_strip_cells(C):
-    """세 조각을 같은 비율로 줄여 칸 위쪽에 붙인다: 가로는 칸 너비에, 세로는 몸통이 칸 높이를 꽉 채우게 (몸통 칸 = 이음매 없는 반복 무늬)"""
-    from collections import deque
-    src = Image.open(os.path.join(AI_DIR, "Approved", "WallStrip.png")).convert("RGB")
-    mid_w = WALL_STRIP_MID[2] - WALL_STRIP_MID[0]
-    sy = C / (WALL_STRIP_MID[3] - WALL_STRIP_MID[1])
-    cells = []
-    for box in (WALL_STRIP_MID, WALL_STRIP_BOTTOM, WALL_STRIP_TOP):
-        piece = src.crop(box)
-        w = C if box is WALL_STRIP_BOTTOM else round(piece.width * C / mid_w)
-        h = min(C, round(piece.height * sy))
-        piece = piece.resize((w, h), Image.LANCZOS).convert("RGBA")
-        px = piece.load()
-        seen = set()
-        q = deque([(x, y) for x in range(w) for y in (0, h - 1)] + [(x, y) for y in range(h) for x in (0, w - 1)])
-        while q:
-            x, y = q.popleft()
-            if (x, y) in seen or not (0 <= x < w and 0 <= y < h):
-                continue
-            seen.add((x, y))
-            r, g, b, _ = px[x, y]
-            if min(r, g, b) < WALL_STRIP_WHITE or max(r, g, b) - min(r, g, b) > ART_BG_CHROMA:
-                continue
-            px[x, y] = (0, 0, 0, 0)
-            q.extend(((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))
-        cell = Image.new("RGBA", (C, C), (0, 0, 0, 0))
-        cell.alpha_composite(piece, ((C - w) // 2, 0))
-        cells.append(cell)
-    return cells
 
 
 # ------------------------------------------------------------------------------------------------
@@ -2150,80 +2119,15 @@ def heart(p, cx, cy, r, fill):
     p.poly(pts, fill)
 
 
-# AI 원화 UI (Approved/UIKit.png, 사용자 승인 시안): 나무 틀 패널 3종 + 아이콘 몇 개. 좌표는 바탕 지우고 자른 그림 기준
-UI_KIT_FRAME = dict(tl=(0, 48), tr=(855, 48), bl=(0, 675), br=(855, 675), top=(120, 48, 190, 148), bottom=(120, 675, 220, 775),
-                    left=(0, 250, 100, 350), right=(855, 250, 955, 350), patch=100, band=60)
+# AI 원화 UI (Approved/UIKit.png, 사용자 승인 시안): 아이콘 몇 개. 좌표는 바탕 지우고 자른 그림 기준
 UI_KIT_ICON_TOP = 795      # 아이콘 줄이 시작하는 높이
 UI_KIT_ICONS = {2: 0, 3: 1, 4: 2, 5: 3, 6: 34}   # 시안 아이콘 순서 (0·1 나무 단추) → UI.png 칸 (금화·영혼·칼·해골·냄비)
-UI_PANEL_FILL = {13: "#4A3424", 14: "#2E211A", 15: "#5A3A26"}   # 패널·어두운 패널·카드: 양피지 대신 나무판 (밝은 글자가 읽히게)
-UI_BARRACKS_ICONS = {9: "Grunt", 10: "Archer", 11: "Shield", 12: "Brute", 56: "Veteran", 57: "General"}   # 병영 아이콘 칸: 그 병사 원화 윗몸
-UI_BARRACKS_ICON_TOP = 0.72   # 원화 위에서 이만큼만 (윗몸)
-UI_HERO_PORTRAITS = {8: "Hero", 46: "HeroCook", 47: "HeroPot", 60: "HeroSpice"}   # 영웅 얼굴 칸 (Heroes.csv Portrait)
-UI_HERO_PORTRAIT_SIDE = 0.62   # 얼굴 칸 정사각형 한 변 (원화 높이 비율, 위에서부터)
-UI_HERO_PORTRAIT_BODY = 0.7    # 이 아래(다리 쪽) 폭의 가운데 = 몸 가운데
 UI_ICON_FILL = 0.88        # 아이콘이 칸에서 차지하는 비율
 
 
 def _ui_kit():
     ART_UNITS.setdefault("UIKit", dict(file="UIKit.png", flip=False))
     return art_source("UIKit")
-
-
-def _parchment_to_wood(patch, inner, fill):
-    """틀 안쪽(inner 영역)의 양피지 색 픽셀만 나무판 색으로 (금 장식·선은 남긴다)"""
-    px = patch.load()
-    x0, y0, x1, y1 = inner
-    for y in range(max(y0, 0), min(y1, patch.size[1])):
-        for x in range(max(x0, 0), min(x1, patch.size[0])):
-            r, g, b, a = px[x, y]
-            if a and (r + g + b) / 3 > 150 and 20 < r - b < 110:
-                px[x, y] = fill
-    return patch
-
-
-def ui_panel(cell, size=128):
-    """9칸 늘리기 패널: 모서리·변은 시안 나무 틀, 가운데는 나무판"""
-    kit = _ui_kit()
-    F = UI_KIT_FRAME
-    k, band = F["patch"], F["band"]
-    corner = round(size * 0.25)      # UILayout PanelCornerFraction
-    fill = rgba(UI_PANEL_FILL[cell])
-    out = Image.new("RGBA", (size, size), fill)
-    # 가운데 나무결
-    d = ImageDraw.Draw(out)
-    rnd = random.Random(cell)
-    for _ in range(6):
-        y = rnd.randint(corner, size - corner)
-        d.line([(corner, y), (size - corner, y + rnd.randint(-2, 2))], fill=tuple(max(c - 14, 0) for c in fill[:3]) + (255,), width=1)
-
-    def piece(box, inner, to_size):
-        patch = kit.crop(box).copy()
-        return _parchment_to_wood(patch, inner, fill).resize(to_size, Image.LANCZOS)
-
-    tl, tr, bl, br = F["tl"], F["tr"], F["bl"], F["br"]
-    out.paste(piece((tl[0], tl[1], tl[0] + k, tl[1] + k), (band, band, k, k), (corner, corner)), (0, 0))
-    out.paste(piece((tr[0], tr[1], tr[0] + k, tr[1] + k), (0, band, k - band, k), (corner, corner)), (size - corner, 0))
-    out.paste(piece((bl[0], bl[1], bl[0] + k, bl[1] + k), (band, 0, k, k - band), (corner, corner)), (0, size - corner))
-    out.paste(piece((br[0], br[1], br[0] + k, br[1] + k), (0, 0, k - band, k - band), (corner, corner)), (size - corner, size - corner))
-    top, bottom, left, right = F["top"], F["bottom"], F["left"], F["right"]
-    out.paste(piece(top, (0, band, top[2] - top[0], k), (size - corner * 2, corner)), (corner, 0))
-    out.paste(piece(bottom, (0, 0, bottom[2] - bottom[0], k - band), (size - corner * 2, corner)), (corner, size - corner))
-    out.paste(piece(left, (band, 0, k, left[3] - left[1]), (corner, size - corner * 2)), (0, corner))
-    out.paste(piece(right, (0, 0, k - band, right[3] - right[1]), (corner, size - corner * 2)), (size - corner, corner))
-    # 바깥 모서리 둥근 부분은 시안 그대로 투명
-    return out
-
-
-def _portrait_crop(art):
-    """영웅 얼굴 칸: 몸통 가운데를 기준으로 머리 둘레 정사각형 (옆으로 뻗은 무기 때문에 얼굴이 작아지지 않게)"""
-    import numpy as np
-    art = art.crop(art.getbbox())
-    alpha = np.asarray(art.split()[3]) > 0
-    h = alpha.shape[0]
-    cols = np.nonzero(alpha[int(h * UI_HERO_PORTRAIT_BODY):].any(axis=0))[0]
-    cx = (cols.min() + cols.max()) / 2 if len(cols) else art.size[0] / 2
-    side = h * UI_HERO_PORTRAIT_SIDE
-    return art.crop((round(cx - side / 2), 0, round(cx + side / 2), round(side)))
 
 
 def _fit_icon(img, size=128):
@@ -2270,7 +2174,7 @@ GEMINI_UI_CELLS = {("UIIconsA", 0): 35, ("UIIconsA", 3): 4, ("UIIconsA", 4): 5, 
 GEMINI_UI_CELLS.update({("UIIconsB", k): 36 + k for k in range(10)})
 GEMINI_UI_CELLS.update({("PerkIcons", k): (16 if k == 0 else 17 + k) for k in range(16)})
 GEMINI_UI_CELLS.update({("NewSeasonings", k): 58 + k for k in range(2)})
-GEMINI_UI_CELLS.update({("StageFlags", k): 48 + k for k in range(3)})   # UILayout UiFlagNew·UiFlagCleared·UiFlagLocked
+GEMINI_UI_CELLS.update({("StageFlags", 1): 49})   # UILayout UiFlagCleared·UiRank
 GEMINI_FX_CELLS = {0: 11, 1: 8, 2: 9, 3: 14, 4: 15}   # FxIcons 순서 → Fx.png 칸 (UILayout FxFlame·FxMeteor·FxBlast·FxSteam·FxPromote). 5 그을음은 바닥에 구워져 너무 진해서 예전 옅은 그림을 쓴다
 GEMINI_FX_FIT = 0.9
 GEMINI_STAR_CELLS = {("UIIconsA", 6): 6, ("UIIconsA", 7): 7}   # 별: 게임이 색을 곱하므로 흰 별로 바꾼다
@@ -2281,7 +2185,7 @@ GEMINI_LID_OVER = 1.12             # 뚜껑 너비 = 아가리 너비 × 이 배
 GEMINI_LID_SEAT = 0.62             # 뚜껑 그림에서 아가리 가운데에 걸리는 높이 (뚜껑 높이 비율)
 GEMINI_POT_MOUTH = (0.231, 0.539, 0.122)   # 솥 아가리 가운데 y, 너비, 높이 (칸 비율, 솥 너비 GEMINI_POT_WIDTH 기준)
 STAR_WHITE_LIFT = 70               # 흰 별: 밝기를 이만큼 올린다
-UI_NO_OUTLINE = {13, 14, 15, 17}   # 윤곽선을 두르지 않는 UI 칸: 판·어두운 판·카드·배지 바탕 (UILayout UiPanel·UiPanelDark·UiCard·UiBadge)
+UI_NO_OUTLINE = {17}   # 윤곽선을 두르지 않는 UI 칸: 배지 바탕
 UI_DOT = 2                         # UI.png 도트 한 칸 (UILayout UiDot 과 같게) (128 칸 기준 64x64). 32x32 는 영웅 얼굴·주문 아이콘을 크게 그리면 뭉개져 보였다
 UI_PALETTE_SOURCES = ("Ground.png", "Buildings.png", "Units.png", "Props.png")   # UI 색을 맞출 도트 그림 (Content/YJJWave/Art)
 UI_PALETTE_COLORS = 64             # 공용 색 수
@@ -2346,25 +2250,18 @@ def ui_atlas():
         atlas.paste(Image.new("RGBA", (C, C), (0, 0, 0, 0)), ((i % 8) * C, (i // 8) * C))
         atlas.alpha_composite(img, ((i % 8) * C, (i // 8) * C))
 
-    # 새 화풍 (승인 시안): 나무 틀 패널, 금화·영혼·칼·해골·냄비, 졸병 막사
-    for cell in UI_PANEL_FILL:
-        put(cell, ui_panel(cell, C))
+    # 금화·영혼·칼·해골·냄비
     icons = ui_kit_icons()
     for index, cell in UI_KIT_ICONS.items():
         put(cell, _fit_icon(icons[index], C))
-    for cell, name in UI_HERO_PORTRAITS.items():
-        art = art_source(name)
-        put(cell, _fit_icon(_portrait_crop(art), C))
-    for cell, name in UI_BARRACKS_ICONS.items():
-        art = art_source(name)
-        put(cell, _fit_icon(art.crop((0, 0, art.size[0], int(art.size[1] * UI_BARRACKS_ICON_TOP))), C))
+    for cell in UI_EMPTY:       # 옛 초상·나무 틀 자리: 이제 창이 병사와 건물을 그대로 그린다
+        put(cell, Image.new("RGBA", (C, C), (0, 0, 0, 0)))
     # Gemini UI 그림: 국자·유성·뿔나팔·뼈·국 재료, 흰 별
     sheets = {name: gemini_icons(name) for name in GEMINI_ICON_SHEETS}
     for (sheet, index), cell in GEMINI_UI_CELLS.items():
         put(cell, _fit_icon(sheets[sheet][index], C))
     for (sheet, index), cell in GEMINI_STAR_CELLS.items():
         put(cell, _fit_icon(_white_star(sheets[sheet][index]), C))
-    put(CATAPULT_UI_CELL, _fit_icon(gemini_icons("Catapult")[0], C))
     return atlas   # 손그림 그대로 (예전 도트: ui_pixel_pass)
 
 
@@ -2596,43 +2493,16 @@ def ground_outer(P=GROUND_FOREST):
     return Image.composite(Image.new("RGBA", (W, H), (20, 16, 12, 255)), img, shade)
 
 
-WORLD_MAP_SIZE = (1920, 1080)
-
-
-WORLD_MAP_DOT = 2                       # AI/Pixel/WorldMapWide.png 도트 하나 = 2px (688x384 도트)
-WORLD_MAP_CROP = (24, 12, 664, 372)      # 도트 단위로 가운데 640x360 (16:9) 을 잘라 정수 3배 = 1920x1080
-
-
-def ai_world_map():
-    """월드맵: 도트판 원화 (AI/Pixel/WorldMapWide.png) 를 도트 단위로 16:9 로 잘라 정수 배(NEAREST)로 키운다.
-    예전엔 LANCZOS 로 늘려 점이 다 번졌다 (2026-12-12 지적). 도트판이 없으면 손그림을 예전처럼 맞춘다.
-    지역·스테이지 자리는 Regions.csv / Stages.csv MapX·MapY (이 그림 기준)"""
-    path = ai_art("WorldMapWide.png")
-    img = Image.open(path).convert("RGBA")
-    if os.sep + "Pixel" + os.sep in path:
-        dots = img.resize((img.width // WORLD_MAP_DOT, img.height // WORLD_MAP_DOT), Image.NEAREST).crop(WORLD_MAP_CROP)
-        scale = WORLD_MAP_SIZE[0] // dots.width
-        assert dots.width * scale == WORLD_MAP_SIZE[0] and dots.height * scale == WORLD_MAP_SIZE[1]
-        return dots.resize(WORLD_MAP_SIZE, Image.NEAREST)
-    w, h = img.size
-    target = WORLD_MAP_SIZE[0] / WORLD_MAP_SIZE[1]
-    if w / h > target:
-        cw = round(h * target)
-        img = img.crop(((w - cw) // 2, 0, (w - cw) // 2 + cw, h))
-    else:
-        ch = round(w / target)
-        img = img.crop((0, (h - ch) // 2, w, (h - ch) // 2 + ch))
-    return img.resize(WORLD_MAP_SIZE, Image.LANCZOS)
 
 
 def main():
     os.makedirs(OUT, exist_ok=True)
     jobs = [("Props.png", props_atlas), ("Units.png", units_atlas), ("Fx.png", fx_atlas), ("Buildings.png", buildings_atlas), ("UI.png", ui_atlas), ("Ground.png", ground),
-            ("Ground_Graveyard.png", lambda: ground(GROUND_GRAVEYARD)), ("WorldMap.png", ai_world_map),
+            ("Ground_Graveyard.png", lambda: ground(GROUND_GRAVEYARD)),
             ("Ground_Outer.png", ground_outer), ("Ground_Graveyard_Outer.png", lambda: ground_outer(GROUND_GRAVEYARD)),
             ("Ground_Mountain.png", lambda: ground(GROUND_MOUNTAIN)), ("Ground_Mountain_Outer.png", lambda: ground_outer(GROUND_MOUNTAIN))]
     import shop_ui
-    jobs += [("SmoothUnits.png", smooth_atlas), ("Shop.png", shop_ui.shop), ("HeroPoster.png", shop_ui.hero_poster)]
+    jobs += [("SmoothUnits.png", smooth_atlas), ("Shop.png", shop_ui.shop), ("HeroPoster.png", shop_ui.hero_poster), ("MapSpots.png", shop_ui.map_spots)]
     jobs += [("Big_%s.png" % name, (lambda n: lambda: big_atlas(n))(name)) for name in big_specs()]
     only = [a for a in sys.argv[1:] if a.lower().endswith(".png")]   # 파일 이름을 주면 그것만 다시 만든다
     import compress_art   # 게임은 같은 이름의 BC7 압축본(.dds)을 올린다: PNG 를 쓸 때마다 같이 만든다

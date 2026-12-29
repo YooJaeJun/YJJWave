@@ -28,6 +28,7 @@ THINGS = {
     "Den": ("An enemy beast den: a low wide dome shaped burrow built from black thorny twigs and rough dark logs, a wide pitch black cave opening in the middle, sharp wooden stakes pointing outwards around it, a tattered red rag tied to one stake.", ", dark wood brown"),
     "Tent": ("An enemy war tent: a low wide ragged charcoal black cloth tent held up by huge plain white bones as poles, a dark open entrance, sharp bone stakes around it, one tattered red rag hanging from the top pole.", ", bone white"),
     "Spire": ("An enemy watchtower: a tall narrow spire built only from huge plain white long bones and ribs stacked and tied with black rope, a small spiked platform at the top with a black iron fire bowl burning orange, a tattered red rag hanging.", ", bone white, ember orange"),
+    "Plot": ("An empty building site seen from above at an angle: one flat wide oval patch of bare packed tan earth with a low broken ring of small off-white foundation stones around its rim, and one short plain wooden stake with a blank wooden board standing at the back left. Nothing is built on it.", ", tan earth, a little wood brown"),
     "Wall": ("A straight front view section of a low fortress wall made of off-white stone blocks with a row of square battlements on top, capped with flat dark charcoal roof tiles, same height from left edge to right edge.", ""),
 }
 
