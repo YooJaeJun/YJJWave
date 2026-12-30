@@ -40,7 +40,7 @@ enum class EYJJEffectKind : uint8
 	SkillText,    // 싹쓸이 글자 (Power = 쓰러뜨린 수)
 	DamageNumber, // 영웅·보스 타격 피해 숫자 (Power = 피해, Side 1 아군이 때림 -1 적이 때림)
 	SoupFall,     // 솥단지 투석대가 던진 국물이 날아가는 중 (From → Pos, 끝나면 터진다. Power = 피해, Side = 최대 마리)
-	AceFallen,    // 에이스 전사 글자 (Power = 평생 처치, Tag = 이름 번호 + 1)
+	AceFallen,    // 에이스가 쓰러진 자리에서 별이 떠오름 (Power = 평생 처치, Tag = 이름 번호 + 1)
 };
 
 /** 화면 연출 + 늦게 터지는 스킬 (MeteorFall·SmackFall 끝, Burn 동안의 피해) */
@@ -114,6 +114,8 @@ public:
 	bool HasHero() const { return Horde.Hero() != INDEX_NONE; }
 	/** 시험용: 성벽 바로 앞에 그 유닛 Count 마리 (yjj.TestBreach) */
 	void DebugSpawnAtWall(int32 Unit, int32 Count);
+	/** 녹화용: 영웅이 대기 시간 없이 궁극기를 오른쪽으로 쓴다. 다른 스킬을 쓰는 중이면 false */
+	bool DebugCastUltimate();
 	/** 이번 판 영웅 (Heroes.csv) */
 	const FYJJHeroDef& HeroDef() const { return YJJData::Heroes()[HeroIndex]; }
 	/** 영웅 스킬 준비 (0 ~ 1, 없거나 영웅이 없으면 음수). 영웅 AI 가 알아서 쓴다. 걸음이 끝날 때 적어 둔 값 */
@@ -160,6 +162,8 @@ public:
 	int32 SmackMax() const;
 	/** HUD가 화면을 흔들고 0으로 (보스 등장·쓰러짐에만) */
 	int32 ShakeRequests = 0;
+	/** 이번 흔들림의 세기 배율 (궁극기만 크다) */
+	float ShakePower = 1.f;
 
 	// ---- 왕국의 마지막 냄비 (적의 뼈를 고아 군대를 먹인다, 이번 판 한정) ----
 	/** 지금 국물 단계 (Broth.csv 번호, 뼈가 모자라면 INDEX_NONE) */

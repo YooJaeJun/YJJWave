@@ -668,7 +668,7 @@ void AYJJWaveHUD::DrawSkillTexts()
 	}
 	// 스킬 한 번에 많이 쓰러뜨리면 그 자리에서 글자가 툭 커졌다가 떠오르며 사라진다
 	const FYJJUILayout& L = UI();
-	// 에이스 전사: 이름과 평생 처치 수가 천천히 떠오르며 사라진다
+	// 에이스 전사: 머리 위 별이 떠오르며 사라진다
 	for (const FYJJEffect& Effect : Battle()->Effects)
 	{
 		if (Effect.Kind != EYJJEffectKind::AceFallen)
@@ -676,8 +676,7 @@ void AYJJWaveHUD::DrawSkillTexts()
 			continue;
 		}
 		const float T = FMath::Clamp(Effect.Age / FMath::Max(Effect.Life, KINDA_SMALL_NUMBER), 0.f, 1.f);
-		const FVector2f At = WorldToVirtual(Effect.Pos - FVector2f(0.f, Effect.Radius * L.AceTagLift)) - FVector2f(0.f, L.AceTextRise * T);
-		DrawLabel(YJJLoc::Format(TEXT("UI.AceFallen"), { AceName(Effect.Tag), FMath::RoundToInt(Effect.Power) }), At.X, At.Y, L.AceTextSize, YJJUI::WithAlpha(YJJUI::Highlight, 1.f - T * T), Half);
+		DrawAceStar(Effect.Pos, Effect.Radius, L.AceStarRise * T, 1.f - T * T);
 	}
 	for (const FYJJEffect& Effect : Battle()->Effects)
 	{
@@ -712,26 +711,27 @@ void AYJJWaveHUD::DrawUnitBars()
 			DrawLabel(YJJLoc::Get(Def.NameKey), Top.X, Y - L.UnitBarNameGap - L.SmallText, L.SmallText, YJJUI::BossText, Half);
 		}
 	}
-	// 에이스 이름표: 가까이 볼 때만 (멀리서는 금빛 몸으로 알아본다)
+	// 에이스: 머리 위에 별 하나
 	const FYJJHordeView& Horde = View();
-	if (Zoom / ViewScale < L.AceTagMinZoom)
+	for (int32 Slot = 0; Slot < Horde.HighWater; ++Slot)
+	{
+		if (Horde.Alive[Slot] && Horde.AceTag[Slot] != 0)
+		{
+			DrawAceStar(Horde.Pos[Slot], YJJData::Unit(Horde.Type[Slot]).DrawSize, 0.f, 1.f);
+		}
+	}
+}
+
+void AYJJWaveHUD::DrawAceStar(const FVector2f& Pos, float UnitSize, float Rise, float Alpha)
+{
+	const FYJJUILayout& L = UI();
+	const float Size = FMath::Max(UnitSize * L.AceStarSize * Zoom / ViewScale, L.AceStarMin);
+	const FVector2f Top = WorldToVirtual(Pos - FVector2f(0.f, UnitSize * L.AceStarLift)) - FVector2f(0.f, Rise);
+	if (Top.X < 0.f || Top.X > VirtualW || Top.Y < 0.f || Top.Y > VirtualHeight)
 	{
 		return;
 	}
-	for (int32 Slot = 0; Slot < Horde.HighWater; ++Slot)
-	{
-		if (!Horde.Alive[Slot] || Horde.AceTag[Slot] == 0)
-		{
-			continue;
-		}
-		const FYJJUnitDef& Def = YJJData::Unit(Horde.Type[Slot]);
-		const FVector2f Top = WorldToVirtual(Horde.Pos[Slot] - FVector2f(0.f, Def.DrawSize * L.AceTagLift));
-		if (Top.X < 0.f || Top.X > VirtualW || Top.Y < 0.f || Top.Y > VirtualHeight)
-		{
-			continue;
-		}
-		DrawLabel(YJJLoc::Format(TEXT("UI.AceTag"), { AceName(Horde.AceTag[Slot]) }), Top.X, Top.Y - L.SmallText, L.SmallText, YJJUI::Highlight, Half);
-	}
+	DrawIcon(FMath::RoundToInt(L.UiAceStar), Top.X - Size * Half, Top.Y - Size, Size, YJJUI::WithAlpha(FLinearColor::White, Alpha));
 }
 
 void AYJJWaveHUD::DrawGround()
@@ -1009,7 +1009,7 @@ void AYJJWaveHUD::DrawUnits()
 		UnitDrawMs = 0.f;
 		return;
 	}
-	const TConstArrayView<FYJJUnitDef> Defs = YJJData::Units();
+	const TConstArrayView<FYJJUnitDef> Defs = YJJData::Looks();
 	const FYJJUILayout& L = UI();
 	const int32 NumChunks = FMath::DivideAndRoundUp(Count, SpriteChunk);
 
@@ -1027,7 +1027,7 @@ void AYJJWaveHUD::DrawUnits()
 			for (int32 Index = Chunk * SpriteChunk; Index < End; ++Index)
 			{
 				const int32 Slot = Sorted[Index];
-				const FYJJUnitDef& Def = Defs[Horde.Type[Slot]];
+				const FYJJUnitDef& Def = Defs[Horde.Look[Slot]];
 				const float Size = Def.ArtSize() * Zoom;
 				const FVector2f Feet = WorldToScreen(Horde.Pos[Slot]);
 				// 큰 유닛(AI 원화)은 발 붙은 자리를 진하게: 안 그러면 땅에서 떠 보인다
@@ -1062,7 +1062,7 @@ void AYJJWaveHUD::DrawUnits()
 	BigRowCount.Init(0, BigAtlases.Num());
 	for (int32 Index = 0; Index < Count; ++Index)
 	{
-		const FYJJUnitDef& Def = Defs[Horde.Type[Sorted[Index]]];
+		const FYJJUnitDef& Def = Defs[Horde.Look[Sorted[Index]]];
 		if (Def.bCamp)
 		{
 			CampSlots.Add(Sorted[Index]);
@@ -1084,7 +1084,7 @@ void AYJJWaveHUD::DrawUnits()
 	// 화면에 많은 큰 그림(승급한 베테랑·장군 등)은 작은 유닛 배치에 섞는다:
 	// 한 마리씩 따로 그리면 배치가 수천 번 끊겨 렌더 스레드·GPU 가 막힌다 (1만 대 1만에서 40fps → 섞으면 수백 fps)
 	PickBatchedBigArt();
-	BigSorted.RemoveAll([this, &Horde, &Defs](int32 Index) { return BatchedBigSlot(Defs[Horde.Type[Sorted[Index]]]) != INDEX_NONE; });
+	BigSorted.RemoveAll([this, &Horde, &Defs](int32 Index) { return BatchedBigSlot(Defs[Horde.Look[Sorted[Index]]]) != INDEX_NONE; });
 	// 적 진지 그림자: 건물 모양을 눌러 오른쪽 뒤로 (진지 막사와 같은 방식). 유닛보다 먼저 땅에 깐다
 	if (CampShadowTexture && CampShadowTexture->GetResource())
 	{
@@ -1134,7 +1134,7 @@ void AYJJWaveHUD::DrawSmallUnits(int32 Begin, int32 End)
 		return;
 	}
 	const FYJJHordeView& Horde = View();
-	const TConstArrayView<FYJJUnitDef> Defs = YJJData::Units();
+	const TConstArrayView<FYJJUnitDef> Defs = YJJData::Looks();
 	const FYJJUILayout& L = UI();
 	const bool bRally = Battle()->RallyLeft() > 0.f;
 	const FLinearColor AceColor = AceTint();
@@ -1148,7 +1148,7 @@ void AYJJWaveHUD::DrawSmallUnits(int32 Begin, int32 End)
 		for (int32 Index = Begin + Chunk * SpriteChunk; Index < ChunkEnd; ++Index)
 		{
 			const int32 Slot = Sorted[Index];
-			const FYJJUnitDef& Def = Defs[Horde.Type[Slot]];
+			const FYJJUnitDef& Def = Defs[Horde.Look[Slot]];
 			const int32 BigSlot = BatchedBigSlot(Def);
 			if (BigSlot != INDEX_NONE)
 			{
@@ -1189,7 +1189,7 @@ void AYJJWaveHUD::DrawSmallUnits(int32 Begin, int32 End)
 void AYJJWaveHUD::DrawBigUnit(int32 Slot)
 {
 	const FYJJHordeView& Horde = View();
-	const FYJJUnitDef& Def = YJJData::Unit(Horde.Type[Slot]);
+	const FYJJUnitDef& Def = YJJData::Look(Horde.Look[Slot]);
 	const FYJJAtlas& BigAtlas = *BigAtlasFor(Def);
 	// 매끈한 그림은 확대해도 보간 (점 샘플링하면 계단이 진다)
 	FYJJSpriteInstance& Sprite = FYJJSpriteRenderItem::Add(Canvas->Canvas, Def.IsSmoothArt() ? BigAtlas.Texture->GetResource() : WorldSpriteResource(BigAtlas.Texture), 1)[0];
@@ -1203,7 +1203,7 @@ void AYJJWaveHUD::DrawBigUnit(int32 Slot)
 
 void AYJJWaveHUD::FillBigSprite(FYJJSpriteInstance& Sprite, const FYJJHordeView& Horde, int32 Slot, const FYJJAtlas& BigAtlas, int32 TextureSlot) const
 {
-	const FYJJUnitDef& Def = YJJData::Unit(Horde.Type[Slot]);
+	const FYJJUnitDef& Def = YJJData::Look(Horde.Look[Slot]);
 	const FYJJUILayout& L = UI();
 	const float Size = Def.ArtSize() * Zoom;
 	const FVector2f Feet = WorldToScreen(Horde.Pos[Slot]);
@@ -1270,7 +1270,7 @@ FVector4f AYJJWaveHUD::UnitRect(const FYJJHordeView& Horde, int32 Slot, float Si
 	const float Lift = FMath::Min(Horde.Knock[Slot] * L.KnockLiftScale, L.KnockLiftMax) * Zoom;
 	const float Height = Size * SquashY;
 	// 그림 속 발이 칸 가운데가 아니면 그만큼 옮겨 발을 유닛 자리(그림자 가운데)에 둔다. 왼쪽을 보면 그림이 뒤집히므로 반대로
-	const FYJJUnitDef& Def = YJJData::Unit(Horde.Type[Slot]);
+	const FYJJUnitDef& Def = YJJData::Look(Horde.Look[Slot]);
 	const float Forward = Horde.FaceLeft[Slot] ? -1.f : 1.f;
 	const float FootShift = (Half - Def.FootX) * Size * SquashX * Forward;
 	const float FootY = Def.FootY > 0.f ? Def.FootY : L.FootAnchor;
@@ -1281,7 +1281,7 @@ int32 AYJJWaveHUD::PickFrame(const FYJJHordeView& Horde, int32 Slot, float* OutS
 {
 	const FYJJUILayout& L = UI();
 	const FYJJTuning& T = YJJData::Tune();
-	const FYJJUnitDef& Def = YJJData::Unit(Horde.Type[Slot]);
+	const FYJJUnitDef& Def = YJJData::Look(Horde.Look[Slot]);
 	// 동작 하나 = 첫 칸 + 칸 수 + 진행(0~1). 칸 안에서 남은 진행은 OutSub (큰 유닛 중간 프레임)
 	EYJJAnim Action = EYJJAnim::Idle;
 	float Fraction = 0.f;
@@ -1359,7 +1359,7 @@ void AYJJWaveHUD::DrawDying(bool bUnder)
 		const FYJJQuadBatch Batch = bPixelSnap && !bSmooth ? BeginPointBatch(Canvas->Canvas, Atlas.Texture, Dying.Num()) : BeginBatch(Canvas->Canvas, Atlas.Texture, Dying.Num());
 		for (const FYJJDying& Body : Dying)
 		{
-			const FYJJUnitDef& Def = YJJData::Unit(Body.Type);
+			const FYJJUnitDef& Def = YJJData::Look(Body.Look);
 			if (Body.bLanded != bUnder || &AtlasFor(Def) != &Atlas)
 			{
 				continue;
@@ -1448,13 +1448,13 @@ void AYJJWaveHUD::DrawEffects()
 		case EYJJEffectKind::MeteorBlast:
 		{
 			const float Size = Effect.Radius * Twice * Zoom * FMath::Lerp(UI().BlastStartScale, UI().BlastEndScale, T);
-			AddQuad(Batch, Ground - FVector2f(Size * Half), FVector2f(Size), FxAtlas.UV(FMath::RoundToInt(UI().FxBlast)), FxAtlas.CellUV, FLinearColor(1.f, 1.f, 1.f, 1.f - T), false);
+			AddQuad(Batch, Ground - FVector2f(Size * Half), FVector2f(Size), FxAtlas.UV(FxFrame(UI().FxBlastFirst, T)), FxAtlas.CellUV, FLinearColor::White, false);
 			break;
 		}
 		case EYJJEffectKind::Rally:
 		{
 			const float Size = Effect.Radius * Zoom * T * Twice;
-			AddQuad(Batch, Ground - FVector2f(Size * Half), FVector2f(Size), FxAtlas.UV(FMath::RoundToInt(UI().FxRing)), FxAtlas.CellUV, YJJUI::WithAlpha(YJJUI::Highlight, 1.f - T), false);
+			AddQuad(Batch, Ground - FVector2f(Size * Half), FVector2f(Size), FxAtlas.UV(FMath::RoundToInt(UI().FxRing)), FxAtlas.CellUV, YJJUI::WithAlpha(FLinearColor::White, 1.f - T), false);
 			break;
 		}
 		case EYJJEffectKind::Rescue:
@@ -1487,10 +1487,9 @@ void AYJJWaveHUD::DrawEffects()
 		}
 		case EYJJEffectKind::Promote:
 		{
-			// 금빛 빛줄기가 돌며 떠올랐다 사라진다
-			const float Size = Effect.Radius * Zoom * FMath::Lerp(UI().DustStartScale, 1.f, T);
-			const FVector2f Center = WorldToScreen(Effect.Pos - FVector2f(0.f, UI().PromoteRise * T));
-			AddQuadRotated(Batch, Center, FVector2f(Size), T * UI().BoneSpin, FxAtlas.UV(FMath::RoundToInt(UI().FxPromote)), FxAtlas.CellUV, YJJUI::WithAlpha(YJJUI::Highlight, 1.f - T * T), false);
+			// 사방에서 몸으로 모여드는 집중선이 번쩍했다 흩어진다
+			const float Size = Effect.Radius * Zoom;
+			AddQuad(Batch, WorldToScreen(Effect.Pos - FVector2f(0.f, UI().PromoteLift)) - FVector2f(Size * Half), FVector2f(Size), FxAtlas.UV(FxFrame(UI().FxPromoteFirst, T)), FxAtlas.CellUV, FLinearColor::White, false);
 			break;
 		}
 		case EYJJEffectKind::SoupFall:
@@ -1525,13 +1524,14 @@ void AYJJWaveHUD::DrawEffects()
 			const FVector2f Center = Ground - FVector2f(0.f, Effect.Radius * UI().SlashLift * Zoom);
 			AddQuadRotated(Batch, Center, FVector2f(Size), 0.f, FxAtlas.UV(FxFrame(SwingFirst, T)), FxAtlas.CellUV, SwingTint, Effect.Power < 0.f);
 			const float Burst = Effect.Radius * UI().ImpactScale * Zoom;
-			AddQuadRotated(Batch, Center, FVector2f(Burst), 0.f, FxAtlas.UV(FxFrame(UI().FxImpactFirst, T)), FxAtlas.CellUV, FLinearColor::White, false);
+			// 자리마다 다른 각도라 같은 모양이 되풀이돼 보이지 않는다
+			AddQuadRotated(Batch, Center, FVector2f(Burst), FMath::Frac((Effect.Pos.X + Effect.Pos.Y) * SparkAngleSeed) * FullTurn, FxAtlas.UV(FxFrame(UI().FxImpactFirst, T)), FxAtlas.CellUV, FLinearColor::White, false);
 			break;
 		}
 		case EYJJEffectKind::SkillWarn:
 		{
-			// 쓸어 버릴 원: 바깥 원은 그대로, 안쪽 원이 차오른다 (다 차면 쾅). 보스는 빨강, 아군은 금색
-			const FLinearColor Color = Effect.Side < 0.f ? YJJUI::Bad : YJJUI::Highlight;
+			// 쓸어 버릴 원: 바깥 원은 그대로, 안쪽 원이 차오른다 (다 차면 쾅). 보스는 빨강, 아군은 흰색
+			const FLinearColor Color = Effect.Side < 0.f ? YJJUI::Bad : FLinearColor::White;
 			const float Full = Effect.Radius * Twice * Zoom;
 			AddQuad(Batch, Ground - FVector2f(Full * Half), FVector2f(Full), FxAtlas.UV(FMath::RoundToInt(UI().FxRing)), FxAtlas.CellUV, YJJUI::WithAlpha(Color, UI().SkillWarnAlpha), false);
 			const float Inner = Full * T;
@@ -1540,11 +1540,18 @@ void AYJJWaveHUD::DrawEffects()
 		}
 		case EYJJEffectKind::SkillBlast:
 		{
-			const FLinearColor Color = Effect.Side < 0.f ? YJJUI::Bad : YJJUI::Highlight;
+			const FLinearColor Color = Effect.Side < 0.f ? YJJUI::Bad : FLinearColor::White;
 			const float Open = FMath::Sqrt(T);
 			const float Size = Effect.Radius * Twice * Zoom * FMath::Lerp(UI().SkillBlastStart, UI().SkillBlastEnd, Open);
 			AddQuad(Batch, Ground - FVector2f(Size * Half), FVector2f(Size), FxAtlas.UV(FMath::RoundToInt(UI().FxRing)), FxAtlas.CellUV, YJJUI::WithAlpha(Color, 1.f - T), false);
-			AddQuadRotated(Batch, Ground, FVector2f(Size * UI().SkillBlastImpact), 0.f, FxAtlas.UV(FxFrame(UI().FxImpactFirst, T)), FxAtlas.CellUV, FLinearColor::White, false);
+			if (Effect.Power <= 0.f)
+			{
+				AddQuadRotated(Batch, Ground, FVector2f(Size * UI().SkillBlastImpact), Effect.Radius, FxAtlas.UV(FxFrame(UI().FxImpactFirst, T)), FxAtlas.CellUV, FLinearColor::White, false);
+				break;
+			}
+			// 궁극기: 땅이 갈라지며 빛이 솟는다
+			const float Tall = Effect.Radius * UI().PillarScale * Zoom;
+			AddQuad(Batch, Ground - FVector2f(Tall * Half, Tall * UI().PillarBase), FVector2f(Tall), FxAtlas.UV(FxFrame(UI().FxPillarFirst, T)), FxAtlas.CellUV, FLinearColor::White, false);
 			break;
 		}
 		case EYJJEffectKind::Spark:

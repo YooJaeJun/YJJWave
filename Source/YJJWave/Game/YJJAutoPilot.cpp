@@ -20,9 +20,43 @@ FYJJAutoPilot::FYJJAutoPilot(AYJJWaveGameMode* InMode, float InDuration, float I
 	ShotTimer = InShotInterval;
 }
 
+TAutoConsoleVariable<float> FYJJAutoPilot::FilmFrom(TEXT("yjj.FilmFrom"), 0.f, TEXT("전투 녹화: 판 시간 몇 초부터 모든 장면을 남길지 (0이면 안 한다)"));
+TAutoConsoleVariable<int32> FYJJAutoPilot::FilmStage(TEXT("yjj.FilmStage"), 1, TEXT("전투 녹화: 몇 번째 스테이지"));
+TAutoConsoleVariable<float> FYJJAutoPilot::FilmZoom(TEXT("yjj.FilmZoom"), 1.1f, TEXT("전투 녹화: 확대"));
+
+TAutoConsoleVariable<float> FYJJAutoPilot::FilmUltimate(TEXT("yjj.FilmUltimate"), 0.f, TEXT("전투 녹화: 찍기 시작하고 몇 초 뒤에 영웅이 궁극기를 쓸지 (0이면 봇에게 맡긴다)"));
+
+void FYJJAutoPilot::Film(FYJJBattle& Battle, AYJJWaveHUD* HUD, float RealDeltaSeconds)
+{
+	if (!bFilmOn && Battle.Time >= FilmFrom.GetValueOnGameThread())
+	{
+		bFilmOn = true;
+		GIsDumpingMovie = INDEX_NONE;   // 끌 때까지 모든 프레임
+	}
+	if (Battle.Horde.Hero() == INDEX_NONE)
+	{
+		FollowFront(Battle, HUD, RealDeltaSeconds);
+		return;
+	}
+	const float Ultimate = FilmUltimate.GetValueOnGameThread();
+	if (!bFilmedUltimate && Ultimate > 0.f && Battle.Time >= FilmFrom.GetValueOnGameThread() + Ultimate)
+	{
+		bFilmedUltimate = Battle.DebugCastUltimate();
+	}
+	const FVector2f Target = Battle.HeroPos() + FVector2f(FilmLead, 0.f);
+	const FVector2f Current = HUD->CameraCenter();
+	const float Blend = FMath::Min(YJJData::Tune().BotCameraFollow * RealDeltaSeconds, 1.f);
+	HUD->FocusWorld(Current + (Target - Current) * Blend, FilmZoom.GetValueOnGameThread());
+}
+
 void FYJJAutoPilot::PickHeroFor(int32 Stage)
 {
 	const int32 Count = YJJData::Heroes().Num();
+	if (Count > 0 && IsFilming())
+	{
+		Mode->SetHero(YJJData::Heroes()[0].Id);
+		return;
+	}
 	if (Count > 0)
 	{
 		Mode->SetHero(YJJData::Heroes()[(Count - 1 + Stage) % Count].Id);
@@ -37,6 +71,11 @@ bool FYJJAutoPilot::TickMenus(float RealDeltaSeconds)
 		return false;
 	}
 	MenuTimer = 0.f;
+	if (IsFilming())
+	{
+		PickHeroFor(FilmStageIndex());
+		return true;
+	}
 	const int32 Step = MenuStep++;
 	switch (Step)
 	{
@@ -157,7 +196,11 @@ void FYJJAutoPilot::Tick(float RealDeltaSeconds)
 	if (HUD)
 	{
 		HUD->SetTreeOpen(false);
-		if (ZoomShotStep < ZoomShotSteps && Battle.Level >= ZoomShotWave && !Battle.IsChoosing())
+		if (IsFilming())
+		{
+			Film(Battle, HUD, RealDeltaSeconds);
+		}
+		else if (ZoomShotStep < ZoomShotSteps && Battle.Level >= ZoomShotWave && !Battle.IsChoosing())
 		{
 			// 줌 확인: 가장 멀리(전장 가운데) → 가장 가까이(영웅) 한 장씩, 저장될 때까지 그 줌을 잡고 있는다
 			// 0: 전장 전체, 1: 영웅 가까이, 2: 성문 가까이 (성벽·건설 터 확인), 3: 아래 끝 (바닥 경계·끝에 몰린 병사 확인)
@@ -200,6 +243,10 @@ void FYJJAutoPilot::Tick(float RealDeltaSeconds)
 	// 스킬 연출 확인용: 불바다·진급·국자가 처음 보이면 한 장씩
 	for (const FYJJEffect& Effect : Battle.Effects)
 	{
+		if (IsFilming())
+		{
+			break;
+		}
 		const bool bShowing = Effect.Age >= Effect.Life * SpellShotAt;
 		if (!bPromoteShot && HUD && Effect.Kind == EYJJEffectKind::Promote && Effect.Age >= Effect.Life * PromoteShotAt)
 		{
@@ -291,7 +338,7 @@ void FYJJAutoPilot::Tick(float RealDeltaSeconds)
 	// 봇이 쓴 금화는 번 금화로 세지 않는다
 	LastGold = Battle.Gold.Get();
 
-	if (!bBench && SpeedCheck == SpeedCheckIdle && Battle.Level >= SpeedCheckWave)
+	if (!bBench && !IsFilming() && SpeedCheck == SpeedCheckIdle && Battle.Level >= SpeedCheckWave)
 	{
 		const float Before = Mode->GetSpeed();
 		Mode->CycleSpeed();

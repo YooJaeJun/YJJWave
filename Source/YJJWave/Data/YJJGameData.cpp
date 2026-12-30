@@ -117,6 +117,7 @@ void FYJJGameDatabase::Load()
 	LoadAnims();
 	LoadSkills();
 	LoadHeroes();
+	LoadLooks();
 	LoadBuildings();
 	LoadRegions();
 	LoadStages();
@@ -560,6 +561,42 @@ void FYJJGameDatabase::LoadAnims()
 			Problem(FString::Printf(TEXT("Anims.csv %s: 작은 유닛 동작 칸 %d 이 Units.png 한 줄 %d 칸을 넘는다"), *Def.Id.ToString(), Used, RowColumns));
 		}
 	}
+}
+
+void FYJJGameDatabase::LoadLooks()
+{
+	const int32 First = Units.Num();
+	TArray<FYJJUnitDef> Extra;
+	const UDataTable* Table = LoadTable(TEXT("Looks.csv"), FYJJLookRow::StaticStruct());
+	Table->ForeachRow<FYJJLookRow>(ContextName, [this, &Extra, First](const FName& Name, const FYJJLookRow& Row)
+	{
+		const int32 Unit = FindUnit(Row.Unit, TEXT("Looks.csv"));
+		if (Unit == INDEX_NONE)
+		{
+			return;
+		}
+		FYJJUnitDef& Base = Units[Unit];
+		FYJJUnitDef& Def = Extra.Add_GetRef(Base);
+		Def.Id = Name;
+		Def.SmoothRow = Row.SmoothRow >= 0 ? Row.SmoothRow : Def.SmoothRow;
+		Def.ArtScale = Row.ArtScale > 0.f ? Row.ArtScale : Def.ArtScale;
+		Def.ShadowW = Row.ShadowW > 0.f ? Row.ShadowW : Def.ShadowW;
+		Def.FootX = Row.FootX > 0.f ? Row.FootX : Def.FootX;
+		Def.FootY = Row.FootY > 0.f ? Row.FootY : Def.FootY;
+		Def.Stride = Row.Stride > 0.f ? Row.Stride : Def.Stride;
+		for (FYJJAnimRange& Range : Def.Anims)
+		{
+			Range.First += Row.First;
+		}
+		const float Before = Base.LookPicks.Num() > 0 ? Base.LookPicks.Last().Until : 0.f;
+		Base.LookPicks.Add({ Before + Row.Share, First + Extra.Num() - 1 });
+		if (Row.Share <= 0.f || Before + Row.Share > 1.f + KINDA_SMALL_NUMBER)
+		{
+			Problem(FString::Printf(TEXT("Looks.csv %s: Share 는 양수이고 한 유닛의 합이 1 을 넘지 않아야 한다"), *Name.ToString()));
+		}
+	});
+	Looks = Units;
+	Looks.Append(MoveTemp(Extra));
 }
 
 void FYJJGameDatabase::LoadSkills()
@@ -1258,6 +1295,8 @@ const FYJJTuning& YJJData::Tune() { return FYJJGameDatabase::Get().Tuning; }
 const FYJJUILayout& YJJData::Layout() { return FYJJGameDatabase::Get().Layout; }
 TConstArrayView<FYJJUnitDef> YJJData::Units() { return FYJJGameDatabase::Get().Units; }
 const FYJJUnitDef& YJJData::Unit(int32 Index) { return FYJJGameDatabase::Get().Units[Index]; }
+TConstArrayView<FYJJUnitDef> YJJData::Looks() { return FYJJGameDatabase::Get().Looks; }
+const FYJJUnitDef& YJJData::Look(int32 Index) { return FYJJGameDatabase::Get().Looks[Index]; }
 TConstArrayView<FYJJBuildingDef> YJJData::Buildings() { return FYJJGameDatabase::Get().Buildings; }
 const FYJJBuildingDef& YJJData::Building(int32 Index) { return FYJJGameDatabase::Get().Buildings[Index]; }
 TConstArrayView<FYJJStageDef> YJJData::Stages() { return FYJJGameDatabase::Get().Stages; }

@@ -34,7 +34,8 @@ struct FYJJDying
 	/** 쓰러지는 동작이 있는 유닛: 지난 시간 (초) */
 	float Age = 0.f;
 	bool bLanded = false;
-	int32 Type = 0;
+	/** 그릴 모습 (YJJData::Look) */
+	int32 Look = 0;
 	bool bFaceLeft = false;
 };
 
@@ -421,6 +422,8 @@ private:
 	void DrawUnitBars();
 	/** 지금 에이스 몸빛 (금빛이 숨 쉬듯 깜빡인다) */
 	FLinearColor AceTint() const;
+	/** 에이스 머리 위 별. Rise 는 떠오른 높이 (화면) */
+	void DrawAceStar(const FVector2f& Pos, float UnitSize, float Rise, float Alpha);
 	/** 에이스 이름 (Tag = 이름 번호 + 1) */
 	static FString AceName(int32 Tag);
 	/** 연속 처치 숫자 (화면 오른쪽, 처치할수록 커지고 붉어진다) */
@@ -885,6 +888,8 @@ private:
 	float PotPopTimer = 0.f;
 	float PotNumberPop = 0.f;
 	float ShakeLeft = 0.f;
+	/** 지금 흔들림의 세기 배율 */
+	float ShakeScale = 1.f;
 	FVector2f ShakeOffset = FVector2f::ZeroVector;
 
 	// 그리기용 임시 배열 (매 프레임 다시 쓴다)

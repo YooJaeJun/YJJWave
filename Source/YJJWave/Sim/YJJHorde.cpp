@@ -78,6 +78,8 @@ void FYJJHorde::Reset(const FVector2f& FieldSize, int32 InCapacity)
 	Config.GateHalf = T.GateHalf;
 	Config.GateExit = T.GateExit;
 	Config.StrikeShare = T.AttackStrikeShare;
+	Config.SkillRaiseShare = T.SkillRaiseShare;
+	Config.SkillSlamPower = T.SkillSlamPower;
 	Config.WallReach = T.WallReach;
 
 	Field = FieldSize;
@@ -461,6 +463,11 @@ void FYJJHorde::SetMaxHP(int32 Slot, float NewMax)
 	}
 }
 
+int32 FYJJHorde::LookOf(int32 Slot) const
+{
+	return YJJData::Unit(Type[Slot]).LookFor(Type[Slot], Seed[Slot] / FullTurn);
+}
+
 void FYJJHorde::CopyTo(FYJJHordeView& View) const
 {
 	const int32 Count = HighWaterMark;
@@ -486,6 +493,11 @@ void FYJJHorde::CopyTo(FYJJHordeView& View) const
 	Copy(View.AttackAnim, AttackAnim);
 	Copy(View.WalkPhase, WalkPhase);
 	Copy(View.AttackLen, AttackLen);
+	View.Look.SetNumUninitialized(Count, EAllowShrinking::No);
+	for (int32 Slot = 0; Slot < Count; ++Slot)
+	{
+		View.Look[Slot] = static_cast<uint16>(LookOf(Slot));
+	}
 	View.Knock.SetNumUninitialized(Count, EAllowShrinking::No);
 	for (int32 Slot = 0; Slot < Count; ++Slot)
 	{
@@ -746,6 +758,8 @@ void FYJJHorde::ThinkAndMove(int32 Slot, float Dt)
 	const bool bHoldLine = MyTeam == EYJJTeam::Player && Slot != HeroSlot && P.X >= Config.PlayerAdvanceX;
 	// 막혀서 옆으로 도는 중이면 제 길로 덜 당긴다 (넓게 퍼지게)
 	const float LaneScale = DetourSide[Slot] != 0 ? Config.DetourLaneScale : 1.f;
+	const uint8 FacedLeft = FaceLeft[Slot];
+	const bool bMidSwing = AttackAnim[Slot] > 0.f && !(Slot == HeroSlot && ChargeLeft > 0.f);
 
 	if (Flags[Slot] & YJJUnitFlag::Casting)
 	{
@@ -836,6 +850,11 @@ void FYJJHorde::ThinkAndMove(int32 Slot, float Dt)
 		const float Drift = FMath::Sin(static_cast<float>(Steps) * Dt * DriftPhaseSpeed + Seed[Slot]) * Config.LateralDrift;
 		Desired = FVector2f(bHoldLine ? 0.f : MarchDir * MoveSpeed, (Drift + LaneSteer(Slot) * LaneScale) * MoveSpeed);
 		FaceLeft[Slot] = MarchDir < 0.f ? 1 : 0;
+	}
+	// 휘두르는 도중에는 돌아서지 않는다: 때린 적이 쓰러져 다음 적을 골라도 동작은 그쪽으로 끝낸다 (새로 휘두르기 시작했으면 돌아선다)
+	if (bMidSwing && AttackAnim[Slot] < AttackLen[Slot])
+	{
+		FaceLeft[Slot] = FacedLeft;
 	}
 
 	// 오래 막혔으면 덜 붐비는 위나 아래로 비스듬히 꺾는다 (밀기는 그대로, 덩어리가 옆으로 흘러나가 넓게 퍼진다)
@@ -1081,6 +1100,12 @@ void FYJJHorde::StartAttackAnim(int32 Slot)
 	// 공격 속도가 빨라져도 동작이 다음 공격보다 길어지지 않게 공격 간격 안으로
 	AttackLen[Slot] = FMath::Min(FMath::Clamp(AttackInterval[Slot] * Config.AttackAnimShare, Config.AttackAnimTime, Config.AttackAnimMax), AttackInterval[Slot]);
 	AttackAnim[Slot] = AttackLen[Slot];
+}
+
+void FYJJHorde::PoseAttack(int32 Slot, float Fraction)
+{
+	StartAttackAnim(Slot);
+	AttackAnim[Slot] = AttackLen[Slot] * (1.f - Fraction);
 }
 
 float FYJJHorde::AttackDamage(int32 Slot) const
@@ -1413,6 +1438,14 @@ bool FYJJHorde::CastSkill(int32 Slot, int32 Skill, float Dir)
 	return true;
 }
 
+void FYJJHorde::DebugReadySkill(int32 Slot, int32 Skill)
+{
+	if (FYJJSkillCaster* Caster = FindCaster(Slot, Skill))
+	{
+		Caster->Cooldown = 0.f;
+	}
+}
+
 float FYJJHorde::SkillReady(int32 Slot, int32 Skill) const
 {
 	const FYJJSkillCaster* Caster = FindCaster(Slot, Skill);
@@ -1481,6 +1514,9 @@ void FYJJHorde::TickSkills(float Dt)
 			Caster.Windup -= Dt;
 			if (Caster.Windup >= 0.f)
 			{
+				// 천천히 들어 올려 버티다가 끝에 홱: 맞는 순간과 내려치는 그림이 딱 맞는다
+				const float Done = 1.f - Caster.Windup / FMath::Max(Skill.Windup, NearZero);
+				PoseAttack(Slot, Config.StrikeShare * FMath::Lerp(FMath::Pow(Done, Config.SkillSlamPower), 1.f - FMath::Square(1.f - Done), Config.SkillRaiseShare));
 				continue;
 			}
 			Caster.Windup = NoWindup;
@@ -1494,13 +1530,19 @@ void FYJJHorde::TickSkills(float Dt)
 			Caster.HitTimer -= Dt;
 			if (Caster.HitTimer > 0.f)
 			{
+				// 여러 번 치는 스킬: 다음 타격 앞 절반 동안 다시 들어 올린다
+				const float Wait = Caster.HitTimer / FMath::Max(Skill.HitInterval, NearZero);
+				if (Wait < HalfShare)
+				{
+					PoseAttack(Slot, Config.StrikeShare * (1.f - Wait));
+				}
 				continue;
 			}
 			Caster.HitTimer = Skill.HitInterval;
 			--Caster.HitsLeft;
 			const FVector2f Center = SkillCenter(Caster);
 			Caster.Kills += DamageArea(Center, Skill.Radius, Damage[Slot] * Skill.DamageScale, Skill.Impact, Opponent(MyTeam), Slot);
-			StartAttackAnim(Slot);
+			PoseAttack(Slot, Config.StrikeShare);
 			// 붓 초승달: 앞 쓸기는 한쪽, 제자리 회오리는 양쪽
 			Slashes.Add({ Center, Skill.Radius, Caster.Dir, Type[Slot] });
 			if (Skill.Reach <= 0.f)
@@ -1607,6 +1649,7 @@ void FYJJHorde::CollectDead()
 		Death.Fling = LastHitDir[Slot] * (Config.DeathFlingPerImpact * KillImpact[Slot]) + Impulse[Slot];
 		Death.Impact = KillImpact[Slot];
 		Death.Type = Type[Slot];
+		Death.Look = LookOf(Slot);
 		Death.Team = MyTeam;
 		Death.bFaceLeft = FaceLeft[Slot] != 0;
 		Death.AceTag = AceTag[Slot];

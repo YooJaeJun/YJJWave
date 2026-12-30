@@ -180,6 +180,7 @@ void FYJJBattle::Reset(int32 InStage, const FYJJProgress& Progress)
 	Horde.SetBlockers(Blockers);
 	SmackCharge = SmackMax();
 	ShakeRequests = 0;
+	ShakePower = 1.f;
 	WallMaxHP = WallHP = StageDef().WallHP;
 	WallFlash = 0.f;
 	HeroRespawnLeft = 0.f;
@@ -536,12 +537,15 @@ void FYJJBattle::HandleSkillEvents()
 			Sounds.Add(Event.Team == EYJJTeam::Player ? SoundHeroVoice : SoundBossAppear);
 			continue;
 		}
-		AddEffect(EYJJEffectKind::SkillBlast, Event.Pos, T.SkillBlastTime, Skill.Radius).Side = Side;
+		FYJJEffect& Blast = AddEffect(EYJJEffectKind::SkillBlast, Event.Pos, T.SkillBlastTime, Skill.Radius);
+		Blast.Side = Side;
+		Blast.Power = Skill.bUltimate ? 1.f : 0.f;
 		Sounds.Add(SoundSmack);
 		// 궁극기가 맞는 순간만 아주 잠깐 멈칫 (자주 멈추면 흐름이 끊긴다)
 		if (Skill.bUltimate)
 		{
 			HitStopLeft = T.HitStopTime;
+			ShakePower = T.UltimateShake;
 		}
 		if (Skill.SummonUnit != INDEX_NONE)
 		{
@@ -566,6 +570,20 @@ void FYJJBattle::HandleSkillEvents()
 	{
 		HeroSkillReadyNow[Index] = Horde.Hero() != INDEX_NONE ? Horde.SkillReady(Horde.Hero(), HeroDef().Skills[Index]) : -1.f;
 	}
+}
+
+bool FYJJBattle::DebugCastUltimate()
+{
+	const int32 Hero = Horde.Hero();
+	for (const int32 Skill : HeroDef().Skills)
+	{
+		if (Hero != INDEX_NONE && YJJData::Skill(Skill).bUltimate)
+		{
+			Horde.DebugReadySkill(Hero, Skill);
+			return Horde.CastSkill(Hero, Skill, 1.f);
+		}
+	}
+	return false;
 }
 
 void FYJJBattle::DebugSpawnAtWall(int32 Unit, int32 Count)
@@ -1761,7 +1779,7 @@ void FYJJBattle::CollectRewards()
 			if (Death.AceTag != 0)
 			{
 				const FYJJTuning& T = YJJData::Tune();
-				AddEffect(EYJJEffectKind::AceFallen, Death.Pos, T.AceTextTime, Def.DrawSize, static_cast<float>(Death.LifeKills)).Tag = Death.AceTag;
+				AddEffect(EYJJEffectKind::AceFallen, Death.Pos, T.AceStarTime, Def.DrawSize, static_cast<float>(Death.LifeKills)).Tag = Death.AceTag;
 				Sounds.Add(SoundAceFallen);
 				NoteAce(Death.AceTag, Death.Type, Death.LifeKills);
 			}

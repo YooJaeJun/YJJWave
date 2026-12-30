@@ -70,6 +70,8 @@ struct FYJJDeath
 	/** 죽인 공격의 공격강도 (튀어 오름·흩어짐) */
 	float Impact = 0.f;
 	int32 Type = 0;
+	/** 그릴 모습 (YJJData::Look) */
+	int32 Look = 0;
 	EYJJTeam Team = EYJJTeam::Player;
 	bool bFaceLeft = false;
 	/** 에이스였으면 이름 번호 + 1 (0 = 보통 병사) */
@@ -167,6 +169,7 @@ struct FYJJHordeView
 	TArray<uint8> Team;
 	TArray<uint8> FaceLeft;
 	TArray<uint16> Type;
+	TArray<uint16> Look;       // 그릴 모습 (YJJData::Look, 능력은 Type)
 	TArray<FVector2f> Pos;
 	TArray<float> MoveSpeed;   // 지금 속력 (멈춰 있으면 숨쉬기 그림)
 	TArray<float> Flash;
@@ -268,6 +271,8 @@ struct FYJJHordeConfig
 	float GateExit = 0.f;
 	/** 공격 동작 중 이 비율에서 맞는다 (휘두르기 전에 맞지 않게) */
 	float StrikeShare = 0.f;
+	float SkillRaiseShare = 0.f;
+	float SkillSlamPower = 0.f;
 	/** 적이 성벽을 때리는 거리 여유 */
 	float WallReach = 0.f;
 	/** 그 끝보다 이만큼 더 안쪽 적은 쫓지 않는다 */
@@ -339,6 +344,8 @@ public:
 	// ---- 큰 범위 스킬 (Skills.csv, 유닛 하나에 하나) ----
 	/** 그 유닛의 그 스킬을 지금 쓴다 (게임 스레드, 걸음 사이에). Dir 1 = 오른쪽, -1 = 왼쪽. 대기 중이거나 다른 스킬을 쓰는 중이면 false */
 	bool CastSkill(int32 Slot, int32 Skill, float Dir);
+	/** 녹화·확인용: 그 스킬의 대기 시간을 없앤다 */
+	void DebugReadySkill(int32 Slot, int32 Skill);
 	/** 그 유닛 그 스킬 준비 (0 ~ 1, 쓰는 중이면 0, 그 스킬이 없으면 음수) */
 	float SkillReady(int32 Slot, int32 Skill) const;
 	/** 그 유닛 스킬들을 바꾼다 (영웅, 게임 스레드). 대기 시간은 각 스킬 FirstDelay 부터 */
@@ -437,6 +444,8 @@ private:
 	float AttackDamage(int32 Slot) const;
 	/** 공격 동작을 시작한다 (길이는 공격 간격에 비례) */
 	void StartAttackAnim(int32 Slot);
+	/** 공격 동작을 그 진행(0 ~ 1)에 맞춘다 (스킬이 맞는 순간과 그림을 맞추기) */
+	void PoseAttack(int32 Slot, float Fraction);
 	void UpdateProjectiles(float Dt);
 	void CollectDead();
 	bool IsValidTarget(int32 Slot, uint32 Gen) const;
@@ -474,6 +483,8 @@ private:
 	TArray<uint8> Lane;
 	/** 유닛마다 고정된 난수 (행군 흔들림 박자). 슬롯 번호를 쓰면 재배치 뒤 이웃끼리 박자가 같아져 줄무늬가 생긴다 */
 	TArray<float> Seed;
+	/** 그릴 모습: Seed 로 정해져 살아 있는 동안 그대로다 (진급하면 진급한 유닛의 모습에서 다시 고른다) */
+	int32 LookOf(int32 Slot) const;
 	/** 이 유닛이 쓰러뜨린 적 수 (진급) */
 	TArray<uint16> Kills;
 	/** 휘두르는 중: 맞기까지 남은 시간과 맞을 대상 (WallTarget = 성벽) */

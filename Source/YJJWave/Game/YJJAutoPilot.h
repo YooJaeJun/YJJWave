@@ -40,7 +40,19 @@ public:
 
 	void Tick(float RealDeltaSeconds);
 
+	/** 전투 녹화 (yjj.FilmFrom > 0): 홍도로 그 판에 들어가 정해진 때부터 모든 장면을 Saved/Screenshots 에 MovieFrame 으로 남긴다 */
+	static bool IsFilming() { return FilmFrom.GetValueOnGameThread() > 0.f; }
+	static int32 FilmStageIndex() { return FMath::Max(FilmStage.GetValueOnGameThread() - 1, 0); }
+
 private:
+	static TAutoConsoleVariable<float> FilmFrom;
+	static TAutoConsoleVariable<int32> FilmStage;
+	static TAutoConsoleVariable<float> FilmZoom;
+	static TAutoConsoleVariable<float> FilmUltimate;
+	/** 녹화 화면: 영웅을 따라간다. 확인용 사진과 배속 확인은 하지 않는다 */
+	void Film(FYJJBattle& Battle, AYJJWaveHUD* HUD, float RealDeltaSeconds);
+	bool bFilmOn = false;
+	bool bFilmedUltimate = false;
 	void Think(FYJJBattle& Battle);
 	void SpendGold(FYJJBattle& Battle);
 	void SpendSouls(FYJJBattle& Battle);
@@ -128,6 +140,8 @@ private:
 	double LastGold = 0.0;
 	float LastBattleTime = 0.f;
 
+	/** 영웅이 화면 가운데보다 이만큼 (전장 거리) 왼쪽에 선다 */
+	static constexpr float FilmLead = 120.f;
 	static constexpr int32 RandomSeed = 1234;
 	static constexpr float MsPerSecond = 1000.f;
 	static constexpr float DenseShare = 0.8f;

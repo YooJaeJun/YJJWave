@@ -142,7 +142,7 @@ struct FYJJTuning
 	UPROPERTY() float AceStatScale = 1.f;   // 에이스 체력·공격력 배율
 	UPROPERTY() float AceKillGold = 0.f;   // 에이스가 적을 잡을 때마다 더 튀는 금화
 	UPROPERTY() int32 AceNameCount = 0;   // 에이스 이름 수 (Localization.csv Ace.Name0 부터)
-	UPROPERTY() float AceTextTime = 0.f;   // 에이스 전사 글자 시간
+	UPROPERTY() float AceStarTime = 0.f;   // 에이스가 쓰러지고 별이 떠오르는 시간
 	// ---- 왕국의 마지막 냄비 (국물 단계는 Broth.csv, 적이 주는 뼈는 Units.csv Bones) ----
 	UPROPERTY() float PotOverflowTime = 0.f;   // 마지막 단계에서 이 시간 안에 안 열면 끓어 넘쳐 뼈를 다 잃는다
 	UPROPERTY() float PotSteamTime = 0.f;   // 뚜껑 열 때 김 연출 시간
@@ -195,6 +195,7 @@ struct FYJJTuning
 	// ---- 타격감 (게임 주스): 흔들림·반짝임은 큰 스킬·보스에만, 나머지는 몸으로 보여 준다 ----
 	UPROPERTY() float HitStopTime = 0.f;   // 큰 스킬이 맞는 순간 멈칫 (실제 초)
 	UPROPERTY() float HitStopScale = 0.f;   // 멈칫하는 동안 게임 시간 배율
+	UPROPERTY() float UltimateShake = 0.f;   // 궁극기가 맞을 때 화면 흔들림 배율
 	UPROPERTY() int32 MaxDamageNumbersPerStep = 0;   // 한 걸음에 띄우는 피해 숫자 수 (영웅·보스 타격만)
 	UPROPERTY() float DamageNumberTime = 0.f;   // 피해 숫자가 떠 있는 시간
 	UPROPERTY() float ClashGap = 0.f;   // 두 전선이 이 거리 안이면 맞붙었다 (먼지)
@@ -220,6 +221,8 @@ struct FYJJTuning
 	UPROPERTY() float WallBreakPuffs = 0.f;   // 성벽이 무너질 때 먼지 수
 	UPROPERTY() float HeroRespawnTime = 0.f;   // 영웅이 쓰러지면 다시 나오기까지
 	UPROPERTY() float AttackStrikeShare = 0.f;   // 공격 동작 중 이 비율에서 맞는다 (휘두르기 전에 맞지 않게)
+	UPROPERTY() float SkillRaiseShare = 0.f;   // 스킬 기 모으기: 천천히 들어 올리는 몫
+	UPROPERTY() float SkillSlamPower = 0.f;   // 스킬 기 모으기: 클수록 마지막에 홱 내려친다
 	// ---- 마무리·별 ----
 	UPROPERTY() float VictoryDelay = 0.f;   // 적을 다 쓰러뜨린 뒤 결과 창까지 (쓰러지는 연출을 보여 준다)
 	UPROPERTY() float StarThreeHealth = 0.f;   // 이겼을 때 성벽 체력이 이 비율 이상이면 별 3개
@@ -284,7 +287,8 @@ struct FYJJUILayout
 	UPROPERTY() float PotLidCell = 0.f;   // Buildings 칸: 뚜껑
 	UPROPERTY() float FxBroth = 0.f;   // Fx 칸: 흰 타원 (국물 면·거품)
 	UPROPERTY() float FxSteam = 0.f;   // Fx 칸: 김
-	UPROPERTY() float FxPromote = 0.f;   // Fx 칸: 진급 빛줄기
+	UPROPERTY() float FxPromoteFirst = 0.f;   // Fx 칸: 진급 집중선 첫 프레임
+	UPROPERTY() float FxRays = 0.f;   // Fx 칸: 전설 카드 뒤 빛줄기
 	UPROPERTY() float UiBadge = 0.f;   // UI 칸: 중간·주문 별 바탕 원
 	UPROPERTY() float UiPot = 0.f;   // UI 칸: 냄비
 	UPROPERTY() float PotAnchorY = 0.f;   // 냄비 그림에서 바닥 자리 (칸 높이 비율)
@@ -340,7 +344,7 @@ struct FYJJUILayout
 	UPROPERTY() float SkillWarnFillMax = 0.f;   // 스킬 예고: 안쪽 원이 다 찼을 때 진하기
 	UPROPERTY() float SkillBlastStart = 0.f;   // 스킬 쾅 고리 처음 크기 (반경 배율)
 	UPROPERTY() float SkillBlastEnd = 0.f;   // 스킬 쾅 고리 끝 크기 (반경 배율)
-	UPROPERTY() float SkillBlastImpact = 0.f;   // 스킬 쾅 가운데 먹 튀김 크기 (고리 크기 배율, 크면 쓰는 유닛을 가린다)
+	UPROPERTY() float SkillBlastImpact = 0.f;   // 보통 스킬 쾅 가운데 타격 터짐 크기 (고리 크기 배율)
 	UPROPERTY() float SkillTextSize = 0.f;   // 싹쓸이 글자 크기
 	UPROPERTY() float SkillTextRise = 0.f;   // 싹쓸이 글자가 떠오르는 높이 (화면)
 	UPROPERTY() float SkillTextPop = 0.f;   // 싹쓸이 글자 처음 커지는 정도
@@ -350,10 +354,11 @@ struct FYJJUILayout
 	UPROPERTY() float AceTintB = 1.f;   // 에이스 금빛 B
 	UPROPERTY() float AcePulse = 0.f;   // 에이스 금빛이 숨 쉬듯 옅어지는 정도
 	UPROPERTY() float AcePulseSpeed = 0.f;   // 에이스 금빛 깜빡임 빠르기
-	UPROPERTY() float AceTagMinZoom = 0.f;   // 이 확대 이상일 때만 에이스 이름표
-	UPROPERTY() float AceTagLift = 0.f;   // 에이스 이름표 높이 (발에서 그림 크기 비율)
-	UPROPERTY() float AceTextSize = 0.f;   // 에이스 전사 글자 크기
-	UPROPERTY() float AceTextRise = 0.f;   // 에이스 전사 글자가 떠오르는 높이
+	UPROPERTY() float UiAceStar = 0.f;   // UI 칸: 에이스 별
+	UPROPERTY() float AceStarLift = 0.f;   // 에이스 별 높이 (발에서 그림 크기 비율)
+	UPROPERTY() float AceStarSize = 0.f;   // 에이스 별 크기 (그림 크기 비율)
+	UPROPERTY() float AceStarMin = 0.f;   // 멀리서도 이보다 작아지지 않는다 (화면)
+	UPROPERTY() float AceStarRise = 0.f;   // 에이스가 쓰러지면 별이 떠오르는 높이 (화면)
 	UPROPERTY() float HitSquash = 0.f;   // 맞는 순간 몸이 납작해지는 정도 (가로로 퍼지고 세로로 눌림)
 	UPROPERTY() float KnockLiftScale = 0.f;   // 밀려 날아갈 때 떠오르는 높이 = 밀린 속력 × 이 값 (월드)
 	UPROPERTY() float KnockLiftMax = 0.f;   // 날아갈 때 최대 높이 (월드)
@@ -380,6 +385,10 @@ struct FYJJUILayout
 	UPROPERTY() float FxAnimFrames = 0.f;   // 움직이는 효과 프레임 수 (먼지·타격·휘두르기)
 	UPROPERTY() float FxDustFirst = 0.f;   // Fx 칸: 먼지 구름 첫 프레임
 	UPROPERTY() float FxImpactFirst = 0.f;   // Fx 칸: 타격 터짐 첫 프레임
+	UPROPERTY() float FxBlastFirst = 0.f;   // Fx 칸: 유성 폭발 첫 프레임
+	UPROPERTY() float FxPillarFirst = 0.f;   // Fx 칸: 땅에서 솟는 빛기둥 첫 프레임
+	UPROPERTY() float PillarScale = 0.f;   // 빛기둥 크기 (스킬 반경 배율)
+	UPROPERTY() float PillarBase = 0.f;   // 빛기둥 그림에서 바닥 높이 (위에서부터 비율)
 	UPROPERTY() float FxSlashFirst = 0.f;   // Fx 칸: 붓 휘두르기 첫 프레임 (오른쪽으로 쓴다)
 	UPROPERTY() float SwingFxScale = 0.f;     // 영웅별 휘두르기 효과(국자·냄비·양념) 크기 (반경 배율)
 	UPROPERTY() float SlashScale = 0.f;   // 초승달 크기 (휘두르기 반경 배율)
@@ -388,7 +397,7 @@ struct FYJJUILayout
 	UPROPERTY() float SlashSweep = 0.f;   // 초승달이 휘둘러지며 도는 각도 (라디안)
 	UPROPERTY() float ImpactScale = 0.f;   // 먹 튀김 크기 (반경 배율)
 	UPROPERTY() float ImpactSpin = 0.f;   // 먹 튀김 도는 각도
-	UPROPERTY() float PromoteRise = 0.f;   // 진급 빛이 떠오르는 높이 (월드)
+	UPROPERTY() float PromoteLift = 0.f;   // 진급 집중선 가운데 높이 (월드, 몸통께)
 	// ---- 국자 · 연속 처치 ----
 	UPROPERTY() float FxLadle = 0.f;   // Fx 칸: 큰 국자
 	UPROPERTY() float UiLadle = 0.f;   // UI 칸: 국자 (남은 횟수)

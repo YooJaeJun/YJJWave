@@ -110,13 +110,13 @@ NecroRaiseCount,4,한 번에 일으키는 시체 수
 NecroRaiseRadius,220,강령술사 둘레 이 안의 시체만
 RaiseEffectTime,0.7,되살아나는 연기 연출 시간
 RaiseEffectSize,60,되살아나는 연기 크기
-PromoteEffectTime,1,진급 빛줄기 연출 시간
-PromoteEffectScale,1.6,진급 빛줄기 크기 (진급한 유닛 DrawSize 배율)
+PromoteEffectTime,0.5,진급 집중선 연출 시간
+PromoteEffectScale,2,진급 집중선 크기 (진급한 유닛 DrawSize 배율)
 AceChance,0.003,병사가 나올 때 에이스가 될 확률 (영웅·보스 빼고)
 AceStatScale,2,에이스 체력·공격력 배율
 AceKillGold,3,에이스가 적을 잡을 때마다 더 튀는 금화
 AceNameCount,30,에이스 이름 수 (Localization.csv Ace.Name0 부터)
-AceTextTime,2.4,에이스 전사 글자 시간
+AceStarTime,1.2,에이스가 쓰러지고 별이 떠오르는 시간
 PotOverflowTime,12,마지막 단계에서 이 시간 안에 안 열면 끓어 넘쳐 뼈를 다 잃는다
 PotSteamTime,1.2,뚜껑 열 때 김 연출 시간
 CampSpawnScatter,60,적 진지에서 나오는 적이 퍼지는 거리
@@ -144,8 +144,9 @@ SkillSummonPuff,70,소환 스킬: 튀어나오는 자리 먼지 크기
 SparkTime,0.22,근접 타격 불꽃 시간
 SparkSize,34,근접 타격 불꽃 크기 (월드)
 MaxSparksPerStep,24,한 걸음에 불꽃 이만큼까지
-HitStopTime,0.06,큰 스킬이 맞는 순간 멈칫 (실제 초)
+HitStopTime,0.12,큰 스킬이 맞는 순간 멈칫 (실제 초)
 HitStopScale,0.05,멈칫하는 동안 게임 시간 배율
+UltimateShake,2.5,궁극기가 맞을 때 화면 흔들림 배율 (보스 등장·보통 스킬이 1)
 MaxDamageNumbersPerStep,4,한 걸음에 띄우는 피해 숫자 수 (영웅·보스 타격만)
 DamageNumberTime,0.75,피해 숫자가 떠 있는 시간
 ClashGap,180,두 전선이 이 거리 안이면 맞붙었다 (먼지)
@@ -168,6 +169,8 @@ WallFlashTime,0.2,성벽이 맞으면 붉게 깜빡이는 시간
 WallBreakPuffs,6,성벽이 무너질 때 먼지 수
 HeroRespawnTime,8,영웅이 쓰러지면 다시 나오기까지
 AttackStrikeShare,0.5,공격 동작 중 이 비율에서 맞는다 (휘두르기 전에 맞지 않게)
+SkillRaiseShare,0.7,스킬 기 모으기: 맞기 전 동작의 이만큼을 천천히 들어 올리는 데 쓴다
+SkillSlamPower,10,스킬 기 모으기: 클수록 마지막에 홱 내려친다
 VictoryDelay,3,적을 다 쓰러뜨린 뒤 결과 창까지 (쓰러지는 연출을 보여 준다)
 StarThreeHealth,0.7,이겼을 때 성벽 체력이 이 비율 이상이면 별 3개
 StarTwoHealth,0.4,이 비율 이상이면 별 2개 (아래면 1개)

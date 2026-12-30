@@ -374,6 +374,14 @@ struct FYJJAnimRange
 	}
 };
 
+/** 유닛이 고를 수 있는 다른 모습 하나 (Looks.csv) */
+struct FYJJLookPick
+{
+	/** 유닛마다 정해진 0~1 값이 이보다 작으면 이 모습 (누적) */
+	float Until = 0.f;
+	int32 Look = INDEX_NONE;
+};
+
 /** Units.csv 한 줄 (병사·몬스터 공통) */
 struct FYJJUnitDef
 {
@@ -390,6 +398,21 @@ struct FYJJUnitDef
 	float ArtSize() const { return DrawSize * ArtScale; }
 	/** 쓰러지는 동작이 따로 있다: 맞은 그림을 돌리며 날리는 대신 그 동작을 끝까지 보여 준다 */
 	bool HasDeathAnim() const { return Anim(EYJJAnim::Death).Frames > 0; }
+
+	/** 그림만 다른 모습들 (Looks.csv). 비면 늘 본래 모습 */
+	TArray<FYJJLookPick> LookPicks;
+	/** 유닛마다 정해진 0~1 값 → 모습 번호 (YJJData::Look). Self = 본래 모습 (유닛 번호) */
+	int32 LookFor(int32 Self, float Pick) const
+	{
+		for (const FYJJLookPick& Choice : LookPicks)
+		{
+			if (Pick < Choice.Until)
+			{
+				return Choice.Look;
+			}
+		}
+		return Self;
+	}
 
 	FName Id;
 	EYJJTeam Team = EYJJTeam::Player;

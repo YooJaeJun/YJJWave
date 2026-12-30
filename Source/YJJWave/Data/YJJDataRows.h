@@ -19,6 +19,28 @@ struct FYJJNameValueRow : public FTableRowBase
 	UPROPERTY() FString Note;
 };
 
+/** Looks.csv: 능력은 같고 그림만 다른 유닛 모습. 동작 칸 배치는 본래 유닛과 같다 */
+USTRUCT()
+struct FYJJLookRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString Unit;
+	/** 이 유닛이 이 모습으로 나올 비율 (0~1). 남는 몫은 본래 모습 */
+	UPROPERTY() float Share = 0.f;
+	/** 큰 그림판(본래 유닛의 Big_이름.png)에서 첫 칸 */
+	UPROPERTY() int32 First = 0;
+	/** SmoothUnits.png 첫 줄 (작은 유닛). -1 = 본래 유닛 줄 */
+	UPROPERTY() int32 SmoothRow = -1;
+	/** 아래는 Units.csv 같은 이름 열과 뜻이 같다 */
+	UPROPERTY() float ArtScale = 0.f;
+	UPROPERTY() float ShadowW = 0.f;
+	UPROPERTY() float FootX = 0.f;
+	UPROPERTY() float FootY = 0.f;
+	UPROPERTY() float Stride = 0.f;
+	UPROPERTY() FString Note;
+};
+
 /** Anims.csv: 유닛 하나의 동작 하나가 그림 줄에서 차지하는 칸 (없는 동작은 UILayout Anim* 기본) */
 USTRUCT()
 struct FYJJAnimRow : public FTableRowBase

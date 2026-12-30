@@ -1586,7 +1586,7 @@ void AYJJWaveHUD::DrawScoopCard(int32 Index, float X, float Y, float Since)
 			const FVector2f Mid = ViewOffset + FVector2f(X + L.CardW * Half, Y + L.CardPickH * Half) * ViewScale;
 			for (int32 Turn = 0; Turn < ScoopRayTurns; ++Turn)
 			{
-				AddQuadRotated(Rays, Mid, FVector2f(Ray * ViewScale), ScoopAge * L.ScoopRaySpin + Turn * UE_HALF_PI, FxAtlas.UV(FMath::RoundToInt(L.FxPromote)), FxAtlas.CellUV, YJJUI::WithAlpha(ScoopSteamColor(GradeIndex), L.ScoopRayAlpha), false);
+				AddQuadRotated(Rays, Mid, FVector2f(Ray * ViewScale), ScoopAge * L.ScoopRaySpin + Turn * UE_HALF_PI, FxAtlas.UV(FMath::RoundToInt(L.FxRays)), FxAtlas.CellUV, YJJUI::WithAlpha(ScoopSteamColor(GradeIndex), L.ScoopRayAlpha), false);
 			}
 		}
 		const float ShakeT = 1.f - FMath::Clamp(Since / FMath::Max(L.ScoopShakeTime, KINDA_SMALL_NUMBER), 0.f, 1.f);

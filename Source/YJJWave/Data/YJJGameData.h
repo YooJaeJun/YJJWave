@@ -42,6 +42,8 @@ public:
 	FYJJTuning Tuning;
 	FYJJUILayout Layout;
 	TArray<FYJJUnitDef> Units;
+	/** 그릴 모습 (Units 그대로 + Looks.csv) */
+	TArray<FYJJUnitDef> Looks;
 	TArray<FYJJBuildingDef> Buildings;   // Order 순서
 	TArray<FYJJStageDef> Stages;         // Order 순서, 웨이브 포함
 	TArray<FYJJRegionDef> Regions;       // Order 순서 (월드맵)
@@ -96,6 +98,8 @@ private:
 	void LoadUnits();
 	/** 유닛마다 동작 칸: UILayout 기본값을 넣고 Anims.csv 로 덮어쓴 뒤 칸 수를 검사한다 (LoadUnits 다음) */
 	void LoadAnims();
+	/** Units 뒤에 Looks.csv 모습을 이어 붙인다 (그림을 그릴 때만 쓴다. 유닛 표가 다 채워진 다음) */
+	void LoadLooks();
 	void LoadBuildings();
 	void LoadRegions();
 	void LoadStages();
@@ -158,6 +162,9 @@ namespace YJJData
 	YJJWAVE_API const FYJJUILayout& Layout();
 	YJJWAVE_API TConstArrayView<FYJJUnitDef> Units();
 	YJJWAVE_API const FYJJUnitDef& Unit(int32 Index);
+	/** 그릴 모습: 앞쪽은 유닛 번호와 같고 그 뒤로 Looks.csv 모습 */
+	YJJWAVE_API TConstArrayView<FYJJUnitDef> Looks();
+	YJJWAVE_API const FYJJUnitDef& Look(int32 Index);
 	YJJWAVE_API TConstArrayView<FYJJBuildingDef> Buildings();
 	YJJWAVE_API const FYJJBuildingDef& Building(int32 Index);
 	YJJWAVE_API TConstArrayView<FYJJStageDef> Stages();

@@ -384,7 +384,7 @@ void AYJJWaveGameMode::Tick(float DeltaSeconds)
 		// 봇은 타이틀·월드맵을 한 장씩 찍고 판으로
 		if (AutoPilot && AutoPilot->TickMenus(DeltaSeconds))
 		{
-			StartStage(Battle.Stage);
+			StartStage(FYJJAutoPilot::IsFilming() ? FYJJAutoPilot::FilmStageIndex() : Battle.Stage);
 		}
 		FYJJAudio::PlayMusic(this, MusicMenu);
 		return;

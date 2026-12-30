@@ -520,7 +520,7 @@ void AYJJWaveHUD::DrawHUD()
 
 	// 화면 흔들림: 전장만 흔든다 (UI는 그대로)
 	ShakeOffset = ShakeLeft > 0.f
-		? FVector2f(Random.FRandRange(-1.f, 1.f), Random.FRandRange(-1.f, 1.f)) * UI().ShakePixels * FYJJOptions::Get().Shake * ViewScale * (ShakeLeft / FMath::Max(UI().ShakeTime, KINDA_SMALL_NUMBER))
+		? FVector2f(Random.FRandRange(-1.f, 1.f), Random.FRandRange(-1.f, 1.f)) * UI().ShakePixels * ShakeScale * FYJJOptions::Get().Shake * ViewScale * (ShakeLeft / FMath::Max(UI().ShakeTime, KINDA_SMALL_NUMBER))
 		: FVector2f::ZeroVector;
 	const AYJJWaveGameMode* Mode = GetWorld()->GetAuthGameMode<AYJJWaveGameMode>();
 	const EYJJScreen Screen = Mode ? Mode->GetScreen() : EYJJScreen::Battle;
@@ -746,7 +746,7 @@ void AYJJWaveHUD::TakeDeaths()
 	const int32 MaxDying = FMath::RoundToInt(UI().MaxDying);
 	for (const FYJJDeath& Death : Current->RecentDeaths)
 	{
-		const FYJJUnitDef& Def = YJJData::Unit(Death.Type);
+		const FYJJUnitDef& Def = YJJData::Look(Death.Look);
 		if (Death.Team == EYJJTeam::Enemy)
 		{
 			++ComboCount;
@@ -778,7 +778,7 @@ void AYJJWaveHUD::TakeDeaths()
 			Body.Rise = 0.f;
 			Body.Spin = 0.f;
 		}
-		Body.Type = Death.Type;
+		Body.Look = Death.Look;
 		Body.bFaceLeft = Death.bFaceLeft;
 	}
 	Current->RecentDeaths.Reset();
@@ -787,6 +787,8 @@ void AYJJWaveHUD::TakeDeaths()
 	if (Current->ShakeRequests > 0)
 	{
 		Shake();
+		ShakeScale = Current->ShakePower;
+		Current->ShakePower = 1.f;
 		Current->ShakeRequests = 0;
 	}
 	// 유성 그을음은 바닥에 굽지 않는다: 잠깐 남았다가 옅어져 사라진다 (쌓이면 바닥이 지저분해진다)
@@ -852,7 +854,7 @@ void AYJJWaveHUD::UpdateDying(float Dt)
 	for (int32 Index = Dying.Num() - 1; Index >= 0; --Index)
 	{
 		FYJJDying& Body = Dying[Index];
-		if (const FYJJUnitDef& Fallen = YJJData::Unit(Body.Type); Fallen.HasDeathAnim())
+		if (const FYJJUnitDef& Fallen = YJJData::Look(Body.Look); Fallen.HasDeathAnim())
 		{
 			// 쓰러지는 동작: 끝까지 보여 준 뒤 마지막 칸을 바닥에 굽는다
 			const float Length = Fallen.Anim(EYJJAnim::Death).CycleSeconds(UI().AnimIdleFps);
@@ -881,7 +883,7 @@ void AYJJWaveHUD::UpdateDying(float Dt)
 			continue;
 		}
 		// 땅에 닿았다 → 바닥에 굽는다
-		const FYJJUnitDef& Def = YJJData::Unit(Body.Type);
+		const FYJJUnitDef& Def = YJJData::Look(Body.Look);
 		AddBlood(Body.Pos, Def.DrawSize);
 		StampCorpse(Def, Body.Pos, Body.bFaceLeft, Shade);
 		Dying.RemoveAtSwap(Index, EAllowShrinking::No);
