@@ -8,6 +8,7 @@
 import math, os
 import cv2, numpy as np
 from PIL import Image
+import brawl
 import draw as D
 import drawn
 import kong_anim as K
@@ -36,8 +37,8 @@ CAST = {
 
 # 선으로 그린 배우: 자리는 정지 그림의 칸 (drawn.px 로 픽셀이 된다). shield = 방패 크기, back = 누울 때 등 두께 (망토·꼬리 빼고)
 DRAWN = {
-    "Shield": dict(h=66, cx=154, w=76, sh=186, eyes=[(135, 168, 6.5), (185, 171, 6.5)], tool=(165, .72), shield=.95),
-    "Brute": dict(h=100, cx=147, w=66, sh=176, eyes=[(141, 158, 6.5), (191, 161, 6.5)], tool=(190, .86)),
+    "Shield": dict(h=66, cx=154, w=76, sh=186, eyes=[(135, 168, 6.5), (185, 171, 6.5)], tool=(165, .72), shield=.95, hide=.62),
+    "Brute": dict(h=100, cx=147, w=66, sh=176, eyes=[(112, 164, 8.5), (194, 160, 8.5)], tool=(190, .86)),
     "Veteran": dict(h=108, cx=146, w=58, sh=190, eyes=[(180, 168, 7.5)], tool=(165, .84), back=70),
     "General": dict(h=122, cx=147, w=62, sh=188, eyes=[(148, 162, 7.5), (192, 165, 7.5)], tool=(270, .84), shield=1.25, back=72),
     "BoneKing": dict(h=200, cx=150, w=84, sh=192, neck=184, eyes=[(134, 92, 25), (206, 94, 22)], bone=True, tool=(430, .86), attack=None),
@@ -181,7 +182,7 @@ class Puppet:
         """몸을 띄운 높이. 누운 뒤에는 몸이 땅에 닿게"""
         if "lie" in s:
             return s["bob"] * self.g * (1 - s["lie"]) + self.rest_bob() * s["lie"] + max(0, s["bob"] - 37) * self.g * s["lie"]
-        return s["bob"] * self.g
+        return s["bob"] * self.g + s.get("tip", 0) * self.w
 
     def rest_bob(self):
         return (self.by + (self.by - self.top) - GROUND - 2) if self.m.get("legs4") else self.by + self.back - GROUND
@@ -419,7 +420,7 @@ class Puppet:
                 A = self.B(s, [(146, self.uy(m["neck"]))])[0]
                 self.put(p, src, self.k, nx, ny, A[0], A[1] - s["plift"] * g * .35, s["lean"] + s["bend"] * .5 + s["pang"] * .7, .5 + .5 * s["sy"])
         if m.get("shield"):
-            X, Y = self.B(s, [(146 + self.w * .95, self.sy + 42)])[0]
+            X, Y = self.B(s, [(146 + self.w * (.95 - m.get("hide", 0) * s.get("guard", 1.)), self.sy + 42 + 14 * bool(m.get("hide")) * s.get("guard", 1.))])[0]
             q = np.linspace(0, 2 * pi, 25)[:-1]
             c, t = cos(s["lean"] * .6), sin(s["lean"] * .6)
             big = float(m["shield"])
@@ -633,10 +634,12 @@ def puppet(name):
 
 def states(name, action):
     m = CAST[name]
-    st = dress(m, ACTIONS[action](), action)
-    if action == "Attack" and m.get("attack") is None:
+    own = brawl.MOVES.get(name) if action == "Attack" else None
+    st = dress(m, own() if own else ACTIONS[action](), action)
+    if action == "Attack" and m.get("attack") is None and name in brawl.SMEAR:
         swipe(st)
     who = puppet(name)
+    brawl.settle(who, st)
     for s in st:
         if isinstance(s.get("grab"), tuple) and s["grab"][0] == "rel":   # 도토리: 머리 위 (몸 비례)
             _, x, y = s["grab"]

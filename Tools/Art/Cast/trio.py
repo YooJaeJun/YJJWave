@@ -1,7 +1,7 @@
 """설렁(국물 여신)·가마(가마솥 도사)·청양(고추 포수): 인물은 정지 그림을 천처럼 물결치고, 소품과 쫄병은 쫄병 펜으로 그려 크게 움직인다.
 
 인물 그림은 Parts/Seolleong·Gama·Cheongyang_whole.png (홍도와 같은 단위: 1픽셀 = 쫄병 그림 단위 1).
-동작 이름과 길이는 홍도(hongdo.py)와 같다: 걷기 28 · 공격 46(22번째에 때림) · 맞기 14 · 기절 30 · 숨쉬기 60 · 쓰러짐 66장
+동작 이름과 길이는 홍도(hongdo.py)와 같다: 걷기 28 · 공격 46(22번째에 때림) · 맞기 14 · 기절 30 · 숨쉬기 60장. 쓰러짐은 없다 (2026-12-31 폐기)
 """
 import hongdo_draw as H
 from hongdo_draw import *
@@ -695,49 +695,10 @@ def dazed(name, n=30):
     return out
 
 
-def death(name, n=66):
-    """고리와 매단 것이 떨어지고, 영웅은 눈을 감은 채 앞으로 넘어간다. 쫄병만 남아 흰 깃발을 든다"""
-    out = []
-    for i in range(n):
-        s = sway(name, SUN[name][0](i), 0, 60)
-        f = max(0, i - 8) / FPS; s["drop"] = min(1500., 1500 * f * f)
-        u = float(key(i, (10, 0), (28, 1, "i"), (31, .95, "o"), (35, 1, "i")))
-        s["lean"] = float(key(i, (0, -.04), (6, .02), (10, 0))) * (1 - u) + 1.46 * u; s["flat"] = 1 - .52 * u
-        s["lift"] = float(key(i, (0, 0), (9, 34), (22, 90), (31, -20, "i"), (40, 0))); s["amp"] = 9 * (1 - u) + 3; s["wind"] = min(i, 40) / 28
-        b = s["pal"]; b.update(eye="pinch" if i < 24 else "dead", mouth="open" if i < 30 else "flat", hat=float(key(i, (0, 0), (6, 30, "o"), (14, 0, "i"), (26, 0), (30, 40, "o"), (36, 0, "i"))))
-        land = 0
-        if name == "HeroCook":
-            s["bx"] = -330 * u; s["by"] = -60 * u; g = float(key(i, (6, 0), (24, 1, "i"), (27, .93, "o"), (31, 1, "i")))
-            s["stiff"] = True; s["bend"] = [-1.46 * g, -1.42 * g, 1.40 * g, .05 * sin(i * .5) * (1 - g)]; s["reach"] = [0, 0, 0, -420 * g]; s["feet"] = [(500 * g, -16 * g), (240 * g, -14 * g), (60 * g, -14 * g), (130 * g, 0)]; s["shade"] = 1.; land = (1130, GY - 330)
-        elif name == "HeroPot":
-            s["by"] = -20 - 30 * u; s["bx"] = -240 * u; s["fire"] = max(0., 1 - i / 26); s["psy"] = float(key(i, (0, 1), (12, 1), (30, .80, "i"), (34, .9), (40, .84))); s["swing"] = [0, 0, float(key(i, (8, 0), (20, .2), (30, 0)))]
-            s["have"] = [1, 1]; s["drop"] = min(1500., s["drop"]); land = (1018, GY - 250)
-        else:
-            s["bx"] = -250 * u; s["by"] = -46 * u; s["legs"] = [(352 - 90 * u, GY - 4 - 26 * u, .8 * u), (706 - 470 * u, GY - 8 - 60 * u * sin(pi * u) - 16 * u, .9 * u)]; s["rx"] = 0
-            g = float(key(i, (12, 0), (26, 1, "i"), (29, .9, "o"), (33, 1, "i"))); s["gy"] = 118 * g; s["ga"] = .10 * g; s["trestle"] = [(x + e * g, -10 * g) for (x, _), e in zip(TRES, (-150, 170, -120))]; land = None
-        s["legs"] = s.get("legs", None)
-        if i >= 40:
-            h = float(key(i, (40, 0), (47, 1, "o")))
-            if name == "HeroSpice": b["hands"] = ((74, 242), (236, 190 - 60 * h)); b["flag"] = True
-            s["flagup"] = h
-        for g0, r, x0, far in ((22, 26, 760, 420), (30, 22, 560, 520)): dust(s, i - g0, 13, x0, far, r)
-        out.append(s)
-    return out
-
-
-def finish(name, st):
-    """머리카락·옷·고리가 한 박자 늦게 따라오는 것은 동작 열쇠에 이미 들어 있다. 깃발만 여기서 얹는다"""
-    for s in st:
-        if s.get("flagup"):
-            x, y = {"HeroCook": (1192, GY - 288), "HeroPot": (1104, GY - 130), "HeroSpice": (956, GY - 230)}[name]
-            s["fx"].append(("flag", x, y + 70 * (1 - s["flagup"]), .12 * sin(s["t"] * .55)))
-    return st
-
-
 def states(name, action):
     _, _, walk, attack = SUN[name]
-    made = {"Walk": walk, "Attack": attack, "Hit": lambda: hurt(name), "Dazed": lambda: dazed(name), "Idle": lambda: idle(name), "Death": lambda: death(name)}[action]()
-    return finish(name, made)
+    made = {"Walk": walk, "Attack": attack, "Hit": lambda: hurt(name), "Dazed": lambda: dazed(name), "Idle": lambda: idle(name)}[action]()
+    return made
 
 
 def frame(name, s):

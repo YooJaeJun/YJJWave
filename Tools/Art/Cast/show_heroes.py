@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw, ImageFont
 import trio as T
 
 NAMES = (("HeroCook", "설렁"), ("HeroPot", "가마"), ("HeroSpice", "청양"))
-ORDER = ("Walk", "Walk", "Attack", "Idle", "Attack", "Hit", "Dazed", "Death")
+ORDER = ("Walk", "Walk", "Attack", "Idle", "Attack", "Hit", "Dazed")
 ZOOM, REST, FACE = .37, 26, (150, 185, 110)
 CW = int(1800 * ZOOM); TOP, BOT = 130, 1640
 FONT = ImageFont.truetype("C:/Windows/Fonts/malgunbd.ttf", 22)

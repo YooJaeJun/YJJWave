@@ -66,19 +66,31 @@ CAST = {"Grunt": soldier(K), "Archer": soldier(P)}
 
 BIG = ("Veteran", "General", "BoneKing", "BearChief")
 SHEET = 12                      # 큰 그림 한 줄 칸 수 (generate_art BIG_SHEET_COLS)
+WIDE = {"Veteran": 32}          # 여러 모습을 한 장에 담는 큰 그림의 한 줄 칸 수
+# 본래 유닛 → 그림만 다른 모습들 (Looks.csv). 동작 칸 배치는 본래 유닛과 같다. 큰 유닛은 한 장(Big_이름.png)에 차례로 잇는다
+LOOKS = {"Veteran": ("Scar", "Meju", "King", "Garlic", "Mushroom", "Egg", "Potato", "Onion", "Chili", "Corn"), "Grunt": ("Dumpling", "Anchovy")}
 SMALL, SMALL_COLS = 128, 32     # Units.png 칸: 그림판을 읽는 동안만 쓰는 줄
 SMALL_LAYOUT = (("Walk", 0, 8), ("Attack", 8, 6), ("Hit", 14, 2), ("Dazed", 16, 2), ("Corpse", 18, 1), ("Idle", 19, 4))   # generate_art ACTIONS
-MONSTER = (("Walk", steps((0, 24, 2)), gaps), ("Attack", [0, 4, 7, 9, 11, 13, 14, 15, 16, 17, 19, 22, 26, 30, 33], attack_hold),
-           ("Hit", [0, 2, 5, 8, 13], gaps), ("Dazed", [0, 5, 10, 16, 21, 26, 31, 37], gaps), ("Idle", [0, 6, 12, 18, 24, 30, 33, 38, 43], gaps),
-           ("Death", [0, 2, 4, 7, 10, 13, 16, 20, 24, 28, 32, 37, 43, 50, 71], gaps))
-for monster in puppet.CAST:         # 몬스터: 인형(puppet.py) 하나에 두 줄
+MONSTER = (("Walk", steps((0, 24, 1)), gaps), ("Attack", steps((0, 6, 3), (5, 19, 1), (19, 35, 2)), attack_hold),
+           ("Hit", [0, 1, 2, 4, 6, 8, 11, 14], gaps), ("Dazed", [0, 5, 10, 16, 21, 26, 31, 37], gaps), ("Idle", [0, 4, 8, 12, 16, 20, 24, 28, 31, 34, 39, 44], gaps),
+           ("Death", [0, 1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 23, 26, 29, 32, 36, 41, 48, 71], gaps))
+for monster in puppet.CAST:         # 몬스터: 인형(puppet.py) 하나에 세 줄 (96칸)
     CAST[monster] = [(action, (lambda n, a: lambda: puppet.states(n, a))(monster, action), pick, hold) for action, pick, hold in MONSTER]
+import recruits                     # noqa: E402  (불러오면 puppet.CAST 에 병사 열둘이 더해진다: 위 줄보다 뒤에)
+recruits.FAR = .45                  # 던지고 쏘는 것은 코앞의 적에게 떨어진다
+for base, looks in LOOKS.items():
+    for look in looks:
+        CAST[look] = [(action, (lambda n, a: lambda: recruits.states(n, a, K.idle if base == "Grunt" and a == "Idle" else None))(look, action), pick, hold) for action, _, pick, hold in CAST[base]]
+
+
+def actor(name):
+    return recruits.recruit(name) if name in recruits.CASTING else puppet.puppet(name)
 
 
 def monster_image(job):
     """몬스터 한 장과 그려진 자리 (그림 좌표)"""
     name, state = job
-    who = puppet.puppet(name)
+    who = actor(name)
     img = Image.fromarray(who.frame(state), "RGBA")
     box = img.getbbox()
     x, y = box[0] / who.S - who.ox, box[1] / who.S - who.oy
@@ -140,12 +152,13 @@ def layout(name):
 def bake(name, pool):
     """유닛 한 덩어리 그림 (COLS 칸 너비, 필요한 줄 수). 큰 배우는 SHEET 칸 너비"""
     _, states = layout(name)
-    size, cols = (int(float(units()[name]["BigCell"])), SHEET) if name in BIG else (CELL, COLS)
+    owner = next((b for b, looks in LOOKS.items() if name in looks), name)
+    size, cols = (int(float(units()[owner]["BigCell"])), WIDE.get(owner, SHEET)) if owner in BIG else (CELL, COLS)
     out = Image.new("RGBA", (cols * size, -(-len(states) // cols) * size), (0, 0, 0, 0))
     if name in puppet.CAST:
         made = pool.map(monster_image, [(name, s) for s in states], 4)
         view = monster_view([b for _, b, _ in made])
-        who = puppet.puppet(name)
+        who = actor(name)
         print("%s: ArtSize %.1f FootX %.3f FootY %.3f ShadowW %.2f Stride %.0f" % (name, view[2] * puppet.UNIT, (146 - view[0]) / view[2], (270 - view[1]) / view[2],
               1.86 * max(who.w * 1.06, 44) / view[2], 40 * who.spread() * (.5 if who.m.get("legs4") else 1)))
         images = [monster_cell(*m, view, size) for m in made]
@@ -161,10 +174,19 @@ def units():
         return {r["Name"]: r for r in csv.DictReader(f)}
 
 
+def looks():
+    with open(os.path.join(DATA, "Looks.csv"), encoding="utf-8-sig", newline="") as f:
+        return {r["Name"]: r for r in csv.DictReader(f)}
+
+
 def bake_big(name):
     """큰 배우 한 장 (Big_이름.png)"""
-    with Pool(8) as pool:
-        return bake(name, pool)
+    with Pool(12) as pool:
+        parts = [bake(n, pool) for n in (name, *LOOKS.get(name, ()))]
+    out = Image.new("RGBA", (parts[0].size[0], sum(p.size[1] for p in parts)), (0, 0, 0, 0))
+    for i, part in enumerate(parts):
+        out.paste(part, (0, i * parts[0].size[1]))
+    return out
 
 
 def small_row(name):
@@ -177,16 +199,16 @@ def small_row(name):
         first, frames = where[action]
         for i in range(count):
             n = first + i * frames // count
-            x, y = n % SHEET * size, n // SHEET * size
+            x, y = n % WIDE.get(name, SHEET) * size, n // WIDE.get(name, SHEET) * size
             out.paste(big.crop((x, y, x + size, y + size)).resize((SMALL, SMALL), Image.BOX).convert("RGBA"), ((to + i) * SMALL, 0))
     return out
 
 
 def paste_all(atlas, only=None):
     """그림판에 배우들을 붙인다 (모자라면 아래로 늘린다)"""
-    rows = {name: int(r["SmoothRow"]) for name, r in units().items()}
-    with Pool(8) as pool:
-        for name in only or [n for n in CAST if n not in BIG]:
+    rows = {name: int(r["SmoothRow"]) for name, r in [*units().items(), *looks().items()]}
+    with Pool(12) as pool:
+        for name in only or [n for n in CAST if n not in BIG and n not in LOOKS["Veteran"]]:
             strip = bake(name, pool)
             top = rows[name] * CELL
             if atlas.size[1] < top + strip.size[1]:
@@ -202,6 +224,8 @@ def check_table(only=None):
         table = {(r["Unit"], r["Action"]): (int(r["First"]), int(r["Frames"]), r["Hold"]) for r in csv.DictReader(f)}
     wrong = []
     for name in only or CAST:
+        if name in recruits.CASTING:        # 모습은 본래 유닛의 줄을 쓴다
+            continue
         for action, first, count, hold in layout(name)[0]:
             want = (first, count, " ".join(map(str, hold)))
             if table.get((name, action)) != want:
@@ -210,7 +234,7 @@ def check_table(only=None):
 
 
 if __name__ == "__main__":
-    only = sys.argv[1:] or list(CAST)
+    only = sys.argv[1:] or [n for n in CAST if n not in LOOKS["Veteran"]]
     wrong = check_table(only)
     if wrong:
         sys.exit("Anims.csv 를 이렇게 고친다:\n" + "\n".join(wrong))
