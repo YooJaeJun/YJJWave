@@ -18,6 +18,7 @@
   python Tools/Check/check_ui.py -v     # 해상도별 배치 수치까지
 """
 import csv
+import glob
 import math
 import os
 import re
@@ -623,10 +624,21 @@ def check_icons():
                     errors.append("그림 번호 범위 밖: UILayout %s = %s (%s.png 칸 %d개)" % (row["Name"], row["Value"], atlas, cells[atlas]))
 
 
+def check_columns():
+    """표 줄마다 칸 수가 첫 줄과 같은지 (설명에 쉼표를 그냥 쓰면 게임이 그 줄을 버린다)"""
+    for path in sorted(glob.glob(os.path.join(DATA, "*.csv"))):
+        with open(path, encoding="utf-8-sig", newline="") as f:
+            rows = list(csv.reader(f))
+        for number, row in enumerate(rows, 1):
+            if row and len(row) != len(rows[0]):
+                errors.append("칸 수가 다르다: %s %d째 줄 %s (%d칸, 원래 %d칸)" % (os.path.basename(path), number, row[0], len(row), len(rows[0])))
+
+
 def main():
     check_mirror()
     if ACCEPT:
         return 0
+    check_columns()
     check_loc()
     check_icons()
     for (w, h), strict in [(r, True) for r in RESOLUTIONS] + [(r, False) for r in SMALL_WINDOWS]:

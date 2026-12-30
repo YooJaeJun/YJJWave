@@ -109,7 +109,7 @@ SlashLift,0.35,"초승달 높이 (반경 배율, 몸통께)"
 SlashSweep,0.9,초승달이 휘둘러지며 도는 각도 (라디안)
 ImpactScale,0.9,먹 튀김 크기 (반경 배율)
 ImpactSpin,1.2,먹 튀김 도는 각도
-PromoteLift,30,진급 집중선 가운데 높이 (월드, 몸통께)
+PromoteLift,30,진급 집중선 가운데 높이 (월드 · 몸통께)
 FxLadle,16,Fx 칸: 큰 국자
 UiLadle,35,UI 칸: 국자 (남은 횟수)
 SmackDrawSize,150,내려오는 국자 그림 크기 (월드)
