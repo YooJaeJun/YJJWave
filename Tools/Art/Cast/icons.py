@@ -1,20 +1,22 @@
-"""아이콘(UI.png)·효과(Fx.png)·날아가는 것(Units.png 투사체 줄)을 쫄병과 같은 펜으로 그린다.
+"""아이콘(UI.png)·날아가는 것(Units.png 투사체 줄)을 쫄병과 같은 펜으로 그린다.
 
-굵기가 고른 검은 선, 단색, 명암·번짐·반짝이 없음. 물건에는 얼굴이 없고, 웃긴 것은 우리 병사가 맡는다.
+굵기가 고른 검은 선에, 오른쪽 아래를 먹으로 눌러 칠한 거친 그늘. 번짐·반짝이 없음. 물건에는 얼굴이 없고, 웃긴 것은 우리 병사가 맡는다.
 300 칸 좌표. 번호는 게임 그림판의 칸 번호 그대로.
-  python icons.py 시안.png
+  python icons.py 시안.png      # 한 장으로 보기
+  python icons.py --game        # UI.png·Fx.png·Units.png 의 그 칸만 바꾸고 .dds 까지 (generate_art.py 도 install 을 부른다)
 """
-import math, sys
+import math, os, subprocess, sys
 from multiprocessing import Pool
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+import fx
 from ranks import *
 from kong_anim import star
 
 sin, cos, pi = math.sin, math.cos, math.pi
 W = 11                                    # 128 픽셀 칸에서 쫄병 선만큼 보이는 굵기
-OR, YL, SOULC, PAPER, SKY, ROCK, ROCK2 = (244, 138, 52), (252, 214, 92), (190, 232, 160), (244, 236, 214), (150, 196, 232), (128, 118, 112), (92, 84, 82)
-CLAY, LEAF, STRAWC, MEAT = (178, 108, 70), (96, 170, 84), (222, 188, 124), (226, 120, 104)
+OR, YL, SOULC, PAPER, SKY, ROCK, ROCK2 = (232, 112, 44), (244, 200, 88), (196, 220, 176), (244, 236, 214), (150, 196, 232), (128, 118, 112), (92, 84, 82)
+CLAY, LEAF, STRAWC, MEAT = (164, 92, 60), (84, 142, 76), (212, 178, 120), (206, 96, 84)
 ring = lambda x, y, r, n=14, ry=None, a=0: [(x + r * cos(a + 2 * pi * i / n), y + (ry or r) * sin(a + 2 * pi * i / n)) for i in range(n)]
 
 
@@ -44,10 +46,10 @@ def rock(p, x, y, r, c=ROCK):
 
 
 def comet(p, x, y, r):
-    """왼쪽 아래로 떨어지는 불덩이"""
+    """왼쪽 아래로 떨어지는 돌: 붓으로 그은 뾰족한 꼬리"""
     f = lambda d, s: (x + (d * .707 + s * .707) * r, y + (-d * .707 + s * .707) * r)
-    p.shape([f(-1.05, .75), f(-1.35, 0), f(-1.05, -.8), f(.3, -1.25), f(1.5, -1.5), f(1.2, -.85), f(2.7, -.75), f(1.7, -.1), f(3.1, .35), f(1.6, .55), f(2.2, 1.35), f(.6, 1.15)], OR, w=W)
-    p.shape([f(-.6, .8), f(-.6, -.8), f(.8, -.8), f(1.6, -.45), f(1.2, 0), f(1.9, .3), f(.9, .75)], YL, w=0, wob=0); rock(p, x, y, r)
+    for g, k, c in ((.16, 1., INK), (0, 1., RED), (0, .66, YL), (0, .36, WHITE)): p.shape([f(d * (k if d > 0 else 1) + (g * 2.2 if d > 1 else 0), s * k * (1 + g)) for d, s in ((-.6, .98), (-.6, -.98), (2.5, -.92), (1.5, -.42), (3.5, -.08), (1.7, .30), (2.8, .80))], c, w=0, curve=False, wob=0)
+    p.shape([f(d * 1.04, s * 1.04) for d, s in ((-1, .2), (-.8, -.6), (-.1, -1), (.7, -.7), (.95, .1), (.5, .8), (-.4, 1))], INK, w=0, curve=False, wob=0); p.shape([f(-.55, -.45), f(.05, -.62), f(.1, -.2), f(-.45, -.08)], ROCK, w=0, curve=False, wob=0); p.shape([f(.1, .3), f(.5, .2), f(.25, .6)], ROCK2, w=0, curve=False, wob=0)
 
 
 def heart(p, x, y, k, c=RED): p.shape([(x + a * k, y + b * k) for a, b in ((0, -48), (34, -84), (80, -78), (102, -36), (88, 14), (44, 62), (0, 96), (-44, 62), (-90, 14), (-102, -36), (-80, -78), (-34, -84))], c, w=W)
@@ -242,47 +244,12 @@ def oil(p): p.shape([(118, 112), (84, 144), (80, 262), (220, 262), (216, 144), (
 def doenjang(p): p.shape([(78, 88), (106, 48), (152, 34), (200, 52), (222, 88)], MEJU, w=W); jar(p, ROCK2); L(p, (76, 166), (150, 178), (224, 166)); L(p, (74, 190), (150, 202), (226, 190))
 
 
+def acestar(p): p.shape([(92, 170), (128, 180), (112, 268), (92, 240), (62, 252)], RED, w=W, curve=False); p.shape([(208, 170), (172, 180), (188, 268), (208, 240), (238, 252)], RED, w=W, curve=False); star(p, 150, 130, 122, 0, GOLD, W * 1.25, 5, .50)
+
+
 ICONS = {0: (coin, "돈"), 1: (soul, "영혼"), 2: (fight, "공격"), 3: (skull, "해골"), 4: (meteor, "유성"), 5: (trumpet, "나팔"), 6: (whitestar, "별"), 7: (brightstar, "빛나는 별"), 16: (quake, "땅 내려찍기"), 17: (disc, "바탕"), 18: (healheart, "응급 처치"), 19: (climb, "다시 서기"),
          20: (breath, "숨결"), 21: (rage, "분노"), 22: (bombarrow, "폭발 화살"), 23: (twoarrows, "두 발 쏘기"), 24: (goldskull, "황금 해골"), 25: (soulburst, "영혼 폭발"), 26: (shock, "충격파"), 27: (anvil, "대장장이"), 28: (meteors, "유성 연쇄"), 29: (trumpetplus, "치유 함성"), 30: (spikes, "가시 방패"), 31: (ironwill, "철벽"), 32: (leech, "흡혈"),
-         33: (bigbone, "뼈"), 34: (potsoup, "솥"), 35: (ladle1, "국자"), 36: (rice, "쌀"), 37: (chilipowder, "고춧가루"), 38: (marrow, "사골"), 39: (garlicicon, "마늘"), 40: (mill, "후추"), 41: (blood, "선지"), 42: (ginseng, "인삼"), 43: (goldbag, "금가루"), 44: (greenchili, "청양고추"), 45: (scallion, "대파"), 49: (flag, "깃발"), 58: (oil, "참기름"), 59: (doenjang, "된장")}
-
-
-# ---------------------------------------------------------------- 효과: 흐려지지 않고 작아지며 사라진다
-def puffs(p, P, c=PAPER):
-    for x, y, r in P: p.dot(x, y, r)
-    for x, y, r in P: p.dot(x, y, max(0, r - W), c)
-
-
-def blast(p, f=2):
-    if f == 0: star(p, 150, 150, 62, 0, WHITE, W, 9, .6); return
-    if f in (1, 2, 3):
-        R = (0, 118, 144, 128)[f]
-        if f >= 2: puffs(p, [(150 + (96 if f == 2 else 104) * cos(a), 156 + 88 * sin(a), 36 if f == 2 else 42) for a in np.arange(9) * 2 * pi / 9 + .3])
-        star(p, 150, 150, R * (1 if f < 3 else .72), .15 * f, RED if f == 2 else OR, W, 11, .66); star(p, 150, 150, R * (.7 if f < 3 else .46), .15 * f + .2, YL, W * .8, 10, .62)
-        if f < 3: star(p, 150, 150, R * .36, .1, WHITE, 0, 9, .6)
-        return
-    n, r, d = ((9, 34, 112), (7, 15, 124))[f - 4]; puffs(p, [(150 + d * cos(a), 144 + d * .88 * sin(a), r * (1 if i % 2 else .7)) for i, a in enumerate(np.arange(n) * 2 * pi / n + .5)])
-
-
-def dust(p, f=2):
-    s, d = ((.45, 0), (.8, 16), (1., 30), (.85, 44), (.55, 58), (.28, 68))[f]
-    puffs(p, [(150 + x * (1 + d / 90), 214 + y * (1 + d / 60) - d * .3, r * s) for x, y, r in ((-62, 0, 34), (-26, -34, 42), (20, -18, 48), (66, 4, 32))])
-
-
-def slash(p, f=2):
-    a0, a1, t = ((-1.5, -1.0, 24), (-1.6, .1, 46), (-1.5, .9, 58), (-.7, 1.2, 46), (.3, 1.35, 28), (1.0, 1.4, 12))[f]; A = np.linspace(a0, a1, 16); u = np.linspace(0, 1, 16)
-    o = [(110 + 158 * cos(a), 150 + 138 * sin(a)) for a in A]; i = [(110 + (158 - t * sin(pi * v) ** .8) * cos(a), 150 + (138 - t * sin(pi * v) ** .8) * sin(a)) for a, v in zip(A, u)][::-1]; p.shape(o + i[1:-1], WHITE, w=W, curve=False, wob=0)
-
-
-def campfire(p): flame(p, 150, 226, 1.02); [band(p, [(150 - e * 76, 262), (150 + e * 76, 232)], 15, WOOD, False) for e in (1, -1)]
-def steam(p): puffs(p, [(84, 186, 48), (132, 140, 60), (190, 156, 52), (222, 196, 40), (150, 200, 54)], WHITE)
-def promote(p): p.shape([(150, 14), (240, 110), (194, 110), (194, 190), (106, 190), (106, 110), (60, 110)], YL, w=W, curve=False); [p.shape([(106, y), (194, y), (194, y + 24), (106, y + 24)], YL, w=W, curve=False) for y in (208, 250)]
-def crack(p): p.shape([(156, 8), (118, 78), (140, 112), (100, 176), (128, 214), (124, 292), (188, 212), (166, 172), (206, 104), (176, 74)], INK, w=W, curve=False); p.shape([(156, 48), (138, 80), (166, 110), (122, 174), (150, 212), (142, 250), (168, 210), (146, 172), (186, 106), (160, 78)], OR, w=0, curve=False, wob=0); [rockbit(p, x, y, r) for x, y, r in ((66, 90, 20), (226, 60, 18), (70, 222, 18), (234, 214, 22))]
-def ringfx(p): p.dot(150, 150, 142); p.dot(150, 150, 132, WHITE); p.dot(150, 150, 116); p.c[(p.c[..., :3].sum(2) < 1) & False] = 0
-def soot(p): p.shape([(150 + r * cos(a), 150 + r * .5 * sin(a)) for a, r in zip(np.linspace(0, 2 * pi, 19)[:-1], (138, 96, 130, 104, 142, 92, 126, 100, 136, 96, 128, 106, 140, 94, 130, 100, 138, 104))], (60, 50, 44), w=0, wob=0)
-def soupfly(p): potsoup(p, False)
-def smallbone(p): bone(p, 150, 150, 0, 150, 1.1)
-def hitstar(p): star(p, 150, 150, 138, .1, WHITE, W, 9, .52); star(p, 150, 150, 74, .3, YL, W * .7, 8, .55)
+         33: (bigbone, "뼈"), 34: (potsoup, "솥"), 35: (ladle1, "국자"), 36: (rice, "쌀"), 37: (chilipowder, "고춧가루"), 38: (marrow, "사골"), 39: (garlicicon, "마늘"), 40: (mill, "후추"), 41: (blood, "선지"), 42: (ginseng, "인삼"), 43: (goldbag, "금가루"), 44: (greenchili, "청양고추"), 45: (scallion, "대파"), 46: (acestar, "에이스"), 49: (flag, "깃발"), 58: (oil, "참기름"), 59: (doenjang, "된장")}
 
 
 # 날아가는 것 (오른쪽이 앞)
@@ -294,24 +261,50 @@ def shot4(p): p.shape(ring(150, 150, 70, 12), RED, w=W); p.dot(126, 128, 14, WHI
 
 
 SHOTS = [(shot0, "대파 화살"), (shot1, "뼈 화살"), (shot2, "강령술사 혼"), (shot3, "냄비 폭탄"), (shot4, "고추 탄")]
-FX = [(soot, "그을음"), (ringfx, "고리"), (meteor, "유성"), (blast, "폭발"), (crack, "갈라진 땅"), (campfire, "불"), (smallbone, "뼈"), (steam, "김"), (promote, "진급"), (ladle1, "큰 국자"), (hitstar, "맞은 자리"), (soupfly, "국 솥")]
-MOVES = [(blast, "폭발"), (dust, "흙먼지"), (slash, "휘두르기")]
+
+
+PLAIN = ("disc", "whitestar", "brightstar")      # 게임이 색을 입히는 것은 그늘 없이
+
+
+def shade(a, d=46):
+    """오른쪽 아래 그늘: 먹 붓으로 눌러 칠해 가장자리가 거칠다. 왼쪽 위에는 가는 빛"""
+    on = (a[..., 3] > 0).astype(np.float32); near = cv2.GaussianBlur(np.roll(on, (-d, -d), (0, 1)), (0, 0), 10); far = cv2.GaussianBlur(np.roll(on, (-d * 2, -d * 2), (0, 1)), (0, 0), 14)
+    grit = cv2.resize(fx.GRIT, a.shape[1::-1]) - .5; c = a[..., :3].astype(np.float32); paint = c.max(-1, keepdims=True) > 60
+    k = np.where(near + grit * .5 < .5, .50, np.where(far + grit * 1.1 < .42, .78, 1.))[..., None]; a[..., :3] = np.where(paint, c * k * (1 - (1 - k) * np.array((0, .10, .12))), c).astype(np.uint8)
 
 
 def render(job):
     fn, f, z = job; p = Pen(7, w=W); (fn(p) if f is None else fn(p, f)); a = p.c
-    if fn is ringfx:
-        yy, xx = np.mgrid[0:a.shape[0], 0:a.shape[1]] / 4.; a[np.hypot(xx - 150, yy - 150) < 107] = 0
+    if fn.__name__ not in PLAIN: shade(a)
     b = a.astype(np.float32); b[..., :3] *= b[..., 3:] / 255
     im = cv2.resize(b, (z, z), interpolation=cv2.INTER_AREA); im[..., :3] /= np.maximum(im[..., 3:], 1) / 255
     return Image.fromarray(im.clip(0, 255).round().astype(np.uint8), "RGBA")
 
 
-if __name__ == "__main__":
-    Z = 118; groups = [("아이콘", [(f, None, n) for f, n in ICONS.values()]), ("날아가는 것", [(f, None, n) for f, n in SHOTS]), ("효과", [(f, None, n) for f, n in FX]), ("움직이는 효과", [(f, i, n if i == 0 else "") for f, n in MOVES for i in range(6)])]
+# 게임 그림판: 파일 → (칸 크기, 줄당 칸, 줄 수, [(칸 번호, 그리는 함수, 장)]). 효과는 fx.py 가 그린다
+SHOT_ROW = 24                             # UILayout ProjectileRow
+GAME = {"UI.png": (128, 8, 8, [(i, f, None) for i, (f, _) in ICONS.items()]),
+        "Fx.png": (256, 8, 9, fx.CELLS + [(16, ladle1, None)]),
+        "Units.png": (128, 32, 0, [(SHOT_ROW * 32 + i, f, None) for i, (f, _) in enumerate(SHOTS[:4])])}
+
+
+def install(name, sheet):
+    """그림판에서 자기 칸만 바꾼다"""
+    z, cols, rows, cells = GAME[name]
+    if sheet.height < rows * z: tall = Image.new("RGBA", (sheet.width, rows * z)); tall.paste(sheet, (0, 0)); sheet = tall
+    for i, f, k in cells: sheet.paste(sys.modules[f.__module__].render((f, k, z)), (i % cols * z, i // cols * z))
+    return sheet
+
+
+if __name__ == "__main__" and sys.argv[1] == "--game":
+    Image.MAX_IMAGE_PIXELS = None; art = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "Content", "YJJWave", "Art")
+    for name in GAME: path = os.path.join(art, name); install(name, Image.open(path).convert("RGBA")).save(path)
+    subprocess.check_call([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "compress_art.py")] + list(GAME))
+elif __name__ == "__main__":
+    Z = 118; groups = [("아이콘", [(f, None, n) for f, n in ICONS.values()]), ("날아가는 것", [(f, None, n) for f, n in SHOTS])]
     F = ImageFont.truetype("C:/Windows/Fonts/malgunbd.ttf", 15); G = ImageFont.truetype("C:/Windows/Fonts/malgunbd.ttf", 22)
     with Pool(12) as pool: pics = pool.map(render, [(f, i, Z) for _, g in groups for f, i, _ in g], 3)
-    COL, cw, ch = 12, 132, 150; H_ = sum(44 + -(-len(g) // (COL if k != 3 else 6)) * ch for k, (_, g) in enumerate(groups[:3])) + 44 + 2 * ch
+    COL, cw, ch = 12, 132, 150; H_ = sum(44 + -(-len(g) // COL) * ch for k, (_, g) in enumerate(groups))
     o = Image.new("RGB", (COL * cw + 24, H_), (244, 236, 214)); d = ImageDraw.Draw(o); y, k = 0, 0
     for gi, (title, g) in enumerate(groups):
         n = -(-len(g) // COL); field = gi > 0

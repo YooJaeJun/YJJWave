@@ -1040,6 +1040,7 @@ SMOOTH_COLS = 32    # SmoothUnits.png 한 줄 칸 수: 유닛 하나 = 한 줄 (
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "Cast"))
 import bake as cast_bake   # noqa: E402
 import bake_hero           # noqa: E402
+import icons as cast_icons  # noqa: E402
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kitchen_buildings as kitchen   # noqa: E402
 
@@ -1611,7 +1612,7 @@ def fx_atlas():
     for name, make in (("dust", fx_dust_frame), ("impact", fx_burst_frame), ("slash", fx_slash_frame)):
         for f in range(FX_ANIM_FRAMES):
             atlas.alpha_composite(make(f), (f * FX_CELL, FX_ANIM_ROWS[name] * FX_CELL))
-    return atlas   # 손그림 그대로 (예전 도트: dot_pass FX_DOT·FX_FINE_DOT)
+    return cast_icons.install("Fx.png", atlas)   # 쫄병 펜으로 그린 효과 (Cast/icons.py)
 
 
 FX_DOT = 4                         # Fx.png 256 칸 = 64 도트
@@ -2262,7 +2263,7 @@ def ui_atlas():
         put(cell, _fit_icon(sheets[sheet][index], C))
     for (sheet, index), cell in GEMINI_STAR_CELLS.items():
         put(cell, _fit_icon(_white_star(sheets[sheet][index]), C))
-    return atlas   # 손그림 그대로 (예전 도트: ui_pixel_pass)
+    return cast_icons.install("UI.png", atlas)   # 쫄병 펜으로 그린 아이콘 (Cast/icons.py)
 
 
 def world_palette():
