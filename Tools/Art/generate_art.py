@@ -171,7 +171,7 @@ UNITS.append(dict(name="GruntHero", body="#FFFFFF", head="#FFFFFF", hat="flamecr
 UNITS.append(dict(name="BoneTent", body="#FFFFFF", head="#FFFFFF", hat="none", weapon="none", scale=1.0))
 UNITS.append(dict(name="BoneTower", body="#FFFFFF", head="#FFFFFF", hat="none", weapon="none", scale=1.0))
 # 16·17: 영웅 둘 (Gemini 원화, 리그로 움직인다)
-UNITS.append(dict(name="HeroCook", body="#FFFFFF", head="#FFFFFF", hat="none", weapon="none", scale=1.0, faces=HOTBLOOD_FACES))
+UNITS.append(dict(name="HeroBolt", body="#FFFFFF", head="#FFFFFF", hat="none", weapon="none", scale=1.0, faces=HOTBLOOD_FACES))
 UNITS.append(dict(name="HeroPot", body="#FFFFFF", head="#FFFFFF", hat="none", weapon="none", scale=1.0, faces=HOTBLOOD_FACES))
 # 18~22: 숲·산지 동물 (Gemini 원화), 22 = 산지 보스 곰 족장
 for _name in ("Boar", "Squirrel", "BeastDen", "BeastTower", "BearChief"):

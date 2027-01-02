@@ -102,12 +102,23 @@ def person(s):
         cv=ink(cv,p)
     o=cv2.dilate((cv[...,3]>128).astype(np.uint8),RIM).astype(np.float32); o=cv2.GaussianBlur(o,(0,0),.7)[...,None]; return over(o*np.array((*LINEINK,255),np.float32),cv)
 def bean(p,s,b): soldier(p,{**s,**b})
+FOOT_={'flash':17,'crown':35,'shred':35,'wisp':22,'burst':103,'needle':22,'streak':23}      # 그림 아래끝에서 땅까지 (bolt_fx_parts.py 가 알려 준다)
+@lru_cache(None)
+def fxart(n): return cv2.imread(os.path.join(HERE,'Parts','BoltFx_%s.png'%n),cv2.IMREAD_UNCHANGED)[...,[2,1,0,3]].astype(np.float32)
+def stamp(cv,n,x,y,kx,ky=None,a=0.):
+    """먹 폭발 그림 한 장: 바닥 가운데를 (x,y)에. kx 가 음수면 좌우로 뒤집는다"""
+    im=fxart(n); h,w=im.shape[:2]; M=CAM@Tr(x,y)@Ro(a)@Sc(kx,abs(kx) if ky is None else ky)@Tr(-w/2,-(h-FOOT_[n])); q=at(M,[(0,0),(w,0),(0,h),(w,h)]); c=np.clip(np.floor(q.min(0)),0,W).astype(int); d=np.clip(np.ceil(q.max(0)),0,W).astype(int)
+    if (d>c).all(): cv[c[1]:d[1],c[0]:d[0]]=over(cv[c[1]:d[1],c[0]:d[0]],cv2.warpAffine(im,(Tr(*-c)@M)[:2].astype(np.float32),(int(d[0]-c[0]),int(d[1]-c[1])),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT))
+    return cv
 def frame(s):
     p=pen(1); p.dot(s['shade'][0],GY+8,s['shade'][1],INK,9)
     for f in s['fx']:
         if f[0]=='back':      # 떨어지는 자국: 위로 갈수록 가늘다
             a,b=np.array(f[1]),np.array(f[2]); n=np.array((b-a)[::-1]*(1,-1))/np.hypot(*(b-a))*f[3]; p.shape([a-n,a+n,b],f[4],w=0 if f[4]==INK else 7,curve=False,wob=0)
-    sticks(p,s,torso(s)); cv=pm(p); p=pen(2); draw_box(p,s); cv=ink(cv,p); cv=over(cv,person(s)); p=pen(3); bowl(p,s,torso(s))
+    cv=pm(p)
+    for f in s['fx']:
+        if f[0]=='under': cv=stamp(cv,*f[1:])
+    p=pen(4); sticks(p,s,torso(s)); cv=ink(cv,p); p=pen(2); draw_box(p,s); cv=ink(cv,p); cv=over(cv,person(s)); p=pen(3); bowl(p,s,torso(s))
     for b in s['beans']: bean(p,s,b)
     for f in s['fx']:
         if f[0]=='puff': p.dot(f[1],f[2],f[3]); p.dot(f[1],f[2],max(0,f[3]-LINE*.8),(240,232,214))
@@ -117,7 +128,10 @@ def frame(s):
         elif f[0]=='chip': p.shape(D_rot([(-9,-8),(10,-4),(2,11)],f[3],f[1],f[2]),DARK,w=5,curve=False,wob=0)
         elif f[0]=='flag':
             x,y,a=f[1:]; p.line([(x,y),(x+10*sin(a),y-92)],w=8,curve=False,wob=0); X,Y=x+10*sin(a),y-92; p.shape([(X,Y),(X+34,Y+8+8*sin(a*3)),(X+66,Y-2+10*sin(a*3+1)),(X+64,Y+36+10*sin(a*3+1)),(X+32,Y+46+8*sin(a*3)),(X,Y+38)],WHITE,w=6.5,curve=False,wob=0); D.fist(p,x,y)
-    return ink(cv,p)
+    cv=ink(cv,p)
+    for f in s['fx']:
+        if f[0]=='art': cv=stamp(cv,*f[1:])
+    return cv
 X0=500.; BY=GY-292.; STANDX=-6.
 def base():
     return dict(box=np.array((X0,BY)),ba=-.03,lid=0.,hip=np.array((0.,0.)),lean=0.,sy=1.,nod=0.,ar=0.,al=0.,ban=.06,bowl=None,slosh=0.,sa=0.,t2=-.47,k2=1.15,b2=0.,b1=0.,foot=None,wind=0.,amp=20.,lift=0.,flap=0.,hem=0.,eye='star',spin=0.,
@@ -132,3 +146,25 @@ def settle(s):
     for b in s['beans']:
         if b['feet'] is None: b['feet']=[(b['sx']-22,b['sg']+4,0),(b['sx']+22,b['sg']+4,0)]
     return s
+# 게임 효과 그림 (Fx.png): 하늘에서 떨어지는 곱빼기 그릇과 짜장 웅덩이. 좌표 0..300, 땅 = 높이 .84
+def bigbowl(p):
+    k=2.6; o=p.push(0,0,0,150,145,k,k); t=np.linspace(0,pi,24); LW=8.5
+    el=lambda a,b,y:[(a*cos(v),y+b*sin(v)) for v in np.linspace(0,2*pi,40,endpoint=False)]
+    p.shape(el(45,15,-10),SOUP,w=LW,wob=0)
+    for i,(x,h) in enumerate(((-31,20),(-19,31),(-6,38),(8,39),(20,32),(31,21))): p.shape([(x-9,-7),(x-8,-h*.7),(x-1,-h),(x+6,-h*.72),(x+9,-7)],NOODLE,w=LW*.8,wob=0)
+    for x,y in ((-14,-32),(6,-41),(19,-28)): p.shape([(x+6*cos(v),y+5*sin(v)) for v in np.linspace(0,2*pi,16,endpoint=False)],(120,196,90),w=LW*.7,wob=0)
+    p.shape([(-15,29),(15,29),(13,41),(-13,41)],WHITE,w=LW,curve=False,wob=0); p.shape([(46*cos(v),-9+41*sin(v)) for v in t]+[(-46*cos(v),-9+12*sin(v)) for v in t[1:-1]],WHITE,w=LW,curve=False,wob=0)
+    p.line([(-37,9),(-20,18),(0,21),(20,18),(37,9)],w=LW,color=GOLD,wob=0); p.M=o
+def puddle(p):
+    r=np.random.RandomState(5); A=np.linspace(0,2*pi,46,endpoint=False); R=118+10*np.sin(3*A+1)+8*np.sin(5*A+.4)+5*np.sin(8*A)
+    for k,c in ((1.07,INK),(1.,SOUP),(.72,(92,58,46))): p.shape([(150+v*k*cos(a),150+v*k*sin(a)) for a,v in zip(A,R)],c,w=0,wob=0)
+    for i in range(7):
+        a=2*pi*i/7+r.uniform(-.3,.3); d=r.uniform(40,78); x,y=150+d*cos(a),150+d*sin(a); q=r.uniform(0,pi); P=[(x+(v-.5)*52*cos(q)+9*sin(v*9+i)*sin(q),y+(v-.5)*52*sin(q)-9*sin(v*9+i)*cos(q)) for v in np.linspace(0,1,9)]; p.line(P,w=15,wob=0); p.line(P,w=8,color=NOODLE,wob=0)
+    for i in range(9): a=r.uniform(0,2*pi); d=r.uniform(128,143); p.dot(150+d*cos(a),150+d*sin(a),r.uniform(3,7),SOUP)
+def blastcell(f,z):
+    """Fx.png 한 칸: 번쩍 → 솟음 → 부서짐 → 부스러기"""
+    im=np.zeros((1024,1024,4),np.float32); G=1024*.8
+    for n,x,kx,ky,a in ((('flash',0,2.2,2.2,0),),(('shred',-120,-.7,.5,-.5),('shred',120,.7,.5,.5),('crown',0,1.25,.95,0)),(('crown',-190,-.75,.75,-.38),('crown',190,.75,.75,.38),('crown',0,1.3,1.16,0)),
+                        (('shred',-210,-.85,.8,-.4),('shred',210,.85,.8,.4),('shred',0,1.25,1.25,0)),(('shred',-260,-.8,.45,-.5),('shred',260,.8,.45,.5),('shred',0,1.2,.75,0)),(('wisp',-240,-1.1,.8,-.3),('wisp',240,1.1,.8,.3),('wisp',0,1.4,1.2,0)))[f]:
+        q=fxart(n); h,w=q.shape[:2]; im=over(im,cv2.warpAffine(q,(Tr(512+x,G)@Ro(a)@Sc(kx,ky)@Tr(-w/2,-(h-FOOT_[n])))[:2].astype(np.float32),(1024,1024),flags=cv2.INTER_LINEAR))
+    im=cv2.resize(im,(z,z),interpolation=cv2.INTER_AREA); im[...,:3]/=np.maximum(im[...,3:],1)/255; return Image.fromarray(im.clip(0,255).round().astype(np.uint8),'RGBA')

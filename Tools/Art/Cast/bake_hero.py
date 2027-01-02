@@ -1,6 +1,6 @@
 """코드로 움직이는 영웅(홍도)을 큰 유닛 그림 Big_이름.png 에 굽는다. bake.py 와 달리 붓 배율(draw.S)이 1 이라 따로 돈다.
 
-  python Tools/Art/Cast/bake_hero.py     # 굽고 Units.png 의 작은 줄과 .dds 까지 만든다. Anims.csv 가 다르면 멈추고 알려 준다
+  python Tools/Art/Cast/bake_hero.py [이름 ...]    # 굽고 Units.png 의 작은 줄과 .dds 까지 만든다. Anims.csv 가 다르면 멈추고 알려 준다
 
 그림 한 단위 = 쫄병 그림 한 단위라 바깥 선 굵기가 쫄병과 같다 (Units.csv DrawSize = VIEW 넓이 x UNIT).
 """
@@ -22,7 +22,7 @@ FOOT = (500, 1096)              # 유닛 자리에 놓이는 점 (그림 좌표)
 SMALL, SMALL_COLS = 128, 32     # Units.png 칸: 큰 그림을 읽는 동안만 쓰는 줄
 SMALL_LAYOUT = (("Walk", 0, 8), ("Attack", 8, 6), ("Hit", 14, 2), ("Dazed", 16, 2), ("Corpse", 18, 1), ("Idle", 19, 4))   # generate_art ACTIONS
 FPS = 30
-CAST = {"Hero": "hongdo"}       # Units.csv 이름 → 동작 파일
+CAST = {"Hero": "hongdo", "HeroBolt": "bolt"}       # Units.csv 이름 → 동작 파일
 
 
 def gaps(pick, total):
@@ -46,6 +46,9 @@ PLAN = [("Walk", list(range(28)), gaps),
         ("Dazed", list(range(0, 30, 3)), gaps),
         ("Idle", list(range(0, 60, 3)), gaps),
         ("Death", [0, 4, 7, 10, 12, 14, 17, 20, 22, 24, 26, 28, 30, 32, 34, 37, 41, 46, 52, 65], gaps)]
+# 그 영웅만 다른 장: 번개는 공중에 떠 있는 장(12~16)을 늘리고, 쓰러짐 뒤에 내달리기가 붙는다
+OWN = {"HeroBolt": {"Attack": [0, 2, 4, 5, 6, 8, 10, 12, 14, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 27, 29, 31, 33, 35, 36, 37, 39, 40, 41, 42, 43, 44]}}
+MORE = {"HeroBolt": [("Dash", list(range(12)), gaps)]}
 
 
 def layout(name):
@@ -53,16 +56,23 @@ def layout(name):
     motion = __import__(CAST[name])
     rows, states, first = [], [], 0
     for action, pick, hold in PLAN:
+        pick = OWN.get(name, {}).get(action, pick)
         made = motion.ANIMS[action]()
         states += [made[f] for f in pick]
         rows.append((action, first, len(pick), hold(pick, len(made))))
         first += len(pick)
     rows.append(("Corpse", first - 1, 1, []))
+    for action, pick, hold in MORE.get(name, []):
+        made = motion.ANIMS[action]()
+        states += [made[f] for f in pick]
+        rows.append((action, first, len(pick), hold(pick, len(made))))
+        first += len(pick)
     return rows, states
 
 
 def cell(job):
     import cv2
+    cv2.setNumThreads(1)
     name, state = job
     x, y, wide = VIEW
     img = __import__(CAST[name]).frame(state)
@@ -118,14 +128,15 @@ def bake(name):
 
 
 if __name__ == "__main__":
-    wrong = [line for name in CAST for line in check_table(name)]
+    names = sys.argv[1:] or list(CAST)
+    wrong = [line for name in names for line in check_table(name)]
     if wrong:
         sys.exit("Anims.csv 를 이렇게 고친다:\n" + "\n".join(wrong))
     with open(os.path.join(DATA, "Units.csv"), encoding="utf-8-sig", newline="") as f:
         rows = {r["Name"]: int(r["AtlasRow"]) for r in csv.DictReader(f)}
     units = Image.open(os.path.join(ART, "Units.png")).convert("RGBA")
-    for name in CAST:
+    for name in names:
         bake(name)
         units.paste(small_row(name), (0, rows[name] * SMALL))
     units.save(os.path.join(ART, "Units.png"))
-    subprocess.check_call([sys.executable, os.path.join(HERE, "..", "compress_art.py"), "Units.png"] + ["Big_%s.png" % n for n in CAST])
+    subprocess.check_call([sys.executable, os.path.join(HERE, "..", "compress_art.py"), "Units.png"] + ["Big_%s.png" % n for n in names])

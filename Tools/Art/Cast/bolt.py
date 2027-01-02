@@ -2,7 +2,7 @@
 from bolt_draw import *
 from hongdo import foot,wave,WALK,T,L,V
 
-HIT=22; N=46; FAR=1000.; LAND=GY-BH-6
+HIT=22; N=46; FAR=1000.; LAND=GY-BH-6; DASH=290.
 def hand(s): return at(turn(torso(s),SHR,s['ar']),GRIP)[0]+(6,-28)
 def springs(st,loop):
     """머리카락·자락·젓가락·면·그릇은 몸보다 늦게 따라온다"""
@@ -82,23 +82,22 @@ def attack():
             beans.append(b)
         s['beans']=beans; s['shade']=(float(key(t,(0,500),(14,600),(HIT,780),(31,780),(41,500))),float(key(t,(0,330),(13,250),(HIT,520),(31,520),(36,380),(41,330)))); fx=s['fx']
         bx=FAR+30
-        if t in (14,15,16): fx.append(('star',s['hip'][0]+190,s['hip'][1]-330,[16,40,22][t-14],.3*(t-14),WHITE))
-        if 18<=t<HIT:      # 떨어지는 자국
-            for k,d in enumerate((-262,-150,20,170,262)): h=[120,210,290,340][t-18]*(1,.7,.55,.8,1.1)[k]; x,y=s['box'][0]+d,s['box'][1]-BH-24; fx.append(('back',(x,y),(x-h*.55,y-h),(20,13,11,13,18)[k],GOLD if k%2==0 else INK))
-        if 0<=g<4: fx.append(('boom',bx+330,GY-120,[150,185,160,100][g],.25*g))
-        if 0<=g<7:
-            for k,z in enumerate((-2.9,-2.5,-2.1,-1.0,-.6,-.2)):
-                r0=300+40*g; r1=r0+[90,104,80,56,36,20,8][g]; fx.append(('line',(bx+r0*cos(z)*1.05,GY-40+r0*sin(z)*.85),(bx+r1*cos(z)*1.05,GY-40+r1*sin(z)*.85),[13,13,12,10,8,7,6][g],GOLD if k%2 else INK))
+        if 18<=t<HIT: k=(t-17)/4; fx.append(('under','streak',s['box'][0]+60,s['box'][1]-BH+30,.8+.45*k,.8+.45*k,.62)); fx.append(('under','streak',s['box'][0]-190,s['box'][1]-BH+40,.6+.4*k,.6+.4*k,.70))      # 붓이 지나간 자국
+        # 쿵: 번쩍 → 먹 기둥이 솟고 → 부서져 흩어지고 → 금빛 부스러기만 남는다 (Z-Image 그림, 크기와 기울기는 코드가)
+        if 0<=g<16:
+            F=bx+262; B=bx-262; y=GY+4
+            if g==0: fx+=[('art','flash',F,y,1.5,1.9,.25),('under','burst',F-40,y-95,1.05)]
+            elif g<4: k=(.86,1.06,1.12)[g-1]; fx+=[('under','burst',F-50,y-108,1.12+.05*g),('art','crown',F,y,k*.92,k,.24),('under','crown',B+30,y,-k*.62,k*.62,-.34)]
+            elif g<9: q=(g-4)/4; fx+=[('art','shred',F+14*q,y,1.02+.12*q,1.05-.42*q*q,.22),('under','shred',B+20-20*q,y,-(.66+.1*q),.68-.34*q*q,-.3)]
+            else: q=(g-9)/6; fx+=[('art','wisp',F+24*q,y,1.15-.2*q,(1.2-.1*q)*(1-q)**.6+.05,.15),('under','wisp',B-16*q,y,-.8,.85*(1-q)**.6+.05,-.2)]
+            if g<8: q=g/7; L=.35+.45*(1-(1-q)**2); fx+=[('art','needle',bx+300+150*q,y+6,-L*.62,1.25*(1-q)+.1),('art','needle',bx-300-260*q,y+6,L*.8,1.25*(1-q)+.1)]      # 땅을 훑는 바늘
         if 0<=g<18:
-            for k,(vx,vy) in enumerate(((-620,-760),(-330,-1150),(-80,-1330),(210,-1260),(470,-1080),(700,-720))):
+            for k,(vx,vy) in enumerate(((-620,-760),(-330,-1150),(-80,-1330),(210,-1260),(470,-1080),(330,-820))):
                 q=g/FPS; y=GY-70+vy*q+1700*q*q
-                if y<GY: x=bx+(-1 if vx<0 else 1)*230+vx*q; fx.append(('star',x,y,(30 if k%2 else 40)*(1-g/26),k+q*9)) if k not in (1,4) else fx.append(('chip',x,y,k+q*9))
-        if 0<=g<15:
-            e=1-(1-g/15)**2.4
-            for d,r in ((-1,48),(1,48),(-.55,32),(.6,32),(-1.35,30),(1.2,28)): fx.append(('puff',bx+d*(230+150*e)*.95,GY-10-32*e*abs(1.4-abs(d)),r*(1-g/15)**.8+2))
+                if y<GY: x=bx+(-1 if vx<0 else 1)*230+vx*q; fx.append(('chip',x,y,k+q*9))
         g=t-41
         if 0<=g<5:
-            for x in (340,660): fx.append(('puff',x-40-14*g,GY-4,15*(1-g/5)+2)); fx.append(('puff',x+40+14*g,GY-4,15*(1-g/5)+2))
+            for x,d in ((320,-1),(680,1)): fx.append(('under','shred',x+12*d*g,GY+4,.34*d,.3*(1-g/5)+.03,.45*d))
         s['t']=t; st.append(settle(s))
     # 짜장면: 쿵에 손에서 튀어 올라 돌다가 돌아오는 길에 받는다
     a,b=HIT+1,39; A,B=hand(st[a]),hand(st[b])
@@ -168,7 +167,7 @@ def death(n=66):
         s['beans']=B; s['shade']=(500,float(key(i,(0,330),(20,520))))
         for g0,far,r in ((12,300,26),(28,200,17)):
             g=i-g0
-            if 0<=g<12: e=1-(1-g/12)**2; [s['fx'].append(('puff',X0+d*(far+80*e),GY-6-20*e,r*(1-g/12)+2)) for d in (-1,1)]
+            if 0<=g<12: e=1-(1-g/12)**2; [s['fx'].append(('under','shred',X0+d*(far+60*e),GY+4,d*r*.017,r*.017*(1-g/12)**.7+.02,.3*d)) for d in (-1,1)]
         if 30<=i<50:      # 눈에서 빠져나온 별 둘
             g=(i-30)/FPS; E=at(turn(torso(st[30] if len(st)>30 else s),NECK,(st[30] if len(st)>30 else s)['nod']),[(1008,500),(1219,497)])
             for (x,y),vx,r in zip(E,(70,190),(20,16)):
@@ -176,4 +175,26 @@ def death(n=66):
         if i>=46: s['fx'].append(('flag',B[1]['sx']+96,B[1]['hands'][1][1],.12*sin(i*.55)))
         st.append(settle(s))
     return st
-ANIMS=dict(Walk=walk,Attack=swing,Hit=hit,Dazed=dazed,Idle=idle,Death=death)
+def dash(n=12):
+    """내달리기: 철가방이 땅을 긁으며 미끄러지고, 손잡이를 놓치지 않은 쫄병 둘이 빨래처럼 끌려간다"""
+    st=[]
+    for i in range(n):
+        s=base(); w=lambda k=1,p=0.: sin(2*pi*(k*i/n-p))
+        s['box']=np.array((X0+DASH,LAND-8-7*abs(w(1)))); s['ba']=-.07+.018*w(2,.1); s['foot']=ontop(s,STANDX-20)+(0,6); s['b1']=s['ba']; s['lean']=.30+.025*w(2,.2); s['hip']=s['foot']+(30,-168+5*w(2,.25)); s['sy']=.97+.012*w(2,.3)
+        s['nod']=-.20+.025*w(2,.4); s['ar']=.12+.06*w(2,.3); s['al']=.55+.10*w(2,.4); s['ban']=-.10+.05*w(2,.4); s['slosh']=-.7+.25*w(2,.5); s['t2']=-.62+.05*w(2,.2); s['k2']=.72+.08*w(2,.3)
+        s['wind']=2*i/n; s['amp']=17.; s['lift']=26+10*w(2,.5); s['flap']=34+10*w(2,.55); s['hem']=-34+6*w(2,.4); s['sa']=.05*w(2,.3)
+        grip=at(boxm(s),(-BW-56,2))[0]; B=[]
+        for q in range(2):
+            # 머리가 앞: 앞 쫄병은 손잡이를, 뒤 쫄병은 앞 쫄병의 발을 붙잡고 누워 펄럭인다
+            a=1.44+.13*w(1,.15+.3*q); b=beanat(base(),0,q); L0=190.; b['sle']=a; b['ssy']=.9; foot=grip+np.array((-34-L0*sin(a),L0*cos(a)*.9-4+13*w(1,.3+.3*q)-10*q)); b['sx'],b['sg']=foot
+            b['hands']=[tuple(grip+(0,-9)),tuple(grip+(-2,11))]; tail=foot+(-34,-6+22*w(1,.45+.3*q)); b['feet']=[(tail[0],tail[1]-13,-1.9),(tail[0]+6,tail[1]+15,-1.9)]; b['eye']='pinch'; b['mouth']='open'; b['look']=(0,0); b['plift']=12+7*w(2,.1*q); b['prot']=-.14; B.append(b); grip=tail+(4,0)
+        s['beans']=B[::-1]; s['shade']=(X0+DASH-90,470); fx=s['fx']
+        for k in range(3):      # 지나간 자리에 먹이 튀어 뒤로 눕는다
+            g=((i+k*n/3)%n)/n; fx.append(('under','shred',s['box'][0]-BW+70-430*g,GY+4,-(.48+.16*g),(.62-.48*g)*(.9+.2*(k%2)),-.42-.3*g))
+        fx.append(('under','needle',s['box'][0]-BW-150-40*w(3),GY+2,.75+.1*w(3),1.3))
+        for k,(x,y,z) in enumerate(((60,-BH-60,.62),(-40,-BH-300,.5))):      # 붓이 지나간 자국
+            g=((i*2+k*6)%n)/n; fx.append(('under','streak',s['box'][0]+x-150*g,s['box'][1]+y,z*(.8+.4*g),z*(1.1-.5*g),-.27))
+        h=i%4; fx.append(('art',('flash','burst','burst','shred')[h],s['box'][0]+BW-6-14*h,GY+4-(0,44,48,0)[h],(.85,.50,.56,.5)[h],(.85,.50,.56,.42)[h],(-.75,-.12,.1,-.5)[h]))      # 앞머리가 땅을 긁으며 튀는 불꽃
+        st.append(settle(s))
+    return st
+ANIMS=dict(Walk=walk,Attack=swing,Hit=hit,Dazed=dazed,Idle=idle,Death=death,Dash=dash)
