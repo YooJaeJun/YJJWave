@@ -248,6 +248,8 @@ public:
 	bool IsScoopDone() const;
 	/** 국자 뜨기가 시작된 지 (실제 시간) */
 	float GetScoopAge() const { return ScoopAge; }
+	/** 열린 창에서 볼 줄을 고른다 (봇이 화면을 찍을 때) */
+	void ViewInPanel(int32 Index) { BookView = Index; }
 	void OpenMapPanel(EYJJMapPanel Panel) { MapPanel = Panel; bTreeOpen = Panel == EYJJMapPanel::Perks; BookView = Panel == EYJJMapPanel::Ranking ? INDEX_NONE : 0; }
 	/** 오토파일럿 스크린샷용: 마우스 대신 이 별의 설명창을 띄운다 (INDEX_NONE이면 마우스) */
 	void SetForcedHoverPerk(int32 Perk) { ForcedHoverPerk = Perk; }

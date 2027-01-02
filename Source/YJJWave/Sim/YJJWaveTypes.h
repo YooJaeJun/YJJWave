@@ -476,7 +476,9 @@ struct FYJJUnitDef
 struct FYJJHeroDef
 {
 	FName Id;
-	int32 Unit = INDEX_NONE;
+	int32 Unit = INDEX_NONE;   // 준비 중인 영웅은 없을 수 있다
+	bool bSoon = false;        // 영웅 창에만 보인다
+	FString NameKey;
 	FString DescKey;
 	/** 액티브 스킬 (Skills.csv 번호, 단축키 Z·X·C 순서) */
 	TArray<int32> Skills;

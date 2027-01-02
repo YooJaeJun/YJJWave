@@ -77,12 +77,13 @@ namespace YJJUI
 	inline constexpr float PosterCellSize = 1024.f;
 	/** 작게 줄여 그릴 때 옆 칸이나 반대쪽 끝이 비쳐 들지 않게 칸 안쪽으로 들인다 */
 	inline constexpr float CellInset = 3.f;
-	inline constexpr int32 PosterColumns = 2;
+	inline constexpr int32 PosterColumns = 3;
+	inline constexpr int32 PosterRows = 2;
 	inline const FVector2f PosterTicketSize = FVector2f(512.f, 304.f);
-	/** 영웅 포스터 그림 (Heroes.csv 순서, 두 칸씩 두 줄) */
+	/** 영웅 포스터 그림 (Heroes.csv 순서, 세 칸씩 두 줄) */
 	inline FBox2f PosterCell(int32 Hero) { const FVector2f Min(Hero % PosterColumns * PosterCellSize, Hero / PosterColumns * PosterCellSize); return FBox2f(Min + FVector2f(CellInset), Min + FVector2f(PosterCellSize - CellInset)); }
 	/** 영웅 식권 그림 (맨 아랫줄) */
-	inline FBox2f PosterTicketCell(int32 Hero) { const FVector2f Min(Hero * PosterTicketSize.X, PosterCellSize * PosterColumns); return FBox2f(Min + FVector2f(CellInset), Min + PosterTicketSize - FVector2f(CellInset)); }
+	inline FBox2f PosterTicketCell(int32 Hero) { const FVector2f Min(Hero * PosterTicketSize.X, PosterCellSize * PosterRows); return FBox2f(Min + FVector2f(CellInset), Min + PosterTicketSize - FVector2f(CellInset)); }
 
 	inline FLinearColor WithAlpha(const FLinearColor& Color, float Alpha) { return FLinearColor(Color.R, Color.G, Color.B, Color.A * Alpha); }
 }

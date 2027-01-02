@@ -680,8 +680,16 @@ void FYJJGameDatabase::LoadHeroes()
 	{
 		FYJJHeroDef Def;
 		Def.Id = Name;
-		Def.Unit = FindUnit(Name.ToString(), TEXT("Heroes.csv"));
 		Def.DescKey = Row.DescKey;
+		Def.bSoon = Row.Soon != 0;
+		if (Def.bSoon)
+		{
+			Def.NameKey = TEXT("Unit.") + Name.ToString();
+			Sorted.Emplace(Row.Order, Def);
+			return;
+		}
+		Def.Unit = FindUnit(Name.ToString(), TEXT("Heroes.csv"));
+		Def.NameKey = Def.Unit != INDEX_NONE ? Units[Def.Unit].NameKey : FString();
 		for (const FString* SkillName : { &Row.Skill1, &Row.Skill2, &Row.Skill3 })
 		{
 			const int32 Skill = Skills.IndexOfByPredicate([SkillName](const FYJJSkillDef& Skill) { return Skill.Id == FName(**SkillName); });
@@ -701,14 +709,14 @@ void FYJJGameDatabase::LoadHeroes()
 	Sorted.StableSort([](const TPair<int32, FYJJHeroDef>& A, const TPair<int32, FYJJHeroDef>& B) { return A.Key < B.Key; });
 	for (const TPair<int32, FYJJHeroDef>& Entry : Sorted)
 	{
-		if (Entry.Value.Unit != INDEX_NONE)
+		if (Entry.Value.Unit != INDEX_NONE || Entry.Value.bSoon)
 		{
 			Heroes.Add(Entry.Value);
 		}
 	}
-	if (Heroes.Num() == 0)
+	if (Heroes.Num() == 0 || Heroes[0].bSoon)
 	{
-		Problem(TEXT("Heroes.csv: 영웅이 없다"));
+		Problem(TEXT("Heroes.csv: 첫 줄에 출전할 수 있는 영웅이 없다"));
 	}
 }
 

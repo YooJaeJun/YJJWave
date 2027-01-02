@@ -51,7 +51,8 @@ void FYJJAutoPilot::Film(FYJJBattle& Battle, AYJJWaveHUD* HUD, float RealDeltaSe
 
 void FYJJAutoPilot::PickHeroFor(int32 Stage)
 {
-	const int32 Count = YJJData::Heroes().Num();
+	// 준비 중인 영웅은 목록 맨 뒤에 있고 출전하지 못한다
+	const int32 Count = YJJData::Heroes().FilterByPredicate([](const FYJJHeroDef& Hero) { return !Hero.bSoon; }).Num();
 	if (Count > 0 && IsFilming())
 	{
 		Mode->SetHero(YJJData::Heroes()[0].Id);
@@ -96,6 +97,11 @@ bool FYJJAutoPilot::TickMenus(float RealDeltaSeconds)
 			if (HUD)
 			{
 				HUD->OpenMapPanel(static_cast<EYJJMapPanel>(Panel));
+				if (static_cast<EYJJMapPanel>(Panel) == EYJJMapPanel::Heroes)
+				{
+					// 가장 나중에 들어온 영웅의 포스터를 찍는다
+					HUD->ViewInPanel(YJJData::Heroes().Num() - 1);
+				}
 			}
 		}
 		else

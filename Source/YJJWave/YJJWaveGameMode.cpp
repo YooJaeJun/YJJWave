@@ -127,7 +127,7 @@ void AYJJWaveGameMode::SettleResult()
 		// 처음 깬 스테이지면 영웅이 하나 합류한다 (이미 있던 영웅이면 알리지 않는다)
 		for (int32 Hero = 0; Hero < YJJData::Heroes().Num(); ++Hero)
 		{
-			if (!YJJMeta::IsHeroOpen(Progress, Hero) && YJJMeta::HeroOpenStage(Hero) <= Battle.Stage + 1)
+			if (!YJJData::Heroes()[Hero].bSoon && !YJJMeta::IsHeroOpen(Progress, Hero) && YJJMeta::HeroOpenStage(Hero) <= Battle.Stage + 1)
 			{
 				NewHero = Hero;
 			}

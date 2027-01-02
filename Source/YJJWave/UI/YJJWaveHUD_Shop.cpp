@@ -392,11 +392,11 @@ void AYJJWaveHUD::DrawHeroPoster(float W, int32 Equipped)
 	const TConstArrayView<FYJJHeroDef> Heroes = YJJData::Heroes();
 	const FYJJUILayout& L = UI();
 	const FYJJHeroDef& Hero = Heroes[BookView];
-	const bool bOpen = YJJMeta::IsHeroOpen(Mode->GetProgress(), BookView);
+	const bool bOpen = Hero.bSoon || YJJMeta::IsHeroOpen(Mode->GetProgress(), BookView);
 	DrawBox(0.f, 0.f, W, VirtualHeight, YJJUI::ShopPoster);
 	DrawBox(0.f, 0.f, W, L.ShopBand, YJJUI::ShopRed);
 	DrawBox(0.f, VirtualHeight - L.ShopBand, W, L.ShopBand, YJJUI::ShopRed);
-	DrawVertical(YJJLoc::Get(YJJData::Unit(Hero.Unit).NameKey), L.ShopNameX, L.ShopNameY, L.ShopNameSize, L.ShopNameLen, YJJUI::ShopPosterName);
+	DrawVertical(YJJLoc::Get(Hero.NameKey), L.ShopNameX, L.ShopNameY, L.ShopNameSize, L.ShopNameLen, YJJUI::ShopPosterName);
 	const float TagLineH = DrawVertical(YJJLoc::Get(TEXT("HeroTag.") + Hero.Id.ToString()), L.ShopTagLineX, L.ShopNameY, L.ShopTagLineSize, L.ShopTagLineLen, YJJUI::ShopInk);
 	DrawBox(L.ShopTagLineX + L.ShopTagLineBar, L.ShopNameY, L.ShopFrame, TagLineH, YJJUI::ShopInk);
 	const float Tone = bOpen ? 1.f : L.ShopLockTint;
@@ -420,7 +420,7 @@ void AYJJWaveHUD::DrawHeroPoster(float W, int32 Equipped)
 	for (int32 Index = 0; Index < Count; ++Index)
 	{
 		const bool bPicked = Index == BookView;
-		const bool bHere = YJJMeta::IsHeroOpen(Mode->GetProgress(), Index);
+		const bool bHere = Heroes[Index].bSoon || YJJMeta::IsHeroOpen(Mode->GetProgress(), Index);
 		const float X = L.ShopHeroX + Index * (TicketW + L.ShopHeroGap);
 		const float Y = L.ShopHeroY - (bPicked ? L.ShopHeroLift : 0.f);
 		const float H = ArtH + L.ShopHeroStrip + L.ShopTear;
@@ -429,14 +429,14 @@ void AYJJWaveHUD::DrawHeroPoster(float W, int32 Equipped)
 		const float FaceTone = bHere ? 1.f : L.ShopLockTint;
 		DrawPiece(PosterTexture, YJJUI::PosterTicketCell(Index), X, Y, TicketW, ArtH, FLinearColor(FaceTone, FaceTone, FaceTone, 1.f));
 		DrawBox(X, Y + ArtH, TicketW, L.ShopHeroStrip, Strip);
-		const FString State = !bHere ? YJJLoc::Format(TEXT("Shop.HeroStage"), { YJJMeta::HeroOpenStage(Index) }) : YJJLoc::Get(Index == Equipped ? TEXT("Book.EquippedNow") : TEXT("Shop.HeroSwap"));
+		const FString State = !bHere ? YJJLoc::Format(TEXT("Shop.HeroStage"), { YJJMeta::HeroOpenStage(Index) }) : YJJLoc::Get(Heroes[Index].bSoon ? TEXT("Shop.HeroSoon") : Index == Equipped ? TEXT("Book.EquippedNow") : TEXT("Shop.HeroSwap"));
 		float StateW = 0.f;
 		MakeFont(State, L.ShopHeroNote, 1.f, 0.f, StateW);
 		// 상태는 그림 오른쪽 위 꼬리표, 이름은 띠 전체 (이름이 길어도 줄지 않게)
 		const float TagW = FMath::Min(StateW + Pad, TicketW);
 		DrawBox(X + TicketW - TagW, Y, TagW, L.ShopHeroNote + Pad * Half, Strip);
 		DrawLabelCentered(State, X + TicketW - TagW * Half, Y + (L.ShopHeroNote + Pad * Half) * Half, L.ShopHeroNote, bPicked ? YJJUI::ShopPaper : YJJUI::ShopPoster, TagW);
-		DrawLabelLeftMiddle(YJJLoc::Get(YJJData::Unit(Heroes[Index].Unit).NameKey), X + Pad, Y + ArtH + L.ShopHeroStrip * Half, L.ShopHeroName, YJJUI::ShopPaper, 0.f, TicketW - Pad * Twice);
+		DrawLabelLeftMiddle(YJJLoc::Get(Heroes[Index].NameKey), X + Pad, Y + ArtH + L.ShopHeroStrip * Half, L.ShopHeroName, YJJUI::ShopPaper, 0.f, TicketW - Pad * Twice);
 		AddButton(EButton::BookPick, Index, X, Y, TicketW, H);
 		if (!bPicked && IsHovered(EButton::BookPick, Index))
 		{
@@ -459,7 +459,8 @@ void AYJJWaveHUD::DrawHeroLineup()
 	const int32 Equipped = YJJData::HeroIndex(Mode->GetProgress().Hero);
 	BookView = FMath::Clamp(BookView, 0, Heroes.Num() - 1);
 	const FYJJHeroDef& Hero = Heroes[BookView];
-	const FYJJUnitDef& Unit = YJJData::Unit(Hero.Unit);
+	const FYJJUnitDef* Unit = Hero.bSoon ? nullptr : &YJJData::Unit(Hero.Unit);
+	const FString Unknown = YJJLoc::Get(TEXT("Shop.Unknown"));
 	const float Left = VirtualW * (1.f - L.ShopMenuShare);
 	const float X0 = Left + L.ShopMenuPad;
 	const float X1 = VirtualW - L.ShopMenuPad;
@@ -479,10 +480,10 @@ void AYJJWaveHUD::DrawHeroLineup()
 	DrawBox(X0, L.ShopRuleY + L.ShopHeadLine + L.ShopFrame, W, Twice, YJJUI::ShopInk);
 
 	const TPair<const TCHAR*, FString> Stats[] = {
-		{ TEXT("Book.HP"), FormatCount(Unit.HP) },
-		{ TEXT("Book.Atk"), FormatCount(Unit.Damage) },
-		{ TEXT("Book.Speed"), FormatCount(Unit.Speed) },
-		{ TEXT("Shop.AtkSpeed"), YJJLoc::Format(TEXT("UI.SkillCooldown"), { FString::Printf(TEXT("%.1f"), Unit.AttackInterval) }) } };
+		{ TEXT("Book.HP"), Unit ? FormatCount(Unit->HP) : Unknown },
+		{ TEXT("Book.Atk"), Unit ? FormatCount(Unit->Damage) : Unknown },
+		{ TEXT("Book.Speed"), Unit ? FormatCount(Unit->Speed) : Unknown },
+		{ TEXT("Shop.AtkSpeed"), Unit ? YJJLoc::Format(TEXT("UI.SkillCooldown"), { FString::Printf(TEXT("%.1f"), Unit->AttackInterval) }) : Unknown } };
 	float RowY = L.ShopStatY;
 	for (const TPair<const TCHAR*, FString>& Stat : Stats)
 	{
@@ -493,6 +494,10 @@ void AYJJWaveHUD::DrawHeroLineup()
 	DrawLabelLeftMiddle(YJJLoc::Get(TEXT("Shop.Special")), X0, L.ShopSpecialY, L.ShopSpecialText, YJJUI::ShopRed, 0.f, W * Half);
 	DrawLabelLeftMiddle(YJJLoc::Get(TEXT("Shop.Auto")), X1, L.ShopSpecialY, L.ShopNoteText, YJJUI::ShopDim, 1.f, W * Half - L.ShopLeaderGap);
 	RowY = L.ShopSkillRowY;
+	if (Hero.bSoon)
+	{
+		DrawLabelLeftMiddle(YJJLoc::Get(TEXT("Shop.SoonSkill")), X0, RowY, L.ShopNoteText, YJJUI::ShopDim, 0.f, W);
+	}
 	for (const int32 SkillIndex : Hero.Skills)
 	{
 		const FYJJSkillDef& Skill = YJJData::Skill(SkillIndex);
@@ -511,7 +516,7 @@ void AYJJWaveHUD::DrawHeroLineup()
 	// 출전 단추. 아직 안 온 영웅은 언제 오는지
 	const bool bOn = BookView == Equipped;
 	const bool bOpen = YJJMeta::IsHeroOpen(Mode->GetProgress(), BookView);
-	const FString Label = !bOpen ? YJJLoc::Format(TEXT("UI.HeroSlotLocked"), { YJJMeta::HeroOpenStage(BookView) }) : YJJLoc::Get(bOn ? TEXT("Book.EquippedNow") : TEXT("Book.Equip"));
+	const FString Label = Hero.bSoon ? YJJLoc::Get(TEXT("Shop.HeroSoon")) : !bOpen ? YJJLoc::Format(TEXT("UI.HeroSlotLocked"), { YJJMeta::HeroOpenStage(BookView) }) : YJJLoc::Get(bOn ? TEXT("Book.EquippedNow") : TEXT("Book.Equip"));
 	AddButton(EButton::BookEquip, 0, X0, L.ShopEquipY, W, L.ShopEquipH);
 	const bool bHover = HoverButton(EButton::BookEquip);
 	const FLinearColor Ready = bHover ? YJJUI::ShopRedHot : YJJUI::ShopRed;

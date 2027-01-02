@@ -308,10 +308,12 @@ SpellDesc.Ladle,전장을 클릭한 자리를 큰 국자로 쾅. 횟수가 차�
 Unit.HeroCook,요리사 대장,Chef Captain,영웅
 Unit.HeroPot,냄비 투척꾼,Pot Thrower,영웅
 Unit.HeroSpice,양념 포수,Spice Gunner,영웅
+Unit.HeroBone,해골 왕,Skull King,영웅 (준비 중)
 HeroDesc.Hero,"칼 든 졸병 출신. 둘레를 쓸고, 땅을 찍고, 졸병을 부른다.","A grunt with a sword. Sweeps, slams, and calls grunts.",
 HeroDesc.HeroCook,국자 하나로 전장을 휘젓는다. 방패병 배식 행렬을 부른다.,Stirs the battlefield with a ladle. Calls a line of shieldbearers.,
 HeroDesc.HeroPot,폭탄을 던지고 냄비를 터뜨린다. 한 방이 제일 세다.,Throws bombs and blows up pots. Hardest single hit.,
 HeroDesc.HeroSpice,후추 통 바주카로 매운 가루를 뿜는다. 궁수 열을 부른다.,Blasts spicy powder from a pepper bazooka. Calls a line of archers.,
+HeroDesc.HeroBone,왕관이 너무 커서 앞이 반만 보인다. 국이 식기 전에 오겠다고 한다.,His crown is too big to see past. Says he will come before the soup gets cold.,
 Skill.CookSpin,국자 회전,Ladle Spin,
 Skill.CookSplash,끓는 국 뿌리기,Boiling Splash,
 Skill.CookServe,배식 행렬,Serving Line,
@@ -570,6 +572,10 @@ HeroTag.Hero,졸병 출신의 대장,From the ranks,영웅 창 세로 소개
 HeroTag.HeroCook,국자를 쥔 요리사,Holds the ladle,영웅 창 세로 소개
 HeroTag.HeroPot,냄비를 던지는 사람,Throws the pots,영웅 창 세로 소개
 HeroTag.HeroSpice,제일 매운 포수,Hottest gunner,영웅 창 세로 소개
+HeroTag.HeroBone,왕관이 너무 큰 왕,Crown too big,영웅 창 세로 소개
+Shop.HeroSoon,준비 중,Coming soon,영웅 창: 아직 출전할 수 없는 영웅
+Shop.Unknown,?,?,영웅 창: 아직 정하지 않은 능력치
+Shop.SoonSkill,특선은 아직 연습 중입니다.,Still practicing the specials.,영웅 창: 준비 중인 영웅의 스킬 자리
 Shop.Options,옵션,Options,오른쪽 위 꼬리표
 Shop.Needs,드는 영혼,Cost,특성 창
 Shop.Have,가진 영혼,You have,특성 창

@@ -1,5 +1,6 @@
-﻿Name,Order,DescKey,Skill1,Skill2,Skill3,Note
-Hero,0,HeroDesc.Hero,HeroWhirl,HeroQuake,HeroSummon,대장: 칼 든 졸병 출신. 쓸기·내려찍기·졸병 호출
-HeroCook,1,HeroDesc.HeroCook,CookSpin,CookSplash,CookServe,요리사 대장: 국자 회전·끓는 국 뿌리기·방패병 배식 행렬
-HeroPot,2,HeroDesc.HeroPot,PotLid,PotBomb,PotCall,냄비 투척꾼: 폭탄 연발·냄비 폭탄·망치 대장 호출
-HeroSpice,3,HeroDesc.HeroSpice,SpiceShot,ChiliBurst,SpiceCall,양념 포수: 고춧가루 연발·후추 대폭발·궁수 호출
+﻿Name,Order,DescKey,Skill1,Skill2,Skill3,Soon,Note
+Hero,0,HeroDesc.Hero,HeroWhirl,HeroQuake,HeroSummon,0,대장: 칼 든 졸병 출신. 쓸기·내려찍기·졸병 호출
+HeroCook,1,HeroDesc.HeroCook,CookSpin,CookSplash,CookServe,0,요리사 대장: 국자 회전·끓는 국 뿌리기·방패병 배식 행렬
+HeroPot,2,HeroDesc.HeroPot,PotLid,PotBomb,PotCall,0,냄비 투척꾼: 폭탄 연발·냄비 폭탄·망치 대장 호출
+HeroSpice,3,HeroDesc.HeroSpice,SpiceShot,ChiliBurst,SpiceCall,0,양념 포수: 고춧가루 연발·후추 대폭발·궁수 호출
+HeroBone,4,HeroDesc.HeroBone,,,,1,"해골 왕: 영웅 창에만 나온다 (동작·능력치·스킬은 아직)"

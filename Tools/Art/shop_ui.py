@@ -1,4 +1,4 @@
-"""국밥집 화면 틀 그림: Shop.png (강철 판·식권 톱니·도장 잉크·그림자·점선) 와 HeroPoster.png (영웅 포스터 넷 + 식권 그림 넷).
+"""국밥집 화면 틀 그림: Shop.png (강철 판·식권 톱니·도장 잉크·그림자·점선) 와 HeroPoster.png (영웅 포스터와 식권 그림 다섯).
 
   python Tools/Art/generate_art.py Shop.png HeroPoster.png
 자리는 게임 UI/YJJUIStyle.h 의 Shop*Rect·Poster* 와 같게. 흰 조각은 게임이 색을 곱한다.
@@ -20,7 +20,8 @@ RING = (440, 400, 760, 720)        # 둥근 도장 테
 DISC = (440, 740, 696, 996)        # 꽉 찬 동그라미 (별 도장·특성 별·지도 자리)
 POSTER_CELL = 1024
 TICKET = (512, 304)                # 영웅 식권 그림
-CROPS = ((2.0, .47, .27), (1.8, .5, .36), (1.8, .52, .33), (1.7, .42, .28))   # 영웅마다 배율, 얼굴 가운데 x·y
+POSTER_COLS = 3
+CROPS = ((2.0, .47, .27), (1.8, .5, .36), (1.8, .52, .33), (1.7, .42, .28), (2.0, .56, .30))   # 영웅마다 배율, 얼굴 가운데 x·y
 PAPER, PAPER2 = (243, 235, 216), (228, 217, 192)
 INK, DIM = (26, 23, 21), (136, 126, 110)
 SPOT = 512                         # 지도 자리 칸 (게임에서 지름 360 짜리 자리)
@@ -124,13 +125,13 @@ def map_spots():
 
 def hero_poster():
     C = POSTER_CELL
-    out = Image.new("RGBA", (C * 2, C * 2 + TICKET[1]), (0, 0, 0, 0))
+    out = Image.new("RGBA", (C * POSTER_COLS, C * 2 + TICKET[1]), (0, 0, 0, 0))
     for k, (zoom, cx, cy) in enumerate(CROPS):
         art = Image.open(os.path.join(APPROVED, "Poster_%d.png" % k)).convert("RGBA")
         body = art.crop(art.getchannel("A").getbbox())
         s = min((C - 16) / body.width, (C - 16) / body.height)
         big = body.convert("RGBa").resize((round(body.width * s), round(body.height * s)), Image.LANCZOS).convert("RGBA")
-        out.alpha_composite(big, (k % 2 * C + (C - big.width) // 2, k // 2 * C + C - 8 - big.height))
+        out.alpha_composite(big, (k % POSTER_COLS * C + (C - big.width) // 2, k // POSTER_COLS * C + C - 8 - big.height))
         # 식권 그림: 얼굴 둘레를 종이 바탕에 불투명하게
         w, h = TICKET
         t = np.linspace(0, 1, h)[:, None, None]

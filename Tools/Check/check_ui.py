@@ -285,8 +285,9 @@ def check_hero_menu(s):
         for key in ("Book.HP", "Book.Atk", "Book.Speed", "Shop.AtkSpeed"):
             s.fit_line("영웅 능력치", key, loc(key, lang), L["ShopStatText"], text_w - s.width("99,999", L["ShopStatText"], lang) - L["ShopLeaderGap"] * 3, lang, True)
         for i, h in enumerate(HEROES):
-            name_key = UNITS[h["Name"]]["NameKey"]
-            for key in ("Book.EquippedNow", "Shop.HeroSwap", "Shop.HeroStage"):
+            soon = num(h.get("Soon")) > 0
+            name_key = "Unit." + h["Name"] if soon else UNITS[h["Name"]]["NameKey"]
+            for key in ("Shop.HeroSoon",) if soon else ("Book.EquippedNow", "Shop.HeroSwap", "Shop.HeroStage"):
                 s.fit_line("영웅 식권 상태", key, fmt(loc(key, lang), i), L["ShopHeroNote"], ticket_w, lang, True)
             s.fit_line("영웅 식권 이름", name_key, loc(name_key, lang), L["ShopHeroName"], ticket_w - pad * 2, lang, True)
             if not loc("HeroTag." + h["Name"], lang):
@@ -300,6 +301,8 @@ def check_hero_menu(s):
                     cool_w = s.width(fmt(loc("UI.SkillCooldown", lang), round(num(sk["Cooldown"]))), L["ShopSkillRowText"], lang)
                     s.fit_line("특선 이름", sk["NameKey"], loc(sk["NameKey"], lang), L["ShopSkillRowText"], text_w - cool_w - L["ShopLeaderGap"] * 3, lang, True)
                     s.fit_line("특선 설명", sk["DescKey"], fmt(loc(sk["DescKey"], lang), sk["SummonCount"]), L["ShopNoteText"], text_w, lang, True)
+            if soon:
+                s.fit_line("특선 자리", "Shop.SoonSkill", loc("Shop.SoonSkill", lang), L["ShopNoteText"], text_w, lang, True)
             s.fit_line("영웅 합류 조건 단추", "UI.HeroSlotLocked", fmt(loc("UI.HeroSlotLocked", lang), i), L["ShopEquipText"], text_w - (L["ShopScrewX"] + L["ShopScrew"]) * 4, lang, True)
     s.shop = False
 

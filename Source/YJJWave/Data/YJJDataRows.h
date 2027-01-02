@@ -332,6 +332,8 @@ struct FYJJHeroRow : public FTableRowBase
 	UPROPERTY() FString Skill1;
 	UPROPERTY() FString Skill2;
 	UPROPERTY() FString Skill3;
+	/** 1 = 영웅 창에만 보이고 아직 출전할 수 없다 (유닛·스킬이 없어도 된다) */
+	UPROPERTY() int32 Soon = 0;
 	UPROPERTY() FString Note;
 };
 

@@ -24,7 +24,7 @@ int32 YJJMeta::LootTimes(const FYJJProgress& Progress, int32 Loot)
 
 bool YJJMeta::IsHeroOpen(const FYJJProgress& Progress, int32 Hero)
 {
-	return YJJData::Heroes().IsValidIndex(Hero) && (HeroOpenStage(Hero) <= Progress.Cleared || Progress.OpenHeroes.Contains(YJJData::Heroes()[Hero].Id));
+	return YJJData::Heroes().IsValidIndex(Hero) && !YJJData::Heroes()[Hero].bSoon && (HeroOpenStage(Hero) <= Progress.Cleared || Progress.OpenHeroes.Contains(YJJData::Heroes()[Hero].Id));
 }
 
 bool YJJMeta::IsBuildingOpen(const FYJJProgress& Progress, int32 Building)
