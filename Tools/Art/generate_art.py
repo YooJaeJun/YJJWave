@@ -1788,7 +1788,7 @@ BUILDING_FIT = 0.86         # Gemini 병영 그림 너비·높이 상한 (칸 �
 BUILDING_BASE = 0.9         # 병영 바닥 자리 (칸 높이 비율, UILayout PlotAnchor)
 FORT_FIT = 0.9              # 성벽·성문·빈 터 그림 상한 (칸 비율)
 PLOT_FIT = 0.78             # 빈 터 너비 (칸 비율)
-BUILDING_COLS = 16          # Buildings.png 칸 수 (가로). 게임은 그림 너비로 칸 수를 센다
+BUILDING_COLS = 20          # Buildings.png 칸 수 (가로). 게임은 그림 너비로 칸 수를 센다
 UI_EMPTY = (8, 9, 10, 11, 12, 13, 14, 15, 46, 47, 48, 50, 56, 57, 60, 61)   # UI.png 에서 안 쓰는 칸
 FX_SOUP_CELL = 19           # Fx.png 날아가는 솥 칸 (UILayout FxSoup)
 FX_SOUP_FIT = 0.8
@@ -1843,6 +1843,8 @@ def buildings_atlas():
         base = _place_grounded(kitchen.source(name), C, BUILDING_FIT, BUILDING_FIT, BUILDING_BASE)
         for tier in range(4):
             atlas.alpha_composite(kitchen.pennants(base.copy(), tier, C), (col * C, tier * C))
+    for col, name in kitchen.PLAIN.items():
+        atlas.alpha_composite(_place_grounded(kitchen.source(name), C, BUILDING_FIT, BUILDING_FIT, BUILDING_BASE), (col * C, 0))
     atlas.alpha_composite(_place(kitchen.source("Plot"), C, PLOT_FIT, FORT_FIT, BUILDING_BASE), (4 * C, 0))
     return atlas   # 손그림 그대로 (예전 도트: dot_pass(atlas, BUILDING_DOT))
 

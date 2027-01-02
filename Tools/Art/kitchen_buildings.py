@@ -12,7 +12,8 @@ import drawn_props
 
 APPROVED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "AI", "Approved")
 # Buildings.png 칸 (Buildings.csv AtlasCol) → 그림
-COLUMNS = {0: "Kong", 1: "Pa", 2: "Tofu", 3: "Mu", 8: "Vet", 9: "Gen", 10: "Depot", 11: "Bone", 12: "Drum", 13: "Cata"}
+COLUMNS = {0: "Kong", 1: "Pa", 2: "Tofu", 3: "Mu", 8: "Vet", 9: "Gen", 10: "Depot", 11: "Bone", 12: "Drum", 13: "Cata", 16: "Chili", 17: "Garlic", 18: "Bean", 19: "Onion"}
+PLAIN = {5: "Pour"}      # 깃발 없는 칸: 하늘에서 붓는 솥
 CAMPS = {"BeastDen": "Den", "BeastTower": "Nest", "BoneTent": "Tent", "BoneTower": "Spire"}
 INK = (22, 19, 18, 255)
 RED = (208, 38, 28, 255)

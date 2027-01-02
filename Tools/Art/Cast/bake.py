@@ -81,7 +81,7 @@ def soldier(A):
 CAST = {"Grunt": soldier(K), "Archer": soldier(P)}
 
 
-BIG = ("Veteran", "General", "BoneKing", "BearChief")
+BIG = ("Veteran", "General", "BoneKing", "BearChief", "IronBoar", "BoneGiant")
 SHEET = 12                      # 큰 그림 한 줄 칸 수 (generate_art BIG_SHEET_COLS)
 WIDE = {"Veteran": 32}          # 여러 모습을 한 장에 담는 큰 그림의 한 줄 칸 수
 # 본래 유닛 → 그림만 다른 모습들 (Looks.csv). 동작 칸 배치는 본래 유닛과 같다. 큰 유닛은 한 장(Big_이름.png)에 차례로 잇는다

@@ -33,6 +33,11 @@ CAST = {
     "BoarElite": dict(h=130, cx=493, w=209, sh=500, cut=830, eyes=[(591, 322, 25)], arm=(118, 92, 78), leg=(118, 92, 78), tool=(250, .84)),
     "SkelKnight": dict(h=126, cx=536, w=120, sh=580, cut=785, neck=510, eyes=[(555, 400, 32), (640, 397, 22)], bone=True, tool=(270, .88), shield=True),
     "FattyElite": dict(h=140, cx=501, w=258, sh=480, cut=832, bucket=((409, 330), (656, 283)), eyes=[(538, 340, 20), (617, 333, 18)], arm=(152, 161, 146), tool=(210, .84)),
+    # 조각은 newcomers.py 가 그린다 (임시 그림)
+    "IronBoar": dict(h=150, cx=490, w=272, sh=600, eyes=[(676, 408, 26)], leg=(196, 160, 126), legs4=True, attack="charge"),
+    "BoneGiant": dict(h=205, cx=512, w=165, sh=600, neck=520, eyes=[(474, 324, 58), (624, 318, 48)], bone=True, attack="slap"),
+    "SnowFairy": dict(h=66, cx=520, w=172, sh=600, eyes=[(560, 500, 22), (654, 500, 19)], arm=(188, 218, 240), attack="slap"),
+    "SandFairy": dict(h=66, cx=520, w=172, sh=600, eyes=[(560, 500, 22), (654, 500, 19)], arm=(238, 204, 132), attack="slap"),
 }
 
 # 선으로 그린 배우: 자리는 정지 그림의 칸 (drawn.px 로 픽셀이 된다). shield = 방패 크기, back = 누울 때 등 두께 (망토·꼬리 빼고)
