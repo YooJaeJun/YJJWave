@@ -4,3 +4,4 @@ HeroCook,1,HeroDesc.HeroCook,,,,1,전장에서 뺌 (2027-01-02). 영웅 창에�
 HeroPot,2,HeroDesc.HeroPot,,,,1,전장에서 뺌 (2027-01-02). 영웅 창에만 남는다
 HeroSpice,3,HeroDesc.HeroSpice,,,,1,전장에서 뺌 (2027-01-02). 영웅 창에만 남는다
 HeroBone,4,HeroDesc.HeroBone,,,,1,"해골 왕: 영웅 창에만 나온다 (동작·능력치·스킬은 아직)"
+HeroBolt,5,HeroDesc.HeroBolt,,,,1,"번개: 별 눈의 철가방 배달부. 영웅 창에만 나온다 (동작은 Tools/Art/Cast/bolt.py, 능력치·스킬은 아직)"

@@ -665,10 +665,10 @@ ShopRoundY,130,출전 도장 가운데 높이
 ShopRoundSize,146,출전 도장 지름
 ShopRoundText,38,출전 도장 글자
 ShopRoundTilt,9,출전 도장 기울기 (도)
-ShopHeroX,40,영웅 식권 줄 왼쪽 여백
+ShopHeroX,20,영웅 식권 줄 왼쪽 여백
 ShopHeroY,838,영웅 식권 줄 위치
 ShopHeroW,232,영웅 식권 너비
-ShopHeroGap,12,영웅 식권 사이
+ShopHeroGap,6,영웅 식권 사이
 ShopHeroArt,0.586,영웅 식권 그림 높이 (너비 비율)
 ShopHeroStrip,48,영웅 식권 이름 띠 높이
 ShopHeroName,28,영웅 식권 이름 글자
