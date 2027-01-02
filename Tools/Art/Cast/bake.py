@@ -15,6 +15,7 @@ from PIL import Image
 import kong_anim as K
 import pa_anim as P
 import puppet
+import bear
 
 ROOT = os.path.join(HERE, "..", "..", "..")
 ART = os.path.join(ROOT, "Content", "YJJWave", "Art")
@@ -76,6 +77,7 @@ MONSTER = (("Walk", steps((0, 24, 1)), gaps), ("Attack", steps((0, 6, 3), (5, 19
            ("Death", [0, 1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 23, 26, 29, 32, 36, 41, 48, 71], gaps))
 for monster in puppet.CAST:         # 몬스터: 인형(puppet.py) 하나에 세 줄 (96칸)
     CAST[monster] = [(action, (lambda n, a: lambda: puppet.states(n, a))(monster, action), pick, hold) for action, pick, hold in MONSTER]
+CAST["BearChief"] = [(action, make, bear.PICK[action], gaps) for action, make in bear.STATES.items()]     # 승인받은 그림을 조각내 움직인다
 import recruits                     # noqa: E402  (불러오면 puppet.CAST 에 병사 열둘이 더해진다: 위 줄보다 뒤에)
 recruits.FAR = .45                  # 던지고 쏘는 것은 코앞의 적에게 떨어진다
 for base, looks in LOOKS.items():
@@ -84,6 +86,8 @@ for base, looks in LOOKS.items():
 
 
 def actor(name):
+    if name == "BearChief":
+        return bear.Actor()
     return recruits.recruit(name) if name in recruits.CASTING else puppet.puppet(name)
 
 
