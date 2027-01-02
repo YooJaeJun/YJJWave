@@ -20,24 +20,6 @@ Hero_Dazed,Hero,Dazed,68,10,3 3 3 3 3 3 3 3 3 3,30,홍도 (Tools/Art/Cast/bake_h
 Hero_Idle,Hero,Idle,78,20,3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3,30,홍도 (Tools/Art/Cast/bake_hero.py)
 Hero_Death,Hero,Death,98,20,4 3 3 2 2 3 3 2 2 2 2 2 2 2 3 4 5 6 13 1,30,홍도 (Tools/Art/Cast/bake_hero.py)
 Hero_Corpse,Hero,Corpse,117,1,,,홍도 (Tools/Art/Cast/bake_hero.py)
-HeroCook_Walk,HeroCook,Walk,0,8,,,나노바나나 걷기 8장
-HeroCook_Attack,HeroCook,Attack,8,12,2 2 2 1 3 1 1 4 2 2 2 2,,나노바나나 12장 (한 그림에 한 번에 주문): 0 섬 1~3 젖혀 들기 4 최고점 5~6 휘두르기 7 때림(피해 = 동작 절반) 8 여운 9~11 복귀. Hold = 칸마다 보이는 시간 비율
-HeroCook_Hit,HeroCook,Hit,20,2,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-HeroCook_Dazed,HeroCook,Dazed,22,4,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-HeroCook_Corpse,HeroCook,Corpse,26,1,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-HeroCook_Idle,HeroCook,Idle,27,4,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-HeroPot_Walk,HeroPot,Walk,0,8,,,나노바나나 걷기 8장
-HeroPot_Attack,HeroPot,Attack,8,12,2 2 2 1 3 1 1 4 2 2 2 2,,나노바나나 12장 (한 그림에 한 번에 주문): 0 섬 1~3 젖혀 들기 4 최고점 5~6 휘두르기 7 때림(피해 = 동작 절반) 8 여운 9~11 복귀. Hold = 칸마다 보이는 시간 비율
-HeroPot_Hit,HeroPot,Hit,20,2,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-HeroPot_Dazed,HeroPot,Dazed,22,4,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-HeroPot_Corpse,HeroPot,Corpse,26,1,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-HeroPot_Idle,HeroPot,Idle,27,4,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-HeroSpice_Walk,HeroSpice,Walk,0,8,,,나노바나나 걷기 8장
-HeroSpice_Attack,HeroSpice,Attack,8,12,2 2 2 1 3 1 1 4 2 2 2 2,,나노바나나 12장 (한 그림에 한 번에 주문): 0 섬 1~3 젖혀 들기 4 최고점 5~6 휘두르기 7 때림(피해 = 동작 절반) 8 여운 9~11 복귀. Hold = 칸마다 보이는 시간 비율
-HeroSpice_Hit,HeroSpice,Hit,20,2,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-HeroSpice_Dazed,HeroSpice,Dazed,22,4,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-HeroSpice_Corpse,HeroSpice,Corpse,26,1,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
-HeroSpice_Idle,HeroSpice,Idle,27,4,,,나노바나나 숨쉬기4·맞기2·기절4·쓰러짐1 시트
 Boar_Walk,Boar,Walk,0,24,1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1,,AI 그림 조각에 쫄병 동작을 입힌 인형 (Tools/Art/Cast/puppet.py → bake.py). 두 줄 64칸
 Boar_Attack,Boar,Attack,24,24,3 2 1 1 1 2 2 2 2 1 1 1 1 1 1 1 2 2 2 2 2 2 2 3,,때림(피해 = 동작 절반)은 칸 20
 Boar_Hit,Boar,Hit,48,8,1 1 2 2 2 3 3 4,30,

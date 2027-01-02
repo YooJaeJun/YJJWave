@@ -40,6 +40,11 @@ void AYJJWaveGameMode::BeginPlay()
 	}
 	FYJJOptions::Get().Apply();
 	Progress = UYJJWaveSave::Load();
+	// 저장한 영웅이 지금은 나갈 수 없으면 (준비 중으로 바뀐 영웅) 첫 영웅으로
+	if (!YJJMeta::IsHeroOpen(Progress, YJJData::HeroIndex(Progress.Hero)))
+	{
+		Progress.Hero = YJJData::Heroes()[0].Id;
+	}
 	LootRandom.Initialize(static_cast<int32>(FPlatformTime::Cycles()));
 	// 아직 안 깬 가장 앞 스테이지부터
 	const int32 First = FMath::Clamp(Progress.Cleared, 0, FMath::Max(YJJData::Stages().Num() - 1, 0));
