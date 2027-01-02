@@ -340,6 +340,8 @@ public:
 
 	/** 원 안의 Victims 편에게 피해 + 바깥으로 밀쳐내기 (스펠·범위 공격). MaxHits 마리까지만 (0 = 모두). 쓰러뜨린 수를 돌려준다 */
 	/** Impact = 공격강도 (강하면 밀쳐낸다), PushScale = 밀쳐내는 힘 배율 (충격파 별) */
+	/** 전선 뒤에 남은 적 진지 (X 가 음수면 없음): 지나친 아군이 싸울 적이 없으면 되돌아가 부순다 */
+	void SetLeftBehind(const FVector2f& Where) { LeftBehind = Where; }
 	int32 DamageArea(const FVector2f& Center, float Radius, float Damage, float Impact, EYJJTeam Victims, int32 Attacker = INDEX_NONE, int32 MaxHits = 0, float PushScale = 1.f);
 	/** 원 안 Victims 편 수 (Cap 까지만 센다) */
 	int32 CountNear(const FVector2f& Center, float Radius, EYJJTeam Victims, int32 Cap) const;
@@ -543,6 +545,7 @@ private:
 	// 큰 범위 스킬
 	void AddCaster(int32 Slot, int32 Skill);
 	/** 유닛 표의 스킬 모두 (보스는 여럿) */
+	FVector2f LeftBehind = FVector2f(-1.f, 0.f);
 	void AddUnitSkills(int32 Slot, const FYJJUnitDef& Def);
 	void TickSkills(float Dt);
 	void BeginSkill(FYJJSkillCaster& Caster);

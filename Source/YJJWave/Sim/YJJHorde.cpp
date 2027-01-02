@@ -123,6 +123,7 @@ void FYJJHorde::Reset(const FVector2f& FieldSize, int32 InCapacity)
 	ChargeLeft = 0.f;
 	ChargeDir = FVector2f::ZeroVector;
 	HitSparks.Reset();
+	LeftBehind = FVector2f(-1.f, 0.f);
 	BigHits.Reset();
 	Slashes.Reset();
 	HitCount = ShotCount = 0;
@@ -970,6 +971,13 @@ void FYJJHorde::ThinkAndMove(int32 Slot, float Dt)
 	{
 		const FVector2f Away = Sep / SepSize;
 		const float Into = FVector2f::DotProduct(Desired, Away);
+	else if (LeftBehind.X >= 0.f && P.X > LeftBehind.X)
+	{
+		// 지나친 진지가 뒤에 남았다: 되돌아가 부순다 (안 그러면 아무도 안 부숴 판이 끝나지 않는다)
+		const FVector2f Back = LeftBehind - P;
+		Desired = Back * (MoveSpeed / FMath::Max(Back.Size(), NearZero));
+		FaceLeft[Slot] = 1;
+	}
 		if (Into < 0.f)
 		{
 			Desired -= Away * (Into * Config.CrowdSlide);

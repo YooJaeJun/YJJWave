@@ -430,6 +430,9 @@ private:
 	// 방어선·진지 (적은 길마다 살아 있는 맨 앞 겹 뒤에서 나온다, 다 무너지면 승리)
 	TArray<FYJJLineProp> LineProps;
 	int32 LaneLayers[YJJLane::Count] = {};
+	/** 아군 전선이 한참 지나친 채 남은 진지 (LineProps 번호, 없으면 INDEX_NONE). 부서질 때까지 그대로 */
+	int32 LeftBehind = INDEX_NONE;
+	void TickLeftBehind();
 	int32 LaneBroken[YJJLane::Count] = {};
 	float LastBreakTime = 0.f;
 	float FlankTimer = 0.f;

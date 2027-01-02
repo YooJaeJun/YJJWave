@@ -223,6 +223,7 @@ void FYJJBattle::PreStep(float Dt)
 	Horde.MoveBuff[PlayerTeam] = (RallyTime > 0.f ? T.RallyMoveSpeed : 1.f) * BoilScale(&FYJJBoilStage::MoveSpeed);
 	Horde.AttackBuff[PlayerTeam] = (RallyTime > 0.f ? RallyAttack : 1.f) * BoilScale(&FYJJBoilStage::AttackSpeed);
 
+	TickLeftBehind();
 	if (Horde.Hero() != INDEX_NONE)
 	{
 		Horde.Heal(Horde.Hero(), (T.HeroRegen + HeroRegenBonus) * Dt);
@@ -230,7 +231,8 @@ void FYJJBattle::PreStep(float Dt)
 		// 지키는 길의 아군 앞줄보다 조금 앞
 		const float Troops = Lanes[HeroLane].AllyFront;
 		const float HomeX = FMath::Clamp(Troops < 0.f ? T.HeroHomeX : Troops + T.HeroLeadAhead, T.HeroHomeX, FieldWidth - T.HeroHomeX);
-		Horde.SetHeroHome(FVector2f(HomeX, Horde.LaneCenter(HeroLane)));
+		// 뒤에 남은 진지가 있으면 영웅이 앞장서 되돌아간다
+		Horde.SetHeroHome(LeftBehind != INDEX_NONE ? LineProps[LeftBehind].Pos : FVector2f(HomeX, Horde.LaneCenter(HeroLane)));
 	}
 	TickPlots(Dt);
 	TickEnemies(Dt);
@@ -1080,6 +1082,7 @@ void FYJJBattle::SetupLines()
 	StallLevel = 0;
 	CounterLeft = 0.f;
 	FlankTimer = 0.f;
+	LeftBehind = INDEX_NONE;
 	HeroLaneTimer = 0.f;
 	HeroLane = YJJLane::Count / 2;
 	for (const FYJJCampSpot& Camp : StageDef().Camps)
@@ -1175,6 +1178,31 @@ void FYJJBattle::TickStall()
 	}
 	if (!bAnyOpen || bEnding)
 	{
+void FYJJBattle::TickLeftBehind()
+{
+	// 맨 앞에 남은 진지를 아군 전선이 한참 지나쳤으면 그것부터 부순다
+	if (LeftBehind != INDEX_NONE && !LineProps[LeftBehind].bDown)
+	{
+		return;
+	}
+	LeftBehind = INDEX_NONE;
+	float Front = 0.f;
+	for (const FYJJLaneStats& Lane : Lanes)
+	{
+		Front = FMath::Max(Front, Lane.AllyFront);
+	}
+	float Nearest = Front - YJJData::Tune().LeftBehindGap;
+	for (int32 Index = 0; Index < LineProps.Num(); ++Index)
+	{
+		if (!LineProps[Index].bDown && LineProps[Index].Pos.X < Nearest)
+		{
+			Nearest = LineProps[Index].Pos.X;
+			LeftBehind = Index;
+		}
+	}
+	Horde.SetLeftBehind(LeftBehind != INDEX_NONE ? LineProps[LeftBehind].Pos : FVector2f(-1.f, 0.f));
+}
+
 		return;
 	}
 	const float Over = Time - LastBreakTime - T.StallTime;
