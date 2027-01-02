@@ -212,7 +212,7 @@ Pot.Title,왕국의 마지막 냄비,The Kingdom's Last Pot,
 Pot.Empty,뼈 {0}/{1},Bones {0}/{1},냄비 위: 아직 국이 안 됨
 Pot.Stage,{0}  뼈 {1}/{2},{0}  Bones {1}/{2},냄비 위: 지금 단계
 Pot.Full,{0}  넘치기까지 {1}초!,{0}  Boils over in {1}s!,
-Pot.Served,"먹인 국 {0}그릇: 체력 +{1}%, 공격력 +{2}%","Bowls served {0}: HP +{1}%, damage +{2}%",
+Pot.Served,부은 국 {0}그릇 · 국물 병사 {1}명,Bowls poured {0} · troopers {1},
 Pot.OverflowBanner,국이 끓어 넘쳤다!,The broth boiled over!,배너
 Key.Q,Q,Q,
 Talk.Start1,불 지펴라. 오늘 냄비는 비지 않는다.,Light the fire. The pot will not stay empty today.,말풍선 (Dialogues.csv Start)
@@ -247,8 +247,8 @@ Region.Volcano,화산,Volcano,
 UI.WorldMap,월드맵,World Map,결과 창 버튼
 Option.GiveUp,포기,Give Up,옵션: 판을 접고 월드맵으로
 Pot.Desc1,쓰러진 적의 뼈가 모여 국이 끓는다.,Fallen enemies' bones simmer into broth.,냄비 설명
-Pot.Desc2,뚜껑 열기 (클릭·Q): 이번 판 내내 체력·공격력이 오르고 바로 회복,"Lift the lid (Click/Q): HP and damage up for the rest of the run, plus an instant heal",
-Pot.Row,{0}  뼈 {1}  체력·공격력 +{2}%  회복 {3}%,{0}  Bones {1}  HP/DMG +{2}%  Heal {3}%,단계 표 한 줄
+Pot.Desc2,"뚜껑 열기 (클릭·Q): 고른 길에 국물 병사가 쏟아지고, 아군이 바로 회복한다. 20초 뒤 김이 되어 사라진다",Lift the lid (Click/Q): broth troopers pour into the lane you choose and everyone heals. They turn to steam after 20s,
+Pot.Row,{0}  뼈 {1}  병사 {2}명  회복 {3}%,{0}  Bones {1}  {2} troopers  Heal {3}%,단계 표 한 줄
 Pot.Warn,곰탕은 {0}초 안에 열지 않으면 끓어 넘친다!,Open the Bone-Deep Broth within {0}s or it boils over!,
 Pot.Open,뚜껑 열기! (Q),Lift the lid! (Q),솥 위 안내
 Talk.PotReady1,국이 끓는다! 냄비를 눌러 먹여라.,The broth is ready! Click the pot to serve it.,말풍선 (Dialogues.csv PotReady)
@@ -610,3 +610,11 @@ Shop.ResGain,+{0},+{0},결과 창
 Shop.Star,별,S,별 도장 글자
 Perk.StartMark,국,S,특성 창 시작 별 글자
 Shop.Level,단계,Level,주문 창
+Unit.SoupGrunt,멸치 국물병,Anchovy Broth Trooper,
+Unit.SoupRice,만두 국물병,Dumpling Broth Trooper,
+Unit.SoupGarlic,마늘 국물병,Garlic Broth Trooper,
+Unit.SoupChili,고추 국물병,Chili Broth Trooper,
+Unit.SoupMeju,메주 국물병,Meju Broth Trooper,
+Pot.Lane,국물을 부을 길,Pour the broth here,냄비 조준
+Pot.LaneHint,누른 길에 {0}명 · 한 번 더 Q = 가장 급한 길,Click a lane for {0} troopers · Q again = the most pressed lane,냄비 조준 안내
+Pot.Kinds,지금 나오는 병사: {0},Troopers now: {0},냄비 설명

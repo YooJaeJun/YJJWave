@@ -40,6 +40,8 @@ void AYJJWaveHUD::DrawWorld()
 	DrawDying(false);
 	DrawProjectiles();
 	DrawEffects();
+	DrawPourPots();
+	DrawPotAim();
 	DrawSpellAim();
 	DrawUnitBars();
 }
@@ -269,7 +271,7 @@ void AYJJWaveHUD::DrawDecor()
 		DecorPokedAt.Init(-BIG_NUMBER, Places.Num());
 		DecorPokes.Init(0, Places.Num());
 	}
-	const int32 Hover = (!bTreeOpen && !IsMouseOverUI() && AimingSpell == INDEX_NONE) ? DecorAt(ScreenToWorld(MouseScreen())) : INDEX_NONE;
+	const int32 Hover = (!bTreeOpen && !IsMouseOverUI() && AimingSpell == INDEX_NONE && !bAimPot) ? DecorAt(ScreenToWorld(MouseScreen())) : INDEX_NONE;
 	// 소품 그림마다 한 묶음 (위에서 아래 순서는 표에 적은 순서를 따른다)
 	for (int32 Index = 0; Index < Places.Num(); ++Index)
 	{
@@ -1574,6 +1576,13 @@ void AYJJWaveHUD::DrawEffects()
 			const float Size = Effect.Radius * Zoom * FMath::Lerp(UI().SparkStartScale, 1.f, FMath::Sqrt(T));
 			const float Angle = FMath::Frac((Effect.Pos.X + Effect.Pos.Y) * SparkAngleSeed) * FullTurn;
 			AddQuadRotated(Batch, Ground - FVector2f(0.f, Effect.Radius * UI().SparkLift * Zoom), FVector2f(Size), Angle, FxAtlas.UV(FxFrame(UI().FxImpactFirst, T)), FxAtlas.CellUV, FLinearColor::White, false);
+			break;
+		}
+		case EYJJEffectKind::SoupFade:
+		{
+			// 국물 병사가 김이 되어 위로 흩어진다
+			const float Size = Effect.Radius * Zoom * FMath::Lerp(UI().DustStartScale, UI().DustEndScale, T);
+			AddQuad(Batch, Ground - FVector2f(Size * Half, Size * (Half + T)), FVector2f(Size), FxAtlas.UV(FMath::RoundToInt(UI().FxSteam)), FxAtlas.CellUV, YJJUI::WithAlpha(FLinearColor::White, UI().SoupFadeAlpha * (1.f - T)), false);
 			break;
 		}
 		case EYJJEffectKind::Build:

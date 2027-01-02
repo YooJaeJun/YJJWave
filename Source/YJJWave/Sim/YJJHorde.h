@@ -80,6 +80,8 @@ struct FYJJDeath
 	uint16 LifeKills = 0;
 	/** 에이스에게 쓰러졌다 */
 	bool bByAce = false;
+	/** 국물 병사가 김이 되어 사라졌다 (몸이 남지 않는다) */
+	bool bFaded = false;
 };
 
 /** 이번 틱에 진급한 유닛 (소비하는 쪽이 비운다) */
@@ -217,7 +219,7 @@ struct FYJJLaneStats
 {
 	float AllyHP = 0.f;
 	float EnemyHP = 0.f;
-	int32 Allies = 0;     // 성벽 밖 아군
+	int32 Allies = 0;     // 성벽 밖 아군 (국물 병사는 빼고)
 	int32 Enemies = 0;
 	float AllyFront = -1.f;   // 가장 앞선 아군 x (없으면 -1)
 	float EnemyFront = -1.f;  // 가장 성벽 쪽 적 x (없으면 -1)
@@ -333,6 +335,12 @@ public:
 	void SetMaxHP(int32 Slot, float NewMax);
 	/** 에이스로 만든다: 체력·공격력 Scale 배, Tag = 이름 번호 + 1 (게임 스레드, 걸음 사이에) */
 	void MakeAce(int32 Slot, uint8 Tag, float Scale);
+	/** 국물 병사로 만든다: Seconds 뒤 김이 되어 사라진다 (게임 스레드, 걸음 사이에) */
+	void MakeSoup(int32 Slot, float Seconds);
+	/** 살아 있는 국물 병사 수 */
+	int32 NumSoup() const { return SoupCount; }
+	/** 그쪽으로 확 민다 (물살·폭발) */
+	void Push(int32 Slot, const FVector2f& Kick) { Impulse[Slot] += Kick; }
 
 	/** 빈 슬롯이 없으면 INDEX_NONE */
 	int32 Spawn(int32 Type, EYJJTeam Team, const FVector2f& Pos, const FYJJSpawnStats& Stats);
@@ -408,6 +416,8 @@ public:
 	TArray<uint8> AceTag;
 	/** 평생 쓰러뜨린 적 (진급해도 이어진다. 에이스 기록) */
 	TArray<uint16> LifeKills;
+	/** 국물 병사의 남은 시간 (0 = 수명 없음) */
+	TArray<float> Life;
 
 	/** 이번 틱까지 죽은 유닛. 쓰는 쪽(FYJJBattle)이 비운다 */
 	TArray<FYJJDeath> Deaths;
@@ -536,6 +546,7 @@ private:
 	TArray<int32> FreeSlots;
 	TArray<int32> BigUnits;   // 반지름이 큰 유닛(보스): 모두가 따로 밀어내기 검사
 	int32 HighWaterMark = 0;
+	int32 SoupCount = 0;
 	int32 HeroSlot = INDEX_NONE;
 	/** 돌진 스킬로 내달리는 유닛과 속도 (TickSkills 가 정한다) */
 	int32 DashSlot = INDEX_NONE;

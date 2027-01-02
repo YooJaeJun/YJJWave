@@ -146,6 +146,16 @@ struct FYJJTuning
 	UPROPERTY() float AceStarTime = 0.f;   // 에이스가 쓰러지고 별이 떠오르는 시간
 	// ---- 왕국의 마지막 냄비 (국물 단계는 Broth.csv, 적이 주는 뼈는 Units.csv Bones) ----
 	UPROPERTY() float PotOverflowTime = 0.f;   // 마지막 단계에서 이 시간 안에 안 열면 끓어 넘쳐 뼈를 다 잃는다
+	UPROPERTY() float SoupLife = 0.f;   // 국물 병사가 사는 시간 (초). 지나면 김이 되어 사라진다
+	UPROPERTY() float SoupPourTime = 0.f;   // 냄비가 기울어 국물 병사가 다 쏟아지기까지
+	UPROPERTY() float SoupPourBack = 0.f;   // 국물이 떨어지는 자리: 그 길 적 앞줄에서 이만큼 성 쪽
+	UPROPERTY() float SoupPourSpread = 0.f;   // 국물 병사가 튀어나오는 둘레 반지름
+	UPROPERTY() float SoupSurge = 0.f;   // 국물 병사가 물살을 타고 밀려 나가는 힘
+	UPROPERTY() float SoupSplashRadius = 0.f;   // 국물이 떨어지는 순간 적을 밀쳐 내는 반지름
+	UPROPERTY() float SoupSplashDamage = 0.f;   // 그때 한 번 피해 (스테이지 체력 배율을 곱한다)
+	UPROPERTY() float SoupSplashImpact = 0.f;   // 그때 공격강도
+	UPROPERTY() float SoupFadeTime = 0.f;   // 국물 병사가 김이 되어 사라지는 연출 시간
+	UPROPERTY() float SoupFadeSize = 0.f;   // 사라질 때 김 크기
 	UPROPERTY() float PotSteamTime = 0.f;   // 뚜껑 열 때 김 연출 시간
 	UPROPERTY() float CampSpawnScatter = 0.f;   // 적 진지에서 나오는 적이 퍼지는 거리
 	// ---- 영웅 돌격 (E): 영웅이 내달리며 앞의 적을 쓸어 날린다 ----
@@ -311,6 +321,28 @@ struct FYJJUILayout
 	UPROPERTY() float PotSteamRise = 0.f;   // 김이 올라가는 높이 (화면 UI)
 	UPROPERTY() float PotSteamPuffSize = 0.f;   // 김 하나 크기 (화면 UI)
 	UPROPERTY() float PotSteamAlpha = 0.f;   // 김 진하기
+	UPROPERTY() float PotLaneGap = 0.f;   // 냄비 길 고르기: 띠 위아래 여백 (월드)
+	UPROPERTY() float PotLaneAlpha = 0.f;   // 냄비 길 고르기: 띠 진하기
+	UPROPERTY() float PotLaneHotAlpha = 0.f;   // 냄비 길 고르기: 마우스가 있는 길 진하기
+	UPROPERTY() float PotLanePulse = 0.f;   // 냄비 길 고르기: 그 길이 숨쉬듯 밝아지는 폭
+	UPROPERTY() float PotLaneTitleY = 0.f;   // 냄비 길 고르기: 안내 글자 높이
+	UPROPERTY() float PotLaneTitle = 0.f;   // 냄비 길 고르기: 안내 큰 글자
+	UPROPERTY() float PourPotSize = 0.f;   // 하늘 냄비: 크기 (월드)
+	UPROPERTY() float PourPotBack = 0.f;   // 하늘 냄비: 떨어지는 자리보다 왼쪽으로
+	UPROPERTY() float PourHeight = 0.f;   // 하늘 냄비: 떠 있는 높이
+	UPROPERTY() float PourTilt = 0.f;   // 하늘 냄비: 기우는 각도 (라디안)
+	UPROPERTY() float PourEdge = 0.f;   // 하늘 냄비: 들어오고 빠지는 시간 몫
+	UPROPERTY() float PourMouthX = 0.f;   // 하늘 냄비: 국물이 나오는 입 가로 (크기 비율)
+	UPROPERTY() float PourMouthY = 0.f;   // 하늘 냄비: 국물이 나오는 입 세로
+	UPROPERTY() float PourDrops = 0.f;   // 국물 기둥: 덩어리 수
+	UPROPERTY() float PourSpeed = 0.f;   // 국물 기둥: 떨어지는 빠르기
+	UPROPERTY() float PourBlob = 0.f;   // 국물 기둥: 덩어리 크기 (냄비 크기 비율)
+	UPROPERTY() float PourBlobEnd = 0.f;   // 국물 기둥: 바닥에서 퍼지는 배율
+	UPROPERTY() float PourWaveGrow = 0.f;   // 바닥 물살: 가로로 번지는 배율
+	UPROPERTY() float PourWaveAlpha = 0.f;   // 바닥 물살: 진하기
+	UPROPERTY() float PourPuffs = 0.f;   // 국물 김 수
+	UPROPERTY() float PourSteam = 0.f;   // 국물 김 크기 (반지름 비율)
+	UPROPERTY() float SoupFadeAlpha = 0.f;   // 국물 병사가 사라질 때 김 진하기
 	UPROPERTY() float PotLidLift = 0.f;   // 뚜껑 열 때 들리는 높이 (화면 UI)
 	UPROPERTY() float PotLidTime = 0.f;   // 뚜껑이 들렸다 내려오는 시간
 	UPROPERTY() float PotRattle = 0.f;   // 넘치기 직전 뚜껑 덜컹 크기 (화면 UI)

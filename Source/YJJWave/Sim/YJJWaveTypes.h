@@ -269,6 +269,10 @@ namespace YJJUnitFlag
 	inline constexpr uint8 Casting = 1 << 2;
 	/** 에이스에게 쓰러졌다 (금화가 더 튄다) */
 	inline constexpr uint8 KilledByAce = 1 << 3;
+	/** 국물 병사: 수명이 있고 아군 상한에 안 들어간다 */
+	inline constexpr uint8 Soup = 1 << 4;
+	/** 수명이 다해 김이 되었다 (시체가 남지 않는다) */
+	inline constexpr uint8 Faded = 1 << 5;
 }
 
 /** 주문 (Spells.csv Spell 열 이름과 같다) */
@@ -690,6 +694,9 @@ struct FYJJPerkDef
 	EYJJGradeScale GradeScale = EYJJGradeScale::None;
 	/** 양념: 전리품으로 열어야 국자에 나온다 (Cards.csv Unlock) */
 	bool bLocked = false;
+	/** 양념: 국물 병사 종류와 수 배율 (Cards.csv SoupUnit·SoupCount) */
+	int32 SoupUnit = INDEX_NONE;
+	float SoupCount = 1.f;
 };
 
 /** Broth.csv 한 줄: 왕국의 마지막 냄비 국물 단계 (뼈가 Bones 만큼 모이면 이 단계) */
@@ -702,6 +709,8 @@ struct FYJJBrothStage
 	float HP = 0.f;
 	float Damage = 0.f;
 	float Heal = 0.f;
+	/** 쏟아지는 국물 병사 수 */
+	int32 Soldiers = 0;
 	FLinearColor Color = FLinearColor::White;
 };
 

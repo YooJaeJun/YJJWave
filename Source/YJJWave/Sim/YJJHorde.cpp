@@ -109,7 +109,8 @@ void FYJJHorde::Reset(const FVector2f& FieldSize, int32 InCapacity)
 	// 다시 시작할 때 이전 판 값이 남지 않게 비우고 0으로 채운다
 	auto Resize = [InCapacity](auto& Array) { Array.Reset(); Array.AddZeroed(InCapacity); };
 	Resize(Alive); Resize(Team); Resize(Type); Resize(Pos); Resize(Vel); Resize(HP); Resize(MaxHP);
-	Resize(Flash); Resize(AttackAnim); Resize(AttackLen); Resize(WalkPhase); Resize(FaceLeft);
+	SoupCount = 0;
+	Resize(Life); Resize(Flash); Resize(AttackAnim); Resize(AttackLen); Resize(WalkPhase); Resize(FaceLeft);
 	Resize(Grudge); Resize(Gen); Resize(Target); Resize(TargetGen); Resize(Cooldown); Resize(Damage); Resize(AttackInterval);
 	Resize(Speed); Resize(Splash); Resize(Multishot); Resize(Impulse); Resize(SepPrev); Resize(PosNext); Resize(LastHitDir); Resize(KillImpact); Resize(StuckTime); Resize(DetourSide); Resize(Pending); Resize(Flags); Resize(Lane); Resize(Seed); Resize(Kills); Resize(AceTag); Resize(LifeKills); Resize(Windup); Resize(Strike); Resize(StrikeGen);
 	HeroSlot = INDEX_NONE;
@@ -195,6 +196,7 @@ int32 FYJJHorde::Spawn(int32 InType, EYJJTeam InTeam, const FVector2f& InPos, co
 	Kills[Slot] = 0;
 	AceTag[Slot] = 0;
 	LifeKills[Slot] = 0;
+	Life[Slot] = 0.f;
 	Windup[Slot] = 0.f;
 	Strike[Slot] = INDEX_NONE;
 	StrikeGen[Slot] = 0;
@@ -322,7 +324,7 @@ void FYJJHorde::Reorder()
 		}
 	};
 	Permute(Alive); Permute(Team); Permute(Type); Permute(Pos); Permute(Vel); Permute(HP); Permute(MaxHP);
-	Permute(Flash); Permute(AttackAnim); Permute(AttackLen); Permute(WalkPhase); Permute(FaceLeft); Permute(Gen); Permute(Target);
+	Permute(Life); Permute(Flash); Permute(AttackAnim); Permute(AttackLen); Permute(WalkPhase); Permute(FaceLeft); Permute(Gen); Permute(Target);
 	Permute(Grudge); Permute(TargetGen); Permute(Cooldown); Permute(Damage); Permute(AttackInterval); Permute(Speed); Permute(Splash);
 	Permute(Multishot); Permute(Impulse); Permute(SepPrev); Permute(PosNext); Permute(LastHitDir); Permute(KillImpact); Permute(StuckTime); Permute(DetourSide); Permute(Flags); Permute(Lane); Permute(Seed); Permute(Kills); Permute(AceTag); Permute(LifeKills); Permute(Windup); Permute(Strike); Permute(StrikeGen);
 	for (int32 Slot = Count; Slot < HighWaterMark; ++Slot)
@@ -401,7 +403,8 @@ void FYJJHorde::CountLanes(FYJJLaneStats (&Out)[YJJLane::Count]) const
 				continue;
 			}
 			Stats.AllyHP += HP[Slot];
-			++Stats.Allies;
+			// 국물 병사까지 세면 부을수록 적이 더 나와 부은 보람이 없다
+			Stats.Allies += (Flags[Slot] & YJJUnitFlag::Soup) ? 0 : 1;
 			Stats.AllyFront = FMath::Max(Stats.AllyFront, X);
 		}
 		else
@@ -1105,6 +1108,13 @@ void FYJJHorde::MakeAce(int32 Slot, uint8 Tag, float Scale)
 	AceTag[Slot] = Tag;
 }
 
+void FYJJHorde::MakeSoup(int32 Slot, float Seconds)
+{
+	Life[Slot] = Seconds;
+	Flags[Slot] |= YJJUnitFlag::Soup;
+	++SoupCount;
+}
+
 float FYJJHorde::EdgePush(float Y) const
 {
 	if (Config.EdgeBand <= 0.f)
@@ -1799,7 +1809,7 @@ void FYJJHorde::CollectDead()
 		}
 		// 부활: 처음 쓰러질 때 한 번 다시 일어난다
 		const FYJJUnitSpecial& Mine = SpecialOf(Slot);
-		if (Mine.ReviveHP > 0.f && !(Flags[Slot] & YJJUnitFlag::Revived))
+		if (Mine.ReviveHP > 0.f && !(Flags[Slot] & (YJJUnitFlag::Revived | YJJUnitFlag::Faded)))
 		{
 			Flags[Slot] |= YJJUnitFlag::Revived;
 			HP[Slot] = MaxHP[Slot] * Mine.ReviveHP;
@@ -1817,6 +1827,8 @@ void FYJJHorde::CollectDead()
 		Death.AceTag = AceTag[Slot];
 		Death.LifeKills = LifeKills[Slot];
 		Death.bByAce = (Flags[Slot] & YJJUnitFlag::KilledByAce) != 0;
+		Death.bFaded = (Flags[Slot] & YJJUnitFlag::Faded) != 0;
+		SoupCount -= (Flags[Slot] & YJJUnitFlag::Soup) ? 1 : 0;
 
 		Alive[Slot] = 0;
 		++Gen[Slot];
@@ -1864,6 +1876,15 @@ void FYJJHorde::Step(float Dt)
 		if (Alive[Slot])
 		{
 			Pos[Slot] = PosNext[Slot];
+			if (Life[Slot] > 0.f)
+			{
+				Life[Slot] -= Dt;
+				if (Life[Slot] <= 0.f)
+				{
+					HP[Slot] = 0.f;
+					Flags[Slot] |= YJJUnitFlag::Faded;
+				}
+			}
 		}
 	}
 

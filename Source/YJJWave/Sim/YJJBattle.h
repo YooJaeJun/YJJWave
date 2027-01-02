@@ -41,6 +41,8 @@ enum class EYJJEffectKind : uint8
 	DamageNumber, // 영웅·보스 타격 피해 숫자 (Power = 피해, Side 1 아군이 때림 -1 적이 때림)
 	SoupFall,     // 솥단지 투석대가 던진 국물이 날아가는 중 (From → Pos, 끝나면 터진다. Power = 피해, Side = 최대 마리)
 	Puddle,       // 하늘에서 떨어진 그릇과 짜장 웅덩이 (Power = 밟은 적의 속도 배율, Life 동안)
+	SoupPour,     // 하늘의 냄비가 기울어 국물이 쏟아지는 중 (Tag = 국물 단계)
+	SoupFade,     // 국물 병사가 김이 되어 사라짐
 	AceFallen,    // 에이스가 쓰러진 자리에서 별이 떠오름 (Power = 평생 처치, Tag = 이름 번호 + 1)
 };
 
@@ -177,15 +179,20 @@ public:
 	/** 마지막 단계에서 끓어 넘치기까지 남은 시간 (마지막 단계가 아니면 음수) */
 	float PotOverflowLeft() const;
 	bool CanOpenPot() const { return !bGameOver && PotStage() != INDEX_NONE; }
-	/** 뚜껑을 연다: 지금 단계 국물로 이번 판 내내 아군 체력·공격력 +, 지금 아군 회복. 냄비는 비운다 */
-	bool OpenPot();
+	/** 뚜껑을 연다: Lane 길(INDEX_NONE = 가장 급한 길)에 국물 병사가 쏟아지고 지금 아군이 회복한다. 냄비는 비운다 */
+	bool OpenPot(int32 Lane = INDEX_NONE);
+	/** 적이 가장 깊이 들어온 길 */
+	int32 PressedLane() const;
+	/** 지금 단계로 열면 나오는 국물 병사 수 (못 열면 0) */
+	int32 SoupSoldiers() const;
+	/** 넣은 양념이 정한 국물 병사 종류들 (양념이 없으면 기본 하나) */
+	void SoupKinds(TArray<int32>& OutUnits, float& OutCountScale) const;
 	/** 뚜껑을 연 지 (HUD 뚜껑 들썩 연출, 음수면 연 적 없음) */
 	float PotLidAge() const { return LidAge; }
 	/** 끓어 넘친 지 (HUD 김 연출, 음수면 넘친 적 없음) */
 	float PotOverflowAge() const { return OverflowAge; }
 	int32 BrothServed() const { return Served; }
-	float BrothHP() const { return ServedHP; }
-	float BrothDamage() const { return ServedDamage; }
+	int32 SoupPoured() const { return PouredTotal; }
 
 	/** 말풍선 대화가 듣는 사건 (HUD가 가져가고 비운다) */
 	TArray<FYJJBattleEvent> Events;
@@ -460,8 +467,25 @@ private:
 	// 맞붙은 전선 먼지
 	float ClashTimer = 0.f;
 	int32 Served = 0;
-	float ServedHP = 0.f;
-	float ServedDamage = 0.f;
+	int32 PouredTotal = 0;
+	/** 쏟아지는 중인 국물 (길, 남은 수, 초당 수) */
+	struct FPour
+	{
+		FVector2f Pos = FVector2f::ZeroVector;
+		int32 Left = 0;
+		float Rate = 0.f;
+		float Carry = 0.f;
+		/** 요리가 되는 양념 둘을 넣었고 마지막 단계면 장군이 앞장선다 */
+		bool bGeneral = false;
+	};
+	TArray<FPour> Pours;
+	void TickPours(float Dt);
+	/** 이번 판 양념 둘이 요리가 되나 */
+	bool HasRecipe() const;
+	/** 국물 병사 하나를 그 자리에서 튀어나오게 한다 */
+	void SpawnSoup(int32 Unit, const FVector2f& Where);
+	/** 고르는 중에 또 겹이 무너지면 밀어 둔다 */
+	int32 CardsQueued = 0;
 	bool bHeroLowSaid = false;
 	int32 LastPotStage = INDEX_NONE;
 	float EndTimer = 0.f;
@@ -477,6 +501,9 @@ private:
 	int32 ModIndex(EYJJStat Stat, int32 Column) const;
 
 	static constexpr uint32 RandomSeed = 7742u;
+	/** 양념이 없을 때 국물 병사·요리가 있을 때 앞장서는 장군 (Units.csv) */
+	inline static const FName SoupDefaultId = TEXT("SoupGrunt");
+	inline static const FName SoupGeneralId = TEXT("General");
 	static constexpr float BossEffectRadiusScale = 2.f;
 	/** 영웅 길 고르기 무게: 보스·미니 보스가 있는 길 > 엘리트 > 적 앞줄이 성벽에 가까운 길 (거리보다 훨씬 크게) */
 	static constexpr float HeroBossWeight = 100000.f;

@@ -94,8 +94,9 @@ void FYJJBattle::Reset(int32 InStage, const FYJJProgress& Progress)
 	OverflowTime = 0.f;
 	LidAge = -1.f;
 	OverflowAge = -1.f;
-	Served = 0;
-	ServedHP = ServedDamage = 0.f;
+	Served = PouredTotal = 0;
+	Pours.Reset();
+	CardsQueued = 0;
 	bHeroLowSaid = false;
 	LastPotStage = INDEX_NONE;
 	bEnding = false;
@@ -237,6 +238,7 @@ void FYJJBattle::PreStep(float Dt)
 	TickPlots(Dt);
 	TickEnemies(Dt);
 	TickPot(Dt);
+	TickPours(Dt);
 
 	// 성이 위태로우면 한 번 말한다
 	if (!bHeroLowSaid && WallMaxHP > 0.f && WallHP < WallMaxHP * T.HeroLowShare)
@@ -337,7 +339,111 @@ void FYJJBattle::TickPot(float Dt)
 	}
 }
 
-bool FYJJBattle::OpenPot()
+int32 FYJJBattle::PressedLane() const
+{
+	int32 Best = YJJLane::Count / 2;
+	float BestFront = MAX_flt;
+	for (int32 Lane = 0; Lane < YJJLane::Count; ++Lane)
+	{
+		const float Front = Lanes[Lane].EnemyFront;
+		if (Front >= 0.f && Front < BestFront)
+		{
+			BestFront = Front;
+			Best = Lane;
+		}
+	}
+	return Best;
+}
+
+int32 FYJJBattle::SoupSoldiers() const
+{
+	const int32 BrothStage = PotStage();
+	if (BrothStage == INDEX_NONE)
+	{
+		return 0;
+	}
+	TArray<int32> Kinds;
+	float CountScale = 1.f;
+	SoupKinds(Kinds, CountScale);
+	return FMath::RoundToInt(YJJData::Broth()[BrothStage].Soldiers * CountScale);
+}
+
+void FYJJBattle::SoupKinds(TArray<int32>& OutUnits, float& OutCountScale) const
+{
+	// 넣은 양념마다 한 종류씩 고루 섞여 나온다. 수 배율은 종류들의 평균
+	OutUnits.Reset();
+	float Sum = 0.f;
+	for (const int32 Card : CardsTaken)
+	{
+		const FYJJPerkDef& Def = YJJData::Cards()[Card];
+		if (Def.SoupUnit != INDEX_NONE && !OutUnits.Contains(Def.SoupUnit))
+		{
+			OutUnits.Add(Def.SoupUnit);
+			Sum += Def.SoupCount;
+		}
+	}
+	OutCountScale = OutUnits.Num() > 0 ? Sum / OutUnits.Num() : 1.f;
+	if (OutUnits.Num() == 0)
+	{
+		OutUnits.Add(YJJData::Units().IndexOfByPredicate([](const FYJJUnitDef& Def) { return Def.Id == SoupDefaultId; }));
+	}
+}
+
+void FYJJBattle::SpawnSoup(int32 Unit, const FVector2f& Where)
+{
+	// 능력치는 졸병 막사의 가장 높은 레벨을 따라간다 (후반에도 국물이 약해지지 않게)
+	const FYJJTuning& T = YJJData::Tune();
+	int32 BestLevel = 1;
+	for (const FYJJPlot& Plot : Plots)
+	{
+		BestLevel = FMath::Max(BestLevel, Plot.Building != INDEX_NONE ? Plot.Level : 1);
+	}
+	const float Angle = Random.FRand() * UE_TWO_PI;
+	const FVector2f At = Where + FVector2f(FMath::Cos(Angle), FMath::Sin(Angle)) * (T.SoupPourSpread * FMath::Sqrt(Random.FRand()));
+	const int32 Slot = Horde.Spawn(Unit, EYJJTeam::Player, At, PlayerStats(0, BestLevel));
+	if (Slot != INDEX_NONE)
+	{
+		Horde.MakeSoup(Slot, T.SoupLife);
+		Horde.Push(Slot, FVector2f(T.SoupSurge, 0.f));
+		++Spawned[static_cast<int32>(EYJJTeam::Player)];
+		++PouredTotal;
+	}
+}
+
+bool FYJJBattle::HasRecipe() const
+{
+	return YJJData::Recipes().ContainsByPredicate([this](const FYJJRecipeDef& Def) { return CardsTaken.Contains(Def.CardA) && CardsTaken.Contains(Def.CardB); });
+}
+
+void FYJJBattle::TickPours(float Dt)
+{
+	TArray<int32> Kinds;
+	float CountScale = 1.f;
+	for (int32 Index = Pours.Num() - 1; Index >= 0; --Index)
+	{
+		FPour& Pour = Pours[Index];
+		if (Kinds.Num() == 0)
+		{
+			SoupKinds(Kinds, CountScale);
+		}
+		if (Pour.bGeneral)
+		{
+			Pour.bGeneral = false;
+			const int32 General = YJJData::Units().IndexOfByPredicate([](const FYJJUnitDef& Def) { return Def.Id == SoupGeneralId; });
+			SpawnSoup(General, Pour.Pos);
+		}
+		for (Pour.Carry += Pour.Rate * Dt; Pour.Carry >= 1.f && Pour.Left > 0; Pour.Carry -= 1.f, --Pour.Left)
+		{
+			SpawnSoup(Kinds[Random.RandHelper(Kinds.Num())], Pour.Pos);
+		}
+		if (Pour.Left <= 0)
+		{
+			Pours.RemoveAt(Index);
+		}
+	}
+}
+
+bool FYJJBattle::OpenPot(int32 Lane)
 {
 	const int32 BrothStage = PotStage();
 	if (bGameOver || BrothStage == INDEX_NONE)
@@ -345,19 +451,27 @@ bool FYJJBattle::OpenPot()
 		return false;
 	}
 	const FYJJBrothStage& Broth = YJJData::Broth()[BrothStage];
-	// 국물은 이번 판 내내: 앞으로 나올 병사 능력치 + 지금 있는 병사 회복
-	Mods[ModIndex(EYJJStat::HP, 0)] += Broth.HP;
-	Mods[ModIndex(EYJJStat::Damage, 0)] += Broth.Damage;
+	const FYJJTuning& T = YJJData::Tune();
+	Lane = Lane == INDEX_NONE ? PressedLane() : FMath::Clamp(Lane, 0, YJJLane::Count - 1);
 	Horde.HealTeam(EYJJTeam::Player, Broth.Heal);
-	ServedHP += Broth.HP;
-	ServedDamage += Broth.Damage;
+	// 그 길 적 앞줄 바로 앞에 쏟는다 (적이 없으면 아군 앞줄)
+	const FYJJLaneStats& Stats = Lanes[Lane];
+	const float Front = Stats.EnemyFront >= 0.f ? Stats.EnemyFront - T.SoupPourBack : FMath::Max(Stats.AllyFront, CampEdgeX + T.GateExit);
+	FPour& Pour = Pours.AddDefaulted_GetRef();
+	Pour.Pos = FVector2f(FMath::Clamp(Front, CampEdgeX + T.GateExit, FieldWidth - T.EnemySpawnInset), Horde.LaneCenter(Lane));
+	Pour.Left = SoupSoldiers();
+	Pour.Rate = Pour.Left / FMath::Max(T.SoupPourTime, KINDA_SMALL_NUMBER);
+	Pour.bGeneral = BrothStage == YJJData::Broth().Num() - 1 && HasRecipe();
+	AddEffect(EYJJEffectKind::SoupPour, Pour.Pos, T.SoupPourTime, T.SoupSplashRadius).Tag = BrothStage;
+	Horde.DamageArea(Pour.Pos, T.SoupSplashRadius, T.SoupSplashDamage * StageDef().HPScale, T.SoupSplashImpact, EYJJTeam::Enemy);
+	++ShakeRequests;
 	++Served;
 	BonesInPot = 0.f;
 	OverflowTime = 0.f;
 	LidAge = 0.f;
 	Sounds.Add(SoundPotOpen);
 	AddEvent(EYJJTalkTrigger::PotOpen, BrothStage);
-	UE_LOG(LogYJJWave, Display, TEXT("[Battle] 냄비: %s (체력 +%.0f%%, 공격력 +%.0f%%)"), *Broth.Id.ToString(), Broth.HP * 100.f, Broth.Damage * 100.f);
+	UE_LOG(LogYJJWave, Display, TEXT("[Battle] 냄비: %s, 길 %d 에 국물 병사 %d명 (%.0f초)"), *Broth.Id.ToString(), Lane, Pour.Left, Time);
 	return true;
 }
 
@@ -1012,10 +1126,6 @@ void FYJJBattle::StartLevel(int32 NewLevel)
 	{
 		SpawnEnemy(StageDef().MiniBoss, OpenLaneNear(Random.RandRange(0, YJJLane::Count - 1)));
 	}
-	if (Level > 1)
-	{
-		OfferCards();
-	}
 	AddEvent(EYJJTalkTrigger::WaveStart);
 	UE_LOG(LogYJJWave, Display, TEXT("[Battle] 스테이지 %d 웨이브 %d/%d 시작 (아군 %d, 적 %d, 금화 %.0f)"), Stage + 1, Level, NumWaves(), Horde.Num(EYJJTeam::Player), Horde.Num(EYJJTeam::Enemy), Gold.Get());
 }
@@ -1163,6 +1273,18 @@ void FYJJBattle::PropDown(const FVector2f& Where)
 	StallLevel = 0;
 	Gold += T.LineBreakGold * (Layer + 1);
 	AddEvent(EYJJTalkTrigger::LineBroken, Lane);
+	// 진지를 깬 보상: 마지막 겹이 아니면 그 자리에서 양념을 줍는다
+	if (Layer + 1 < LaneLayers[Lane])
+	{
+		if (bCardPending)
+		{
+			++CardsQueued;
+		}
+		else
+		{
+			OfferCards();
+		}
+	}
 	UE_LOG(LogYJJWave, Display, TEXT("[Battle] 방어선 무너짐: 길 %d %d겹 (모두 %d겹, %.0f초)"), Lane, Layer + 1, TotalBroken, Time);
 	if (!LaneOpen(Lane))
 	{
@@ -1558,6 +1680,11 @@ bool FYJJBattle::PickCard(int32 Choice)
 	AutoPickLeft = 0.f;
 	bPlayerPicked = false;
 	UE_LOG(LogYJJWave, Display, TEXT("[Battle] 카드: %s (%s)"), *YJJData::Cards()[Card].Id.ToString(), YJJData::CardGrades().IsValidIndex(Grade) ? *YJJData::CardGrades()[Grade].Id.ToString() : TEXT("-"));
+	if (CardsQueued > 0)
+	{
+		--CardsQueued;
+		OfferCards();
+	}
 	return true;
 }
 
@@ -1763,7 +1890,7 @@ void FYJJBattle::TickPlots(float Dt)
 		Sounds.Add(YJJData::Unit(Def.Unit).VoiceKey);
 		const int32 Count = SpawnCount(PlotIndex);
 		const int32 Cap = StageDef().AllyCap > 0 ? FMath::Min(StageDef().AllyCap, T.MaxUnitsPerTeam) : T.MaxUnitsPerTeam;
-		for (int32 Index = 0; Index < Count && Horde.Num(EYJJTeam::Player) < Cap; ++Index)
+		for (int32 Index = 0; Index < Count && Horde.Num(EYJJTeam::Player) - Horde.NumSoup() < Cap; ++Index)
 		{
 			const FVector2f Offset(Random.FRandRange(0.f, T.SpawnScatter), Random.FRandRange(-T.SpawnScatter, T.SpawnScatter));
 			const int32 Slot = Horde.Spawn(Def.Unit, EYJJTeam::Player, Plot.Pos + Offset, Stats);
@@ -1857,6 +1984,11 @@ void FYJJBattle::CollectRewards()
 			{
 				PropDown(Death.Pos);
 			}
+		}
+		else if (Death.bFaded)
+		{
+			AddEffect(EYJJEffectKind::SoupFade, Death.Pos, YJJData::Tune().SoupFadeTime, YJJData::Tune().SoupFadeSize);
+			continue;
 		}
 		else if (!Def.bHero && !Def.bCamp)
 		{

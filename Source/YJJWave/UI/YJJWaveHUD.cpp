@@ -186,6 +186,11 @@ TBitArray<> AYJJWaveHUD::BattleUnits() const
 	{
 		Add(Building.Unit);
 	}
+	// 국물 병사: 양념마다 한 종류
+	for (const FYJJPerkDef& Card : YJJData::Cards())
+	{
+		Add(Card.SoupUnit);
+	}
 	Add(Current->HeroDef().Unit);
 	TArray<int32> Skills = Current->HeroDef().Skills;
 	// 진급·강령·소환으로 판 중에 새로 나오는 유닛까지 따라간다
@@ -353,6 +358,7 @@ void AYJJWaveHUD::ResetBattleView()
 	bGroundReady = false;
 	bTreeOpen = false;
 	AimingSpell = INDEX_NONE;
+	bAimPot = false;
 	if (const FYJJBattle* Current = Battle())
 	{
 		// 고른 병영은 출전 병영 첫 칸부터
@@ -753,6 +759,11 @@ void AYJJWaveHUD::TakeDeaths()
 	for (const FYJJDeath& Death : Current->RecentDeaths)
 	{
 		const FYJJUnitDef& Def = YJJData::Look(Death.Look);
+		if (Death.bFaded)
+		{
+			// 국물 병사는 김만 남긴다
+			continue;
+		}
 		if (Death.Team == EYJJTeam::Enemy)
 		{
 			++ComboCount;

@@ -305,6 +305,7 @@ void FYJJGameDatabase::LoadBroth()
 		Stage.HP = Row.HP;
 		Stage.Damage = Row.Damage;
 		Stage.Heal = Row.Heal;
+		Stage.Soldiers = Row.Soldiers;
 		Stage.Color = FLinearColor::FromSRGBColor(FColor::FromHex(Row.Color));
 	});
 	Broth.StableSort([](const FYJJBrothStage& A, const FYJJBrothStage& B) { return A.Bones < B.Bones; });
@@ -1098,6 +1099,8 @@ void FYJJGameDatabase::LoadCards()
 		Def.FlavorKey = Row.FlavorKey;
 		Def.GradeScale = Row.GradeScale == TEXT("A") ? EYJJGradeScale::A : Row.GradeScale == TEXT("B") ? EYJJGradeScale::B : EYJJGradeScale::None;
 		Def.bLocked = Row.Unlock != 0;
+		Def.SoupUnit = Row.SoupUnit.IsEmpty() ? INDEX_NONE : FindUnit(Row.SoupUnit, TEXT("Cards.csv SoupUnit"));
+		Def.SoupCount = Row.SoupCount;
 		ReadEffects(TEXT("Cards.csv"), Name, Row, Def);
 	});
 }

@@ -357,6 +357,8 @@ struct FYJJBrothRow : public FTableRowBase
 	UPROPERTY() float Heal = 0.f;
 	UPROPERTY() FString Color;
 	UPROPERTY() FString Note;
+	/** 이 단계에서 열면 쏟아지는 국물 병사 수 */
+	UPROPERTY() int32 Soldiers = 0;
 };
 
 /** Boil.csv: 끓기 단계 (처치로 오르고 식는다) */
@@ -428,6 +430,9 @@ struct FYJJCardRow : public FYJJEffectRow
 	UPROPERTY() FString GradeScale;
 	/** 1 = 전리품으로 열어야 국자에 나온다 */
 	UPROPERTY() int32 Unlock = 0;
+	/** 넣으면 국물 병사가 이 유닛으로 나온다 (비우면 그대로)와 수 배율 */
+	UPROPERTY() FString SoupUnit;
+	UPROPERTY() float SoupCount = 1.f;
 };
 
 /** Loot.csv: 판 끝 전리품 */

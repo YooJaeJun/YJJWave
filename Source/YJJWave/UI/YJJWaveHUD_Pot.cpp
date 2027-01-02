@@ -1,4 +1,6 @@
 ﻿// 왕국의 마지막 냄비: 좌측 패널 솥 칸. 적을 쓰러뜨리면 뼈 숫자가 오르고, 오래 끓일수록 진해지고, 곰탕은 넘치기 전에 열어야 한다
+#include "Audio/YJJAudio.h"
+#include "CanvasItem.h"
 #include "CanvasTypes.h"
 #include "Data/YJJGameData.h"
 #include "Data/YJJLoc.h"
@@ -9,9 +11,109 @@
 
 void AYJJWaveHUD::OpenPot()
 {
+	FYJJBattle* Current = EditBattle();
+	if (!Current || !Current->CanOpenPot())
+	{
+		bAimPot = false;
+		return;
+	}
+	// 한 번 누르면 길을 고르고, 고르는 중에 또 누르면 가장 급한 길에 바로 붓는다
+	if (bAimPot)
+	{
+		PourPot(INDEX_NONE);
+		return;
+	}
+	bAimPot = true;
+	AimingSpell = INDEX_NONE;
+	FYJJAudio::Play(this, SoundSelect);
+}
+
+void AYJJWaveHUD::PourPot(int32 Lane)
+{
+	bAimPot = false;
 	if (FYJJBattle* Current = EditBattle())
 	{
-		Current->OpenPot();
+		Current->OpenPot(Lane);
+	}
+}
+
+void AYJJWaveHUD::DrawPotAim()
+{
+	const FYJJBattle* Current = Battle();
+	if (!bAimPot)
+	{
+		return;
+	}
+	if (!Current->CanOpenPot())
+	{
+		// 고르는 사이에 끓어 넘쳤다
+		bAimPot = false;
+		return;
+	}
+	const FYJJUILayout& L = UI();
+	const float LaneH = Current->FieldHeight / YJJLane::Count;
+	const float Left = Current->CampEdgeX;
+	const int32 Hover = IsMouseOverUI() ? Current->PressedLane() : Current->Horde.LaneOf(ScreenToWorld(MouseScreen()).Y);
+	for (int32 Lane = 0; Lane < YJJLane::Count; ++Lane)
+	{
+		const FVector2f TopLeft = WorldToScreen(FVector2f(Left, LaneH * Lane + L.PotLaneGap));
+		const FVector2f Size = FVector2f(Current->FieldWidth - Left, LaneH - L.PotLaneGap * Twice) * Zoom;
+		const float Alpha = Lane == Hover ? L.PotLaneHotAlpha + L.PotLanePulse * FMath::Sin(AnimClock * L.GlowSpeed) : L.PotLaneAlpha;
+		FCanvasTileItem Band(FVector2D(TopLeft.X, TopLeft.Y), FVector2D(Size.X, Size.Y), YJJUI::WithAlpha(YJJUI::Gold, Alpha));
+		Band.BlendMode = SE_BLEND_Translucent;
+		Canvas->DrawItem(Band);
+	}
+	const TGuardValue<bool> Style(bShopStyle, true);
+	DrawLabelCentered(YJJLoc::Get(TEXT("Pot.Lane")), WorldCenterVirtualX(), L.PotLaneTitleY, L.PotLaneTitle, YJJUI::ShopPaper, 0.f);
+	DrawLabelCentered(YJJLoc::Format(TEXT("Pot.LaneHint"), { Current->SoupSoldiers() }), WorldCenterVirtualX(), L.PotLaneTitleY + L.PotLaneTitle, L.SmallText, YJJUI::ShopPink, 0.f);
+}
+
+void AYJJWaveHUD::DrawPourPots()
+{
+	const FYJJBattle* Current = Battle();
+	const FYJJUILayout& L = UI();
+	const TConstArrayView<FYJJBrothStage> Broth = YJJData::Broth();
+	for (const FYJJEffect& Effect : Current->Effects)
+	{
+		if (Effect.Kind != EYJJEffectKind::SoupPour || !BuildingAtlas.Texture || !FxAtlas.Texture || !Broth.IsValidIndex(Effect.Tag))
+		{
+			continue;
+		}
+		const float T = FMath::Clamp(Effect.Age / FMath::Max(Effect.Life, KINDA_SMALL_NUMBER), 0.f, 1.f);
+		// 들어와 기울고(앞 1/5), 붓고, 다시 서며 빠진다(뒤 1/5)
+		const float In = FMath::Clamp(T / L.PourEdge, 0.f, 1.f);
+		const float Out = FMath::Clamp((1.f - T) / L.PourEdge, 0.f, 1.f);
+		const float Shown = FMath::Min(In, Out);
+		const float Size = L.PourPotSize * Zoom;
+		const FVector2f Sky = Effect.Pos - FVector2f(L.PourPotBack, L.PourHeight);
+		const FVector2f Pot = WorldToScreen(Sky);
+		const FVector2f Ground = WorldToScreen(Effect.Pos);
+		const FLinearColor Color = Broth[Effect.Tag].Color;
+		{
+			// 국물 기둥과 바닥에 번지는 물살, 김
+			const int32 Drops = FMath::RoundToInt(L.PourDrops);
+			const int32 Puffs = FMath::RoundToInt(L.PourPuffs);
+			const FYJJQuadBatch Batch = BeginPointBatch(Canvas->Canvas, FxAtlas.Texture, Drops + Puffs + 1);
+			const FVector2f Wave(Effect.Radius * Twice * Zoom * FMath::Lerp(Half, L.PourWaveGrow, T), Effect.Radius * Zoom * FMath::Lerp(Half, 1.f, T));
+			AddQuad(Batch, Ground - Wave * Half, Wave, FxAtlas.UV(FMath::RoundToInt(L.FxBroth)), FxAtlas.CellUV, YJJUI::WithAlpha(Color, L.PourWaveAlpha * Out), false);
+			const FVector2f Mouth = Pot + FVector2f(Size * L.PourMouthX, Size * L.PourMouthY);
+			for (int32 Drop = 0; Drop < Drops; ++Drop)
+			{
+				const float Fall = FMath::Frac(static_cast<float>(Drop) / Drops + AnimClock * L.PourSpeed);
+				const FVector2f At = FMath::Lerp(Mouth, Ground, FVector2f(FMath::Sqrt(Fall), Fall * Fall));
+				const float Blob = Size * L.PourBlob * FMath::Lerp(1.f, L.PourBlobEnd, Fall) * Shown;
+				AddQuad(Batch, At - FVector2f(Blob * Half, Blob), FVector2f(Blob, Blob * Twice), FxAtlas.UV(FMath::RoundToInt(L.FxBroth)), FxAtlas.CellUV, Color, false);
+			}
+			for (int32 Puff = 0; Puff < Puffs; ++Puff)
+			{
+				const float Rise = FMath::Frac(AnimClock + static_cast<float>(Puff) / Puffs);
+				const float Steam = Effect.Radius * L.PourSteam * Zoom * FMath::Lerp(Half, 1.f, Rise);
+				const FVector2f At = Ground + FVector2f(FMath::Sin(Puff * FullTurn / Puffs) * Effect.Radius, -Effect.Radius * Rise) * Zoom;
+				AddQuad(Batch, At - FVector2f(Steam * Half), FVector2f(Steam), FxAtlas.UV(FMath::RoundToInt(L.FxSteam)), FxAtlas.CellUV, YJJUI::WithAlpha(FLinearColor::White, L.PotSteamAlpha * FMath::Sin(Rise * UE_PI)), false);
+			}
+		}
+		const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, BuildingAtlas.Texture, 1);
+		AddQuadRotated(Batch, Pot - FVector2f(0.f, (1.f - Shown) * Size), FVector2f(Size), L.PourTilt * Shown, BuildingAtlas.UV(FMath::RoundToInt(L.PotCell), 0), BuildingAtlas.CellUV, YJJUI::WithAlpha(FLinearColor::White, Shown), false);
 	}
 }
 
@@ -382,8 +484,20 @@ void AYJJWaveHUD::DrawPotTooltip()
 	for (int32 Index = 0; Index < Broth.Num(); ++Index)
 	{
 		const FYJJBrothStage& Row = Broth[Index];
-		const FString Text = YJJLoc::Format(TEXT("Pot.Row"), { YJJLoc::Get(Row.NameKey), FMath::RoundToInt(Row.Bones), FMath::RoundToInt(Row.HP * Percent), FMath::RoundToInt(Row.Heal * Percent) });
+		const FString Text = YJJLoc::Format(TEXT("Pot.Row"), { YJJLoc::Get(Row.NameKey), FMath::RoundToInt(Row.Bones), Row.Soldiers, FMath::RoundToInt(Row.Heal * Percent) });
 		Lines.Emplace(Text, Index == Stage ? YJJUI::ShopPink : YJJUI::ShopDimPaper);
+	}
+	TArray<int32> Kinds;
+	float CountScale = 1.f;
+	Current->SoupKinds(Kinds, CountScale);
+	TArray<FString> KindNames;
+	for (const int32 Kind : Kinds)
+	{
+		KindNames.Add(YJJLoc::Get(YJJData::Unit(Kind).NameKey));
+	}
+	for (const FString& Wrapped : WrapText(YJJLoc::Format(TEXT("Pot.Kinds"), { FString::Join(KindNames, ListSeparator) }), L.SmallText, W - Pad * Twice))
+	{
+		Lines.Emplace(Wrapped, YJJUI::ShopPink);
 	}
 	for (const FString& Wrapped : WrapText(YJJLoc::Format(TEXT("Pot.Warn"), { FMath::RoundToInt(YJJData::Tune().PotOverflowTime) }), L.SmallText, W - Pad * Twice))
 	{
@@ -391,7 +505,7 @@ void AYJJWaveHUD::DrawPotTooltip()
 	}
 	if (Current->BrothServed() > 0)
 	{
-		Lines.Emplace(YJJLoc::Format(TEXT("Pot.Served"), { Current->BrothServed(), FMath::RoundToInt(Current->BrothHP() * Percent), FMath::RoundToInt(Current->BrothDamage() * Percent) }), YJJUI::ShopPaper2);
+		Lines.Emplace(YJJLoc::Format(TEXT("Pot.Served"), { Current->BrothServed(), Current->SoupPoured() }), YJJUI::ShopPaper2);
 	}
 
 	// 솥 판 위쪽에 띄운다 (마우스가 아래쪽이라 아래로는 자리가 없다)

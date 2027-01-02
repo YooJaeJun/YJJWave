@@ -901,3 +901,25 @@ CardFlavorStep,25,양념 맛 줄 사이
 CardCutGap,12,양념 식권 뜯는 선 위아래 여백
 CardEffect,27,양념 효과 글자
 CardEffectStep,34,양념 효과 줄 사이
+PotLaneGap,14,냄비 길 고르기: 띠 위아래 여백 (월드)
+PotLaneAlpha,0.1,냄비 길 고르기: 띠 진하기
+PotLaneHotAlpha,0.32,냄비 길 고르기: 마우스가 있는 길 진하기
+PotLanePulse,0.08,냄비 길 고르기: 그 길이 숨쉬듯 밝아지는 폭
+PotLaneTitleY,150,냄비 길 고르기: 안내 글자 높이
+PotLaneTitle,44,냄비 길 고르기: 안내 큰 글자
+PourPotSize,520,하늘 냄비: 크기 (월드)
+PourPotBack,190,하늘 냄비: 떨어지는 자리보다 왼쪽으로
+PourHeight,430,하늘 냄비: 떠 있는 높이
+PourTilt,1.15,하늘 냄비: 기우는 각도 (라디안)
+PourEdge,0.18,하늘 냄비: 들어오고 빠지는 시간 몫
+PourMouthX,0.24,하늘 냄비: 국물이 나오는 입 가로 (크기 비율)
+PourMouthY,-0.02,하늘 냄비: 국물이 나오는 입 세로
+PourDrops,26,국물 기둥: 덩어리 수
+PourSpeed,2.2,국물 기둥: 떨어지는 빠르기
+PourBlob,0.16,국물 기둥: 덩어리 크기 (냄비 크기 비율)
+PourBlobEnd,1.7,국물 기둥: 바닥에서 퍼지는 배율
+PourWaveGrow,1.9,바닥 물살: 가로로 번지는 배율
+PourWaveAlpha,0.75,바닥 물살: 진하기
+PourPuffs,7,국물 김 수
+PourSteam,0.9,국물 김 크기 (반지름 비율)
+SoupFadeAlpha,0.8,국물 병사가 사라질 때 김 진하기

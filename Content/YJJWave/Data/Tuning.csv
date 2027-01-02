@@ -244,3 +244,13 @@ FlankShare,0.3,옆구리: 무너진 길 적 중 옆 길로 꺾여 드는 몫
 FlankWallShare,0.14,옆구리: 그 길 적 앞줄이 성벽에서 전장 너비 × 이 값 안까지 왔을 때만
 FlankGap,120,옆구리: 적 앞줄이 옆 길 아군 앞줄보다 이만큼 성벽 쪽이면 터진다
 HeroLaneTime,10,영웅 AI: 몇 초마다 지킬 길을 다시 고르나
+SoupLife,20,국물 병사가 사는 시간 (초). 지나면 김이 되어 사라진다
+SoupPourTime,1.4,냄비가 기울어 국물 병사가 다 쏟아지기까지
+SoupPourBack,260,국물이 떨어지는 자리: 그 길 적 앞줄에서 이만큼 성 쪽
+SoupPourSpread,150,국물 병사가 튀어나오는 둘레 반지름
+SoupSurge,520,국물 병사가 물살을 타고 밀려 나가는 힘
+SoupSplashRadius,230,국물이 떨어지는 순간 적을 밀쳐 내는 반지름
+SoupSplashDamage,16,그때 한 번 피해 (스테이지 체력 배율을 곱한다)
+SoupSplashImpact,7.5,그때 공격강도
+SoupFadeTime,0.7,국물 병사가 김이 되어 사라지는 연출 시간
+SoupFadeSize,70,사라질 때 김 크기

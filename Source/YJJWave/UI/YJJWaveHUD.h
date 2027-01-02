@@ -389,6 +389,14 @@ private:
 	void DrawSpellTooltip();
 	/** 냄비 뚜껑 열기 (클릭·Q) */
 	void OpenPot();
+	/** 길 고르기 중인 냄비를 그 길에 붓는다 (INDEX_NONE = 가장 급한 길) */
+	void PourPot(int32 Lane);
+	/** 냄비를 부을 길 고르기: 길 셋을 밝히고 마우스가 있는 길을 더 밝힌다 */
+	void DrawPotAim();
+	/** 하늘에서 기울어진 냄비와 쏟아지는 국물 */
+	void DrawPourPots();
+	/** 냄비를 부을 길을 고르는 중 */
+	bool bAimPot = false;
 	// 말풍선 대화 (Dialogues.csv): 판 사건을 듣고 조건이 맞는 대화를 한 판에 한 번
 	void TakeEvents();
 	bool TalkMatches(const FYJJTalk& Talk, const FYJJBattleEvent& Event) const;

@@ -916,9 +916,10 @@ void AYJJWaveHUD::HandleMouseDown(bool bRight)
 	const FVector2f Mouse = MouseScreen();
 	if (bRight)
 	{
-		if (AimingSpell != INDEX_NONE || RingPlot != INDEX_NONE)
+		if (AimingSpell != INDEX_NONE || RingPlot != INDEX_NONE || bAimPot)
 		{
 			AimingSpell = INDEX_NONE;
+			bAimPot = false;
 			RingPlot = INDEX_NONE;
 			return;
 		}
@@ -1216,6 +1217,11 @@ void AYJJWaveHUD::ClickWorld()
 		return;
 	}
 	const FVector2f World = ScreenToWorld(MouseScreen());
+	if (bAimPot)
+	{
+		PourPot(Current->Horde.LaneOf(World.Y));
+		return;
+	}
 	if (AimingSpell != INDEX_NONE)
 	{
 		Current->Cast(static_cast<EYJJSpell>(AimingSpell), World);
@@ -1358,9 +1364,9 @@ void AYJJWaveHUD::HandleKey(const FKey& Key)
 	else if (Key == EKeys::Escape)
 	{
 		// ESC: 열린 것을 닫고, 아무것도 없으면 옵션을 연다
-		if (bOptionsOpen || bTreeOpen || AimingSpell != INDEX_NONE || BuyPopupFor != INDEX_NONE || RingPlot != INDEX_NONE)
+		if (bOptionsOpen || bTreeOpen || bAimPot || AimingSpell != INDEX_NONE || BuyPopupFor != INDEX_NONE || RingPlot != INDEX_NONE)
 		{
-			bOptionsOpen = bTreeOpen = false;
+			bOptionsOpen = bTreeOpen = bAimPot = false;
 			AimingSpell = INDEX_NONE;
 			BuyPopupFor = INDEX_NONE;
 			RingPlot = INDEX_NONE;
@@ -1419,6 +1425,7 @@ void AYJJWaveHUD::PressSpell(EYJJSpell Spell)
 	{
 		// 조준 상태로: 전장을 클릭한 자리에 떨어진다 (같은 주문을 다시 누르면 취소, 오른쪽 클릭·ESC도 취소)
 		AimingSpell = AimingSpell == Index || !Current->CanCast(Spell) ? INDEX_NONE : Index;
+		bAimPot = false;
 	}
 }
 
