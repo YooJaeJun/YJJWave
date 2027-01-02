@@ -101,6 +101,7 @@ FxImpactFirst,32,Fx 칸: 타격 터짐 첫 프레임
 FxSlashFirst,40,Fx 칸: 붓 휘두르기 첫 프레임 (오른쪽으로 쓴다)
 FxBlastFirst,48,Fx 칸: 유성 폭발 첫 프레임
 FxPillarFirst,56,Fx 칸: 땅에서 솟는 빛기둥 첫 프레임
+FxInkBlastFirst,72,Fx 칸: 그릇이 떨어진 자리에 솟는 먹 기둥 첫 프레임
 PillarScale,2.2,빛기둥 크기 (스킬 반경 배율)
 PillarBase,0.8,빛기둥 그림에서 바닥 높이 (위에서부터 비율)
 SlashScale,2.4,초승달 크기 (휘두르기 반경 배율)
@@ -320,6 +321,12 @@ BurnFlickerSpeed,10,불꽃이 널름거리는 빠르기 (초당 장)
 BurnGroundScale,2.3,달아오른 땅 너비 (반경 배율)
 BurnGrowShare,0.06,불바다 처음 이 비율 동안 확 일어난다
 BurnFadeShare,0.2,불바다 끝 무렵 이 비율 동안 사그라든다
+FxBowl,70,Fx 칸: 하늘에서 떨어지는 짜장면 그릇
+FxPuddle,71,Fx 칸: 짜장 웅덩이
+BowlDrawSize,250,떨어지는 그릇 그림 크기 (월드)
+BowlFallHeight,900,그릇이 떨어지기 시작하는 높이
+PuddleSpreadTime,0.35,웅덩이가 다 퍼지기까지
+PuddleStart,0.35,웅덩이 처음 크기 (다 퍼졌을 때 배율)
 GroundSquash,0.55,바닥 원을 눌러 보이는 세로 비율
 MeteorOffsetX,260,운석이 떨어지기 시작하는 x 차이
 MeteorFallHeight,700,운석이 떨어지기 시작하는 높이

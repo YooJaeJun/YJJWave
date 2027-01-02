@@ -337,6 +337,7 @@ enum class EYJJAnim : uint8
 	Corpse,
 	Idle,
 	Death,   // 쓰러지는 동작 (Anims.csv 에 있는 유닛만)
+	Dash,    // 내달리는 동작 (돌격·돌진 스킬, Anims.csv 에 있는 영웅만)
 	Count
 };
 
@@ -455,7 +456,7 @@ struct FYJJUnitDef
 	float BigCell = 0.f;        // 큰 유닛 그림 칸 크기 (Big_이름.png)
 	int32 BigSub = 1;           // 큰 유닛 중간 프레임 수
 	float ShadowW = 0.f;        // 그림자 너비 (그림 크기 비율, 0 = UILayout 기본)
-	int32 SwingFx = 0;          // 큰 휘두르기 효과 Fx 첫 프레임 (0 = 붓 초승달 UILayout FxSlashFirst)
+	int32 SwingFx = 0;          // 큰 휘두르기 효과 Fx 첫 프레임 (0 = 붓 초승달 UILayout FxSlashFirst, -1 = 공격 그림에 이미 있어 따로 없음)
 	FLinearColor SwingTint = FLinearColor::White; // 휘두르기 효과 색
 	float FootX = 0.5f;         // 그림 칸에서 발 가운데 가로 위치 (오른쪽 보는 그림 기준)
 	float FootY = 0.f;          // 그림 칸에서 발 세로 위치 (0 = UILayout FootAnchor)
@@ -531,6 +532,10 @@ struct FYJJSkillDef
 	EYJJSkillKind Kind = EYJJSkillKind::Area;
 	int32 SummonUnit = INDEX_NONE;   // 쓸 때 둘레에 불러내는 유닛
 	int32 SummonCount = 0;
+	int32 SummonLook = INDEX_NONE;   // 불러낸 유닛의 모습 (YJJData::Look, 없으면 섞여 나온다)
+	float DashSpeed = 0.f;    // 때리는 동안 내달리는 속도 (0 = 제자리)
+	float SlowScale = 1.f;    // 남는 웅덩이를 밟은 적의 이동·공격 속도 배율
+	float SlowTime = 0.f;     // 웅덩이가 남는 시간 (0 = 없음)
 };
 
 /** Buildings.csv 한 줄 */

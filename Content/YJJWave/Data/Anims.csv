@@ -132,3 +132,11 @@ BearChief_Dazed,BearChief,Dazed,56,8,5 5 6 5 5 5 6 5,30,
 BearChief_Idle,BearChief,Idle,64,12,4 4 4 4 4 4 4 4 2 2 6 6,30,
 BearChief_Death,BearChief,Death,76,20,1 1 2 3 3 3 3 2 2 1 1 2 2 2 2 3 4 7 27 1,30,
 BearChief_Corpse,BearChief,Corpse,95,1,,,
+HeroBolt_Walk,HeroBolt,Walk,0,28,1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1,,번개 (Tools/Art/Cast/bake_hero.py)
+HeroBolt_Attack,HeroBolt,Attack,28,32,2 2 1 1 2 2 2 3 3 1 1 1 1 1 1 1 1 1 2 2 2 2 2 1 1 2 1 1 1 1 1 2,,번개 (Tools/Art/Cast/bake_hero.py)
+HeroBolt_Hit,HeroBolt,Hit,60,8,1 1 2 2 2 2 2 2,30,번개 (Tools/Art/Cast/bake_hero.py)
+HeroBolt_Dazed,HeroBolt,Dazed,68,10,3 3 3 3 3 3 3 3 3 3,30,번개 (Tools/Art/Cast/bake_hero.py)
+HeroBolt_Idle,HeroBolt,Idle,78,20,3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3,30,번개 (Tools/Art/Cast/bake_hero.py)
+HeroBolt_Death,HeroBolt,Death,98,20,4 3 3 2 2 3 3 2 2 2 2 2 2 2 3 4 5 6 13 1,30,번개 (Tools/Art/Cast/bake_hero.py)
+HeroBolt_Corpse,HeroBolt,Corpse,117,1,,,번개 (Tools/Art/Cast/bake_hero.py)
+HeroBolt_Dash,HeroBolt,Dash,118,12,1 1 1 1 1 1 1 1 1 1 1 1,30,번개 (Tools/Art/Cast/bake_hero.py)

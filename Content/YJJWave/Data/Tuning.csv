@@ -178,6 +178,7 @@ HeroRespawnTime,8,영웅이 쓰러지면 다시 나오기까지
 AttackStrikeShare,0.5,공격 동작 중 이 비율에서 맞는다 (휘두르기 전에 맞지 않게)
 SkillRaiseShare,0.7,스킬 기 모으기: 맞기 전 동작의 이만큼을 천천히 들어 올리는 데 쓴다
 SkillSlamPower,10,스킬 기 모으기: 클수록 마지막에 홱 내려친다
+SkillDashCrouch,0.1,돌진 스킬: 기를 모으는 동안 공격 동작의 이 비율까지만 (움츠리기)
 VictoryDelay,3,적을 다 쓰러뜨린 뒤 결과 창까지 (쓰러지는 연출을 보여 준다)
 StarThreeHealth,0.7,이겼을 때 성벽 체력이 이 비율 이상이면 별 3개
 StarTwoHealth,0.4,이 비율 이상이면 별 2개 (아래면 1개)

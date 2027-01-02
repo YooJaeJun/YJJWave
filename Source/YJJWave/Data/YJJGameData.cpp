@@ -115,9 +115,9 @@ void FYJJGameDatabase::Load()
 	FillNameValues(TEXT("UILayout.csv"), FYJJUILayout::StaticStruct(), &Layout);
 	LoadUnits();
 	LoadAnims();
+	LoadLooks();
 	LoadSkills();
 	LoadHeroes();
-	LoadLooks();
 	LoadBuildings();
 	LoadRegions();
 	LoadStages();
@@ -469,6 +469,7 @@ void FYJJGameDatabase::LoadAnims()
 		{ FMath::RoundToInt(L.AnimCorpse), 1 },
 		{ FMath::RoundToInt(L.AnimIdleFirst), FMath::RoundToInt(L.AnimIdleFrames) },
 		{ 0, 0 },
+		{ 0, 0 },
 	};
 	static_assert(UE_ARRAY_COUNT(Defaults) == static_cast<int32>(EYJJAnim::Count), "UILayout 기본 동작 칸이 EYJJAnim 과 맞아야 한다");
 	static_assert(UE_ARRAY_COUNT(AnimActionNames) == static_cast<int32>(EYJJAnim::Count), "Anims.csv 동작 이름이 EYJJAnim 과 맞아야 한다");
@@ -642,6 +643,14 @@ void FYJJGameDatabase::LoadSkills()
 		Def.Recover = FMath::Max(Row.Recover, 0.f);
 		Def.AutoCount = FMath::Max(Row.AutoCount, 1);
 		Def.bUltimate = Row.Ultimate != 0;
+		Def.DashSpeed = FMath::Max(Row.DashSpeed, 0.f);
+		Def.SlowScale = FMath::Clamp(Row.SlowScale, 0.f, 1.f);
+		Def.SlowTime = FMath::Max(Row.SlowTime, 0.f);
+		Def.SummonLook = Row.SummonLook.IsEmpty() ? INDEX_NONE : Looks.IndexOfByPredicate([&Row](const FYJJUnitDef& Look) { return Look.Id == FName(*Row.SummonLook); });
+		if (!Row.SummonLook.IsEmpty() && (Def.SummonUnit == INDEX_NONE || !Units[Def.SummonUnit].LookPicks.ContainsByPredicate([&Def](const FYJJLookPick& Choice) { return Choice.Look == Def.SummonLook; })))
+		{
+			Problem(FString::Printf(TEXT("Skills.csv %s: %s 에게 %s 모습이 없다 (Looks.csv)"), *Name.ToString(), *Row.Summon, *Row.SummonLook));
+		}
 		const int32 KindIndex = Algo::IndexOf(SkillKindNames, Row.Kind);
 		Def.Kind = KindIndex != INDEX_NONE ? static_cast<EYJJSkillKind>(KindIndex) : EYJJSkillKind::Area;
 		if (KindIndex == INDEX_NONE)

@@ -47,6 +47,7 @@ public:
 private:
 	static TAutoConsoleVariable<float> FilmFrom;
 	static TAutoConsoleVariable<int32> FilmStage;
+	static TAutoConsoleVariable<FString> TestHero;
 	static TAutoConsoleVariable<float> FilmZoom;
 	static TAutoConsoleVariable<float> FilmUltimate;
 	/** 녹화 화면: 영웅을 따라간다. 확인용 사진과 배속 확인은 하지 않는다 */

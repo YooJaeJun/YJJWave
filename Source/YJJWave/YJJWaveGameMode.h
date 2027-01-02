@@ -72,6 +72,8 @@ public:
 	/** 출전할 영웅 (월드맵 영웅 고르기) */
 	/** 열린 영웅만 고를 수 있다 */
 	void SetHero(const FName& Hero);
+	/** 시험: 아직 합류하지 않은 영웅도 열고 고른다 */
+	void ForceHero(const FName& Hero);
 	/** 월드맵 병영 창: 출전 병영에 넣거나 뺀다 */
 	void ToggleLoadout(int32 Building);
 	/** 월드맵 도감: 판 시작에 낼 대표 요리 */

@@ -22,6 +22,7 @@ FYJJAutoPilot::FYJJAutoPilot(AYJJWaveGameMode* InMode, float InDuration, float I
 
 TAutoConsoleVariable<float> FYJJAutoPilot::FilmFrom(TEXT("yjj.FilmFrom"), 0.f, TEXT("전투 녹화: 판 시간 몇 초부터 모든 장면을 남길지 (0이면 안 한다)"));
 TAutoConsoleVariable<int32> FYJJAutoPilot::FilmStage(TEXT("yjj.FilmStage"), 1, TEXT("전투 녹화: 몇 번째 스테이지"));
+TAutoConsoleVariable<FString> FYJJAutoPilot::TestHero(TEXT("yjj.TestHero"), TEXT(""), TEXT("시험: 봇이 늘 이 영웅으로 나간다 (Heroes.csv 이름, 비면 스테이지마다 돌아가며)"));
 TAutoConsoleVariable<float> FYJJAutoPilot::FilmZoom(TEXT("yjj.FilmZoom"), 1.1f, TEXT("전투 녹화: 확대"));
 
 TAutoConsoleVariable<float> FYJJAutoPilot::FilmUltimate(TEXT("yjj.FilmUltimate"), 0.f, TEXT("전투 녹화: 찍기 시작하고 몇 초 뒤에 영웅이 궁극기를 쓸지 (0이면 봇에게 맡긴다)"));
@@ -51,6 +52,11 @@ void FYJJAutoPilot::Film(FYJJBattle& Battle, AYJJWaveHUD* HUD, float RealDeltaSe
 
 void FYJJAutoPilot::PickHeroFor(int32 Stage)
 {
+	if (const FString Forced = TestHero.GetValueOnGameThread(); !Forced.IsEmpty())
+	{
+		Mode->ForceHero(FName(*Forced));
+		return;
+	}
 	// 준비 중인 영웅은 목록 맨 뒤에 있고 출전하지 못한다
 	const int32 Count = YJJData::Heroes().FilterByPredicate([](const FYJJHeroDef& Hero) { return !Hero.bSoon; }).Num();
 	if (Count > 0 && IsFilming())

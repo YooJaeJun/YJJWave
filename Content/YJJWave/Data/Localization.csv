@@ -310,7 +310,13 @@ Unit.HeroCook,요리사 대장,Chef,영웅
 Unit.HeroPot,냄비 투척꾼,Potter,영웅
 Unit.HeroSpice,양념 포수,Gunner,영웅
 Unit.HeroBone,해골 왕,Skull King,영웅 (준비 중)
-Unit.HeroBolt,번개,Bungae,영웅 (준비 중). 번개 배달
+Unit.HeroBolt,번개,Bungae,영웅. 번개 배달
+Skill.BoltDash,총알 배달,Express Delivery,번개 스킬
+Skill.BoltBowl,곱빼기 투하,Double Portion,번개 스킬
+Skill.BoltDumpling,서비스 군만두,Free Dumplings,번개 스킬
+SkillDesc.BoltDash,철가방을 타고 한 줄로 돌진하며 적을 밀어낸다.,Rides the box in a straight line and shoves everyone aside.,
+SkillDesc.BoltBowl,거대한 짜장면이 떨어진다. 웅덩이를 밟은 적은 느려진다.,Drops a giant noodle bowl. The puddle slows.,
+SkillDesc.BoltDumpling,서비스로 만두 졸병 {0}명이 튀어나온다.,{0} dumpling grunts pop out on the house.,{0} = 나오는 수
 HeroDesc.Hero,"칼 든 졸병 출신. 둘레를 쓸고, 땅을 찍고, 졸병을 부른다.","A grunt with a sword. Sweeps, slams, and calls grunts.",
 HeroDesc.HeroCook,국자 하나로 전장을 휘젓는다. 방패병 배식 행렬을 부른다.,Stirs the battlefield with a ladle. Calls a line of shieldbearers.,
 HeroDesc.HeroPot,폭탄을 던지고 냄비를 터뜨린다. 한 방이 제일 세다.,Throws bombs and blows up pots. Hardest single hit.,

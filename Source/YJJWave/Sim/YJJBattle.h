@@ -40,6 +40,7 @@ enum class EYJJEffectKind : uint8
 	SkillText,    // 싹쓸이 글자 (Power = 쓰러뜨린 수)
 	DamageNumber, // 영웅·보스 타격 피해 숫자 (Power = 피해, Side 1 아군이 때림 -1 적이 때림)
 	SoupFall,     // 솥단지 투석대가 던진 국물이 날아가는 중 (From → Pos, 끝나면 터진다. Power = 피해, Side = 최대 마리)
+	Puddle,       // 하늘에서 떨어진 그릇과 짜장 웅덩이 (Power = 밟은 적의 속도 배율, Life 동안)
 	AceFallen,    // 에이스가 쓰러진 자리에서 별이 떠오름 (Power = 평생 처치, Tag = 이름 번호 + 1)
 };
 
@@ -61,7 +62,7 @@ struct FYJJEffect
 	float Side = 0.f;
 	/** SoupFall: 던진 자리 */
 	FVector2f From = FVector2f::ZeroVector;
-	/** AceFallen: 이름 번호 + 1 */
+	/** AceFallen: 이름 번호 + 1. SkillWarn: 1 이면 하늘에서 그릇이 떨어진다 */
 	int32 Tag = 0;
 };
 
@@ -429,10 +430,10 @@ private:
 	float OverflowAge = -1.f;
 	// 방어선·진지 (적은 길마다 살아 있는 맨 앞 겹 뒤에서 나온다, 다 무너지면 승리)
 	TArray<FYJJLineProp> LineProps;
-	int32 LaneLayers[YJJLane::Count] = {};
 	/** 아군 전선이 한참 지나친 채 남은 진지 (LineProps 번호, 없으면 INDEX_NONE). 부서질 때까지 그대로 */
 	int32 LeftBehind = INDEX_NONE;
 	void TickLeftBehind();
+	int32 LaneLayers[YJJLane::Count] = {};
 	int32 LaneBroken[YJJLane::Count] = {};
 	float LastBreakTime = 0.f;
 	float FlankTimer = 0.f;

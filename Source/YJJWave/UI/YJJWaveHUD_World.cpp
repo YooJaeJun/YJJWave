@@ -75,6 +75,19 @@ void AYJJWaveHUD::DrawBurnGround()
 	const int32 Frames = FMath::Max(FMath::RoundToInt(L.FxFlameFrames), 1);
 	for (const FYJJEffect& Effect : Current->Effects)
 	{
+		if (Effect.Kind == EYJJEffectKind::Puddle)
+		{
+			// 떨어진 그릇 하나가 서 있고 (병사와 앞뒤로 겹친다) 둘레로 짜장이 퍼진다
+			const float Left = (1.f - Effect.Age / FMath::Max(Effect.Life, KINDA_SMALL_NUMBER)) / FMath::Max(L.BurnFadeShare, KINDA_SMALL_NUMBER);
+			const float Spread = FMath::Min(Effect.Age / FMath::Max(L.PuddleSpreadTime, KINDA_SMALL_NUMBER), 1.f);
+			const FVector2f Size = FVector2f(1.f, L.GroundSquash) * Effect.Radius * Twice * FMath::Lerp(L.PuddleStart, 1.f, FMath::Sqrt(Spread)) * Zoom;
+			AddQuad(Batch, WorldToScreen(Effect.Pos) - Size * Half, Size, FxAtlas.UV(FMath::RoundToInt(L.FxPuddle)), FxAtlas.CellUV, YJJUI::WithAlpha(FLinearColor::White, FMath::Clamp(Left, 0.f, 1.f)), false);
+			FYJJFlame& Bowl = Flames.AddDefaulted_GetRef();
+			Bowl.Foot = Effect.Pos;
+			Bowl.Size = L.BowlDrawSize * FMath::Clamp(Left, 0.f, 1.f);
+			Bowl.Cell = FMath::RoundToInt(L.FxBowl);
+			continue;
+		}
 		if (Effect.Kind != EYJJEffectKind::Burn)
 		{
 			continue;
@@ -1283,6 +1296,12 @@ int32 AYJJWaveHUD::PickFrame(const FYJJHordeView& Horde, int32 Slot, float* OutS
 	{
 		// 적 진지는 건물: 숨쉬기·맞기 칸으로 흔들면 땅에서 떠 보인다 → 늘 첫 칸 (맞을 때 눌림은 발을 붙인 채 UnitRect 가)
 	}
+	else if (Slot == Horde.Dasher && AnimFor(Def, EYJJAnim::Dash).Frames > 0)
+	{
+		// 내달리는 중 (Dash 동작이 있는 영웅만, 없으면 걷기)
+		Action = EYJJAnim::Dash;
+		Fraction = FMath::Frac(AnimClock / AnimFor(Def, Action).CycleSeconds(L.AnimIdleFps));
+	}
 	else if (Horde.Knock[Slot] >= L.AnimDazedImpulse)
 	{
 		// 세게 밀려 휘청 (헤벌레)
@@ -1497,6 +1516,11 @@ void AYJJWaveHUD::DrawEffects()
 			// 영웅마다 다른 휘두르기: 칼 붓 초승달, 국자 먹 튀김, 냄비 먼지 쾅, 양념 붉은 먼지 (Units.csv SwingFx·SwingTint)
 			const int32 SwingType = FMath::RoundToInt(Effect.Side);
 			const bool bHasType = SwingType >= 0 && SwingType < YJJData::Units().Num();
+			// 공격 그림 안에 이미 폭발이 그려진 영웅은 따로 터뜨리지 않는다
+			if (bHasType && YJJData::Unit(SwingType).SwingFx < 0)
+			{
+				break;
+			}
 			const float SwingFirst = bHasType && YJJData::Unit(SwingType).SwingFx > 0 ? static_cast<float>(YJJData::Unit(SwingType).SwingFx) : UI().FxSlashFirst;
 			const FLinearColor SwingTint = bHasType ? YJJData::Unit(SwingType).SwingTint : FLinearColor::White;
 			const float Size = Effect.Radius * (bHasType && YJJData::Unit(SwingType).SwingFx > 0 ? UI().SwingFxScale : UI().SlashScale) * Zoom;
@@ -1515,6 +1539,13 @@ void AYJJWaveHUD::DrawEffects()
 			AddQuad(Batch, Ground - FVector2f(Full * Half), FVector2f(Full), FxAtlas.UV(FMath::RoundToInt(UI().FxRing)), FxAtlas.CellUV, YJJUI::WithAlpha(Color, UI().SkillWarnAlpha), false);
 			const float Inner = Full * T;
 			AddQuad(Batch, Ground - FVector2f(Inner * Half), FVector2f(Inner), FxAtlas.UV(FMath::RoundToInt(UI().FxRing)), FxAtlas.CellUV, YJJUI::WithAlpha(Color, FMath::Lerp(UI().SkillWarnFillAlpha, UI().SkillWarnFillMax, T)), false);
+			if (Effect.Tag > 0)
+			{
+				// 하늘에서 그릇이 점점 빠르게 떨어져 원이 다 찰 때 땅에 닿는다
+				const float Size = UI().BowlDrawSize * Zoom;
+				const FVector2f Foot = WorldToScreen(Effect.Pos - FVector2f(0.f, UI().BowlFallHeight * (1.f - T * T)));
+				AddQuad(Batch, Foot - FVector2f(Size * Half, Size * UI().BurnFoot), FVector2f(Size), FxAtlas.UV(FMath::RoundToInt(UI().FxBowl)), FxAtlas.CellUV, FLinearColor::White, false);
+			}
 			break;
 		}
 		case EYJJEffectKind::SkillBlast:
@@ -1522,15 +1553,19 @@ void AYJJWaveHUD::DrawEffects()
 			const FLinearColor Color = Effect.Side < 0.f ? YJJUI::Bad : FLinearColor::White;
 			const float Open = FMath::Sqrt(T);
 			const float Size = Effect.Radius * Twice * Zoom * FMath::Lerp(UI().SkillBlastStart, UI().SkillBlastEnd, Open);
-			AddQuad(Batch, Ground - FVector2f(Size * Half), FVector2f(Size), FxAtlas.UV(FMath::RoundToInt(UI().FxRing)), FxAtlas.CellUV, YJJUI::WithAlpha(Color, 1.f - T), false);
-			if (Effect.Power <= 0.f)
+			const bool bInk = Effect.Tag > 0;
+			if (!bInk)
+			{
+				AddQuad(Batch, Ground - FVector2f(Size * Half), FVector2f(Size), FxAtlas.UV(FMath::RoundToInt(UI().FxRing)), FxAtlas.CellUV, YJJUI::WithAlpha(Color, 1.f - T), false);
+			}
+			if (Effect.Power <= 0.f && !bInk)
 			{
 				AddQuadRotated(Batch, Ground, FVector2f(Size * UI().SkillBlastImpact), Effect.Radius, FxAtlas.UV(FxFrame(UI().FxImpactFirst, T)), FxAtlas.CellUV, FLinearColor::White, false);
 				break;
 			}
-			// 궁극기: 땅이 갈라지며 빛이 솟는다
+			// 궁극기: 땅이 갈라지며 빛이 솟는다 (번개의 스킬은 먹 기둥)
 			const float Tall = Effect.Radius * UI().PillarScale * Zoom;
-			AddQuad(Batch, Ground - FVector2f(Tall * Half, Tall * UI().PillarBase), FVector2f(Tall), FxAtlas.UV(FxFrame(UI().FxPillarFirst, T)), FxAtlas.CellUV, FLinearColor::White, false);
+			AddQuad(Batch, Ground - FVector2f(Tall * Half, Tall * UI().PillarBase), FVector2f(Tall), FxAtlas.UV(FxFrame(bInk ? UI().FxInkBlastFirst : UI().FxPillarFirst, T)), FxAtlas.CellUV, FLinearColor::White, false);
 			break;
 		}
 		case EYJJEffectKind::Spark:

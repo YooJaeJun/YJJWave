@@ -517,19 +517,27 @@ void FYJJBattle::HandleSkillEvents()
 		if (Event.Phase == EYJJSkillPhase::Windup)
 		{
 			// 쓸어 버릴 자리를 바닥에 미리 보여 준다 (보스 것은 피할 틈)
-			AddEffect(EYJJEffectKind::SkillWarn, Event.Pos, FMath::Max(Skill.Windup, T.SkillWarnMinTime), Skill.Radius).Side = Side;
+			FYJJEffect& Warn = AddEffect(EYJJEffectKind::SkillWarn, Event.Pos, FMath::Max(Skill.Windup, T.SkillWarnMinTime), Skill.Radius);
+			Warn.Side = Side;
+			Warn.Tag = Skill.SlowTime > 0.f ? 1 : 0;
 			Sounds.Add(Event.Team == EYJJTeam::Player ? SoundHeroVoice : SoundBossAppear);
 			continue;
 		}
 		FYJJEffect& Blast = AddEffect(EYJJEffectKind::SkillBlast, Event.Pos, T.SkillBlastTime, Skill.Radius);
 		Blast.Side = Side;
 		Blast.Power = Skill.bUltimate ? 1.f : 0.f;
+		// 번개의 그릇과 돌진은 고리 대신 먹으로 터진다
+		Blast.Tag = Skill.SlowTime > 0.f || Skill.DashSpeed > 0.f ? 1 : 0;
 		Sounds.Add(SoundSmack);
 		// 궁극기가 맞는 순간만 아주 잠깐 멈칫 (자주 멈추면 흐름이 끊긴다)
 		if (Skill.bUltimate)
 		{
 			HitStopLeft = T.HitStopTime;
 			ShakePower = T.UltimateShake;
+		}
+		if (Skill.SlowTime > 0.f)
+		{
+			AddEffect(EYJJEffectKind::Puddle, Event.Pos, Skill.SlowTime, Skill.Radius, Skill.SlowScale);
 		}
 		if (Skill.SummonUnit != INDEX_NONE)
 		{
@@ -614,8 +622,12 @@ void FYJJBattle::TickHeroAI()
 		{
 			const FYJJSkillDef& Def = YJJData::Skill(Skill);
 			const int32 Need = bCrisis ? FMath::Max(FMath::RoundToInt(Def.AutoCount * T.HeroCrisisCountScale), 1) : Def.AutoCount;
-			if (Def.Kind == Kind && Horde.SkillReady(Hero, Skill) >= 1.f && HeroSkillFits(Def, Dir, Need) && Horde.CastSkill(Hero, Skill, Dir))
+			// 내달리는 스킬은 늘 적 진영 쪽으로: 뒤에 남은 적을 보고 성으로 되돌아가지 않는다 (지나친 진지를 부수러 갈 때만 뒤로)
+			const bool bBack = LeftBehind != INDEX_NONE && LineProps[LeftBehind].Pos.X < Horde.Pos[Hero].X;
+			const float Aim = Def.DashSpeed > 0.f ? (bBack ? -1.f : 1.f) : Dir;
+			if (Def.Kind == Kind && Horde.SkillReady(Hero, Skill) >= 1.f && HeroSkillFits(Def, Aim, Need) && Horde.CastSkill(Hero, Skill, Aim))
 			{
+				UE_LOG(LogYJJWave, Display, TEXT("[Hero] 스킬 %s (%.0f초)"), *Def.Id.ToString(), Time);
 				HeroSkillGapLeft = T.HeroSkillGap;
 				return;
 			}
@@ -632,6 +644,12 @@ bool FYJJBattle::HeroSkillFits(const FYJJSkillDef& Skill, float Dir, int32 Need)
 {
 	const FVector2f Hero = HeroPos();
 	const FVector2f Ahead = Hero + FVector2f(Dir * Skill.Radius * Skill.Reach, 0.f);
+	if (Skill.DashSpeed > 0.f)
+	{
+		// 내달리는 스킬: 발밑이 아니라 지나갈 길을 덮는 원 안의 적을 센다
+		const float HalfPath = Skill.DashSpeed * Skill.Hits * Skill.HitInterval * Half;
+		return Horde.CountNear(Hero + FVector2f(Dir * HalfPath, 0.f), HalfPath, EYJJTeam::Enemy, Need) >= Need;
+	}
 	switch (Skill.Kind)
 	{
 	case EYJJSkillKind::Summon:
@@ -683,8 +701,9 @@ void FYJJBattle::SummonAround(const FYJJSkillDef& Skill, const FVector2f& Center
 				AddEffect(EYJJEffectKind::Build, Where, T.BuildEffectTime, T.SkillSummonPuff);
 			}
 		}
-		else if (Horde.Spawn(Skill.SummonUnit, EYJJTeam::Player, Where, Stats) != INDEX_NONE)
+		else if (const int32 Slot = Horde.Spawn(Skill.SummonUnit, EYJJTeam::Player, Where, Stats); Slot != INDEX_NONE)
 		{
+			Horde.SetLook(Slot, Skill.SummonLook);
 			++Spawned[static_cast<int32>(EYJJTeam::Player)];
 			AddEffect(EYJJEffectKind::Build, Where, T.BuildEffectTime, T.SkillSummonPuff);
 		}
@@ -1071,6 +1090,7 @@ void FYJJBattle::SetupLines()
 	// 진지 표의 소품을 세우고, 길마다 x 순서로 겹을 매긴다 (가까운 x 는 한 겹)
 	const FYJJTuning& T = YJJData::Tune();
 	LineProps.Reset();
+	LeftBehind = INDEX_NONE;
 	for (int32 Lane = 0; Lane < YJJLane::Count; ++Lane)
 	{
 		LaneLayers[Lane] = 0;
@@ -1082,7 +1102,6 @@ void FYJJBattle::SetupLines()
 	StallLevel = 0;
 	CounterLeft = 0.f;
 	FlankTimer = 0.f;
-	LeftBehind = INDEX_NONE;
 	HeroLaneTimer = 0.f;
 	HeroLane = YJJLane::Count / 2;
 	for (const FYJJCampSpot& Camp : StageDef().Camps)
@@ -1167,17 +1186,6 @@ void FYJJBattle::PropDown(const FVector2f& Where)
 	}
 }
 
-void FYJJBattle::TickStall()
-{
-	// 오래 못 깨면 적이 독해진다 (방어선이 남아 있을 때만, 깨면 풀린다)
-	const FYJJTuning& T = YJJData::Tune();
-	bool bAnyOpen = false;
-	for (int32 Lane = 0; Lane < YJJLane::Count; ++Lane)
-	{
-		bAnyOpen |= LaneOpen(Lane);
-	}
-	if (!bAnyOpen || bEnding)
-	{
 void FYJJBattle::TickLeftBehind()
 {
 	// 맨 앞에 남은 진지를 아군 전선이 한참 지나쳤으면 그것부터 부순다
@@ -1203,6 +1211,17 @@ void FYJJBattle::TickLeftBehind()
 	Horde.SetLeftBehind(LeftBehind != INDEX_NONE ? LineProps[LeftBehind].Pos : FVector2f(-1.f, 0.f));
 }
 
+void FYJJBattle::TickStall()
+{
+	// 오래 못 깨면 적이 독해진다 (방어선이 남아 있을 때만, 깨면 풀린다)
+	const FYJJTuning& T = YJJData::Tune();
+	bool bAnyOpen = false;
+	for (int32 Lane = 0; Lane < YJJLane::Count; ++Lane)
+	{
+		bAnyOpen |= LaneOpen(Lane);
+	}
+	if (!bAnyOpen || bEnding)
+	{
 		return;
 	}
 	const float Over = Time - LastBreakTime - T.StallTime;
@@ -1895,10 +1914,15 @@ void FYJJBattle::CollectRewards()
 void FYJJBattle::TickEffects(float Dt)
 {
 	const FYJJTuning& T = YJJData::Tune();
+	Horde.Puddles.Reset();
 	for (int32 Index = Effects.Num() - 1; Index >= 0; --Index)
 	{
 		FYJJEffect& Effect = Effects[Index];
 		Effect.Age += Dt;
+		if (Effect.Kind == EYJJEffectKind::Puddle)
+		{
+			Horde.Puddles.Add({ Effect.Pos, Effect.Radius, Effect.Power });
+		}
 		if (Effect.Kind == EYJJEffectKind::Burn)
 		{
 			Effect.Tick += Dt;

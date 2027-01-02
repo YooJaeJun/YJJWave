@@ -317,6 +317,13 @@ struct FYJJSkillRow : public FTableRowBase
 	/** 쓸 때 둘레에 불러내는 유닛과 수 (비우면 없음) */
 	UPROPERTY() FString Summon;
 	UPROPERTY() int32 SummonCount = 0;
+	/** 불러낸 유닛이 늘 띠는 모습 (Looks.csv 이름, 비우면 섞여 나온다) */
+	UPROPERTY() FString SummonLook;
+	/** 0보다 크면 때리는 동안 바라보는 쪽으로 이 속도로 내달린다 */
+	UPROPERTY() float DashSpeed = 0.f;
+	/** 하늘에서 그릇이 떨어져 웅덩이가 남는다: 밟은 적의 이동·공격 속도 배율과 남는 시간 (0 없음) */
+	UPROPERTY() float SlowScale = 1.f;
+	UPROPERTY() float SlowTime = 0.f;
 	UPROPERTY() FString Note;
 };
 

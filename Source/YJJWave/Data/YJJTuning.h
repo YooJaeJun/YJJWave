@@ -230,6 +230,7 @@ struct FYJJTuning
 	UPROPERTY() float AttackStrikeShare = 0.f;   // 공격 동작 중 이 비율에서 맞는다 (휘두르기 전에 맞지 않게)
 	UPROPERTY() float SkillRaiseShare = 0.f;   // 스킬 기 모으기: 천천히 들어 올리는 몫
 	UPROPERTY() float SkillSlamPower = 0.f;   // 스킬 기 모으기: 클수록 마지막에 홱 내려친다
+	UPROPERTY() float SkillDashCrouch = 0.f;   // 돌진 스킬: 기를 모으는 동안 공격 동작의 이 비율까지만 (움츠리기)
 	// ---- 마무리·별 ----
 	UPROPERTY() float VictoryDelay = 0.f;   // 적을 다 쓰러뜨린 뒤 결과 창까지 (쓰러지는 연출을 보여 준다)
 	UPROPERTY() float StarThreeHealth = 0.f;   // 이겼을 때 성벽 체력이 이 비율 이상이면 별 3개
@@ -395,6 +396,7 @@ struct FYJJUILayout
 	UPROPERTY() float FxImpactFirst = 0.f;   // Fx 칸: 타격 터짐 첫 프레임
 	UPROPERTY() float FxBlastFirst = 0.f;   // Fx 칸: 유성 폭발 첫 프레임
 	UPROPERTY() float FxPillarFirst = 0.f;   // Fx 칸: 땅에서 솟는 빛기둥 첫 프레임
+	UPROPERTY() float FxInkBlastFirst = 0.f;   // Fx 칸: 그릇이 떨어진 자리에 솟는 먹 기둥 첫 프레임
 	UPROPERTY() float PillarScale = 0.f;   // 빛기둥 크기 (스킬 반경 배율)
 	UPROPERTY() float PillarBase = 0.f;   // 빛기둥 그림에서 바닥 높이 (위에서부터 비율)
 	UPROPERTY() float FxSlashFirst = 0.f;   // Fx 칸: 붓 휘두르기 첫 프레임 (오른쪽으로 쓴다)
@@ -636,6 +638,12 @@ struct FYJJUILayout
 	UPROPERTY() float BurnGroundScale = 0.f;   // 달아오른 땅 너비 (반경 배율)
 	UPROPERTY() float BurnGrowShare = 0.f;   // 불바다 처음 이 비율 동안 확 일어난다
 	UPROPERTY() float BurnFadeShare = 0.f;   // 불바다 끝 무렵 이 비율 동안 사그라든다
+	UPROPERTY() float FxBowl = 0.f;   // Fx 칸: 하늘에서 떨어지는 짜장면 그릇
+	UPROPERTY() float FxPuddle = 0.f;   // Fx 칸: 짜장 웅덩이
+	UPROPERTY() float BowlDrawSize = 0.f;   // 떨어지는 그릇 그림 크기 (월드)
+	UPROPERTY() float BowlFallHeight = 0.f;   // 그릇이 떨어지기 시작하는 높이
+	UPROPERTY() float PuddleSpreadTime = 0.f;   // 웅덩이가 다 퍼지기까지
+	UPROPERTY() float PuddleStart = 0.f;   // 웅덩이 처음 크기 (다 퍼졌을 때 배율)
 	UPROPERTY() float GroundSquash = 0.f;   // 바닥 원을 눌러 보이는 세로 비율
 	UPROPERTY() float MeteorOffsetX = 0.f;   // 운석이 떨어지기 시작하는 x 차이
 	UPROPERTY() float MeteorFallHeight = 0.f;   // 운석이 떨어지기 시작하는 높이

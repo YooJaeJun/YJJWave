@@ -12,6 +12,7 @@ from PIL import Image, ImageDraw, ImageFont
 import fx
 from ranks import *
 from kong_anim import star
+import bolt_draw
 
 sin, cos, pi = math.sin, math.cos, math.pi
 W = 11                                    # 128 픽셀 칸에서 쫄병 선만큼 보이는 굵기
@@ -246,10 +247,28 @@ def doenjang(p): p.shape([(78, 88), (106, 48), (152, 34), (200, 52), (222, 88)],
 
 def acestar(p): p.shape([(92, 170), (128, 180), (112, 268), (92, 240), (62, 252)], RED, w=W, curve=False); p.shape([(208, 170), (172, 180), (188, 268), (208, 240), (238, 252)], RED, w=W, curve=False); star(p, 150, 130, 122, 0, GOLD, W * 1.25, 5, .50)
 
+def bigbowlicon(p): bolt_draw.bigbowl(p)
+def puddle(p): bolt_draw.puddle(p)
+def inkblast(p, f):
+    """그릇이 떨어진 자리의 먹 기둥 여섯 장 (Z-Image 그림, bolt_fx_parts.py). 바닥 = 높이 .8"""
+    return f
+def boxdash(p):
+    """철가방이 오른쪽으로 내달린다"""
+    for y, x0, x1 in ((118, 10, 62), (160, 2, 50), (204, 14, 60)): L(p, (x0, y), (x1, y), w=W, curve=False)
+    o = p.push(-.10, 170, 170); p.line([(92, 140), (66, 140), (66, 192), (92, 192)], w=W * 1.9, curve=False, wob=0); p.shape([(88, 112), (118, 84), (292, 84), (264, 112)], WHITE, w=W, curve=False); p.shape([(264, 112), (292, 84), (292, 192), (264, 222)], ROCK, w=W, curve=False); p.shape([(88, 112), (264, 112), (264, 222), (88, 222)], STEEL, w=W, curve=False)
+    p.dot(146, 166, 36); p.dot(146, 166, 27, GOLD); p.shape([(126, 168), (166, 168), (158, 184), (134, 184)], WHITE, w=W * .6); p.M = o
+def dumplings(p):
+    """냄비를 쓴 만두 둘"""
+    for x, y, k in ((204, 166, .74), (116, 178, 1.)):
+        o = p.push(0, 0, 0, x, y, k, k); p.shape([(-92, 46), (-84, 4), (-46, -34), (0, -48), (48, -34), (86, 6), (92, 48), (50, 74), (0, 80), (-52, 74)], WHITE, w=W)
+        for q in (-58, -30, 0, 30, 58): L(p, (q, 76 - abs(q) * .12), (q * .86, 52), w=W * .7)
+        p.dot(-4, 12, 9); p.dot(38, 14, 9); L(p, (6, 36), (30, 36), w=W * .6); p.shape([(-62, -18), (-54, -66), (-22, -92), (26, -92), (58, -64), (64, -18), (0, -10)], POT, w=W); L(p, (-82, -16), (0, -8), (84, -18), w=W); p.line([(-14, -92), (-12, -108), (14, -108), (16, -92)], w=W * .8, wob=0); p.M = o
+
 
 ICONS = {0: (coin, "돈"), 1: (soul, "영혼"), 2: (fight, "공격"), 3: (skull, "해골"), 4: (meteor, "유성"), 5: (trumpet, "나팔"), 6: (whitestar, "별"), 7: (brightstar, "빛나는 별"), 16: (quake, "땅 내려찍기"), 17: (disc, "바탕"), 18: (healheart, "응급 처치"), 19: (climb, "다시 서기"),
          20: (breath, "숨결"), 21: (rage, "분노"), 22: (bombarrow, "폭발 화살"), 23: (twoarrows, "두 발 쏘기"), 24: (goldskull, "황금 해골"), 25: (soulburst, "영혼 폭발"), 26: (shock, "충격파"), 27: (anvil, "대장장이"), 28: (meteors, "유성 연쇄"), 29: (trumpetplus, "치유 함성"), 30: (spikes, "가시 방패"), 31: (ironwill, "철벽"), 32: (leech, "흡혈"),
-         33: (bigbone, "뼈"), 34: (potsoup, "솥"), 35: (ladle1, "국자"), 36: (rice, "쌀"), 37: (chilipowder, "고춧가루"), 38: (marrow, "사골"), 39: (garlicicon, "마늘"), 40: (mill, "후추"), 41: (blood, "선지"), 42: (ginseng, "인삼"), 43: (goldbag, "금가루"), 44: (greenchili, "청양고추"), 45: (scallion, "대파"), 46: (acestar, "에이스"), 49: (flag, "깃발"), 58: (oil, "참기름"), 59: (doenjang, "된장")}
+         33: (bigbone, "뼈"), 34: (potsoup, "솥"), 35: (ladle1, "국자"), 36: (rice, "쌀"), 37: (chilipowder, "고춧가루"), 38: (marrow, "사골"), 39: (garlicicon, "마늘"), 40: (mill, "후추"), 41: (blood, "선지"), 42: (ginseng, "인삼"), 43: (goldbag, "금가루"), 44: (greenchili, "청양고추"), 45: (scallion, "대파"), 46: (acestar, "에이스"), 49: (flag, "깃발"), 58: (oil, "참기름"), 59: (doenjang, "된장"),
+         50: (boxdash, "총알 배달"), 51: (bigbowlicon, "곱빼기 투하"), 52: (dumplings, "서비스 군만두")}
 
 
 # 날아가는 것 (오른쪽이 앞)
@@ -274,7 +293,9 @@ def shade(a, d=46):
 
 
 def render(job):
-    fn, f, z = job; p = Pen(7, w=W); (fn(p) if f is None else fn(p, f)); a = p.c
+    fn, f, z = job
+    if fn is inkblast: return bolt_draw.blastcell(f, z)
+    p = Pen(7, w=W); (fn(p) if f is None else fn(p, f)); a = p.c
     if fn.__name__ not in PLAIN: shade(a)
     b = a.astype(np.float32); b[..., :3] *= b[..., 3:] / 255
     im = cv2.resize(b, (z, z), interpolation=cv2.INTER_AREA); im[..., :3] /= np.maximum(im[..., 3:], 1) / 255
@@ -284,7 +305,7 @@ def render(job):
 # 게임 그림판: 파일 → (칸 크기, 줄당 칸, 줄 수, [(칸 번호, 그리는 함수, 장)]). 효과는 fx.py 가 그린다
 SHOT_ROW = 24                             # UILayout ProjectileRow
 GAME = {"UI.png": (128, 8, 8, [(i, f, None) for i, (f, _) in ICONS.items()]),
-        "Fx.png": (256, 8, 9, fx.CELLS + [(16, ladle1, None)]),
+        "Fx.png": (256, 8, 10, fx.CELLS + [(16, ladle1, None), (70, bigbowlicon, None), (71, puddle, None)] + [(72 + k, inkblast, k) for k in range(6)]),
         "Units.png": (128, 32, 0, [(SHOT_ROW * 32 + i, f, None) for i, (f, _) in enumerate(SHOTS[:4])])}
 
 

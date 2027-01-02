@@ -162,6 +162,14 @@ struct FYJJSkillEvent
 	bool bLast = false;
 };
 
+/** 적이 밟으면 느려지는 웅덩이 */
+struct FYJJPuddle
+{
+	FVector2f Pos = FVector2f::ZeroVector;
+	float Radius = 0.f;
+	float Scale = 1.f;   // 이동·공격 속도 배율
+};
+
 struct FYJJHordeView
 {
 	int32 HighWater = 0;
@@ -195,6 +203,8 @@ struct FYJJHordeView
 	float HeroMaxHP = 0.f;
 	/** 영웅 자리 (화면은 시뮬을 기다리지 않으니 슬롯 대신 이것) */
 	FVector2f HeroPos = FVector2f::ZeroVector;
+	/** 지금 내달리는 유닛 (Dash 동작으로 그린다, 없으면 INDEX_NONE) */
+	int32 Dasher = INDEX_NONE;
 	float StepMs = 0.f;
 	float PhaseMs[static_cast<int32>(EYJJHordePhase::Count)] = {};
 	float ReorderMs = 0.f;
@@ -273,6 +283,7 @@ struct FYJJHordeConfig
 	float StrikeShare = 0.f;
 	float SkillRaiseShare = 0.f;
 	float SkillSlamPower = 0.f;
+	float SkillDashCrouch = 0.f;
 	/** 적이 성을 때리는 거리 여유 */
 	float WallReach = 0.f;
 	/** 성이 땅을 차지하는 타원 반지름, 적이 길을 벗어나 성으로 곧장 가는 거리 */
@@ -329,6 +340,8 @@ public:
 	void SetBlockers(const TArray<FVector4f>& InBlockers) { Blockers = InBlockers; }
 	/** 아군 병사가 멈추는 선 (적 진지가 있으면 끝까지 밀고 간다) */
 	void SetPlayerAdvanceX(float X) { Config.PlayerAdvanceX = X; }
+	/** 전선 뒤에 남은 적 진지 (X 가 음수면 없음): 지나친 아군이 싸울 적이 없으면 되돌아가 부순다 */
+	void SetLeftBehind(const FVector2f& Where) { LeftBehind = Where; }
 	/** 영웅 돌격: Toward 쪽으로 Duration 동안 내달리며 HitInterval마다 앞의 적을 때리고 날린다 (게임 스레드, 걸음 사이에) */
 	void StartCharge(const FVector2f& Toward, float Duration, float InSpeed, float DamageScale, float Radius, float Impact, float HitInterval);
 	bool IsCharging() const { return ChargeLeft > 0.f; }
@@ -340,8 +353,6 @@ public:
 
 	/** 원 안의 Victims 편에게 피해 + 바깥으로 밀쳐내기 (스펠·범위 공격). MaxHits 마리까지만 (0 = 모두). 쓰러뜨린 수를 돌려준다 */
 	/** Impact = 공격강도 (강하면 밀쳐낸다), PushScale = 밀쳐내는 힘 배율 (충격파 별) */
-	/** 전선 뒤에 남은 적 진지 (X 가 음수면 없음): 지나친 아군이 싸울 적이 없으면 되돌아가 부순다 */
-	void SetLeftBehind(const FVector2f& Where) { LeftBehind = Where; }
 	int32 DamageArea(const FVector2f& Center, float Radius, float Damage, float Impact, EYJJTeam Victims, int32 Attacker = INDEX_NONE, int32 MaxHits = 0, float PushScale = 1.f);
 	/** 원 안 Victims 편 수 (Cap 까지만 센다) */
 	int32 CountNear(const FVector2f& Center, float Radius, EYJJTeam Victims, int32 Cap) const;
@@ -425,6 +436,8 @@ public:
 	/** 편별 이동·공격 속도 버프 배율 (스펠) */
 	float MoveBuff[static_cast<int32>(EYJJTeam::Count)] = { 1.f, 1.f };
 	float AttackBuff[static_cast<int32>(EYJJTeam::Count)] = { 1.f, 1.f };
+	/** 적이 밟으면 느려지는 웅덩이 (걸음마다 FYJJBattle 이 다시 채운다) */
+	TArray<FYJJPuddle> Puddles;
 
 private:
 	void BuildGrids();
@@ -465,6 +478,10 @@ private:
 	void StartAttackAnim(int32 Slot);
 	/** 공격 동작을 그 진행(0 ~ 1)에 맞춘다 (스킬이 맞는 순간과 그림을 맞추기) */
 	void PoseAttack(int32 Slot, float Fraction);
+	/** 이 자리에서 이동·공격 속도 배율 (웅덩이를 밟은 적만 1보다 작다) */
+	float PuddleScale(int32 Slot) const;
+	/** 지금 내달리는 중인가 (돌격이나 돌진 스킬) */
+	bool IsDashing(int32 Slot) const { return Slot == DashSlot || (Slot == HeroSlot && ChargeLeft > 0.f); }
 	void UpdateProjectiles(float Dt);
 	void CollectDead();
 	bool IsValidTarget(int32 Slot, uint32 Gen) const;
@@ -505,6 +522,10 @@ private:
 	TArray<float> Seed;
 	/** 그릴 모습: Seed 로 정해져 살아 있는 동안 그대로다 (진급하면 진급한 유닛의 모습에서 다시 고른다) */
 	int32 LookOf(int32 Slot) const;
+public:
+	/** 이 유닛이 늘 그 모습으로 보이게 한다 (불러낸 병사) */
+	void SetLook(int32 Slot, int32 Look);
+private:
 	/** 이 유닛이 쓰러뜨린 적 수 (진급) */
 	TArray<uint16> Kills;
 	/** 휘두르는 중: 맞기까지 남은 시간과 맞을 대상 (WallTarget = 성, StrikeGen 이 몇 번째 성인지) */
@@ -516,11 +537,15 @@ private:
 	TArray<int32> BigUnits;   // 반지름이 큰 유닛(보스): 모두가 따로 밀어내기 검사
 	int32 HighWaterMark = 0;
 	int32 HeroSlot = INDEX_NONE;
+	/** 돌진 스킬로 내달리는 유닛과 속도 (TickSkills 가 정한다) */
+	int32 DashSlot = INDEX_NONE;
+	float DashVelocity = 0.f;
 	int32 TeamCount[static_cast<int32>(EYJJTeam::Count)] = { 0, 0 };
 	float Front[static_cast<int32>(EYJJTeam::Count)] = { -1.f, -1.f };
 	float TroopFront = -1.f;
 	FVector2f Field = FVector2f::ZeroVector;
 	FVector2f HeroHome = FVector2f::ZeroVector;
+	FVector2f LeftBehind = FVector2f(-1.f, 0.f);
 	float HeroLeash = 0.f;
 	float HeroArrive = 0.f;
 	float MaxNormalRoom = 0.f;
@@ -545,7 +570,6 @@ private:
 	// 큰 범위 스킬
 	void AddCaster(int32 Slot, int32 Skill);
 	/** 유닛 표의 스킬 모두 (보스는 여럿) */
-	FVector2f LeftBehind = FVector2f(-1.f, 0.f);
 	void AddUnitSkills(int32 Slot, const FYJJUnitDef& Def);
 	void TickSkills(float Dt);
 	void BeginSkill(FYJJSkillCaster& Caster);

@@ -112,6 +112,12 @@ void AYJJWaveGameMode::SetHero(const FName& Hero)
 	}
 }
 
+void AYJJWaveGameMode::ForceHero(const FName& Hero)
+{
+	Progress.OpenHeroes.AddUnique(Hero);
+	SetHero(Hero);
+}
+
 void AYJJWaveGameMode::Restart()
 {
 	StartStage(Battle.Stage);
