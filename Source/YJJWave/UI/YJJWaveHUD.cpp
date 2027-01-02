@@ -88,6 +88,11 @@ void AYJJWaveHUD::BeginPlay()
 {
 	Super::BeginPlay();
 	Random.Initialize(AYJJWaveGameMode::SeedOr(static_cast<int32>(FPlatformTime::Cycles())));
+	// 화면은 전부 Canvas 가 그린다. 텅 빈 3D 장면까지 그리면 헛일이고, 그 뒷정리(FSceneExtensionsUpdaters)에서 튕긴 적이 있다 (Bugs.md 14)
+	if (UGameViewportClient* Viewport = GetWorld()->GetGameViewport())
+	{
+		Viewport->bDisableWorldRendering = true;
+	}
 	LoadArt();
 	ResetBattleView();
 }
