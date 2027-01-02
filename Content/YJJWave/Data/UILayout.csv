@@ -221,7 +221,9 @@ FxDust,6,Fx 칸: 먼지
 FxRing,7,Fx 칸: 고리
 FxMeteor,8,Fx 칸: 운석
 FxBlast,9,Fx 칸: 폭발
-FxFlame,11,Fx 칸: 불꽃
+FxFlame,20,Fx 칸: 땅에서 타는 불 첫 프레임
+FxFlameFrames,4,타는 불 프레임 수 (돌려 쓴다)
+FxEmber,30,Fx 칸: 달아오른 땅 (불바다 밑)
 UiCoin,0,UI 칸: 금화
 UiSoul,1,UI 칸: 영혼
 UiMeteor,4,UI 칸: 유성
@@ -308,12 +310,14 @@ ScorchHold,3,유성 그을음이 그대로 남는 시간 (게임 초)
 ScorchFade,4,그 뒤 옅어져 사라지는 시간
 AimRingStart,1.4,유성 표시 고리 시작 배율
 AimAlpha,0.7,주문 조준 표시 진하기
-BurnFlames,6,불바다 불꽃 수
-BurnSpread,0.6,불꽃이 퍼지는 반경 배율
-BurnFlameScale,0.8,불꽃 크기 (반경 배율)
-BurnFlicker,0.2,불꽃 일렁임 크기
-BurnFlickerSpeed,9,불꽃 일렁임 빠르기
-BurnFlickerPhase,1.7,불꽃마다 일렁임 어긋남
+BurnFlames,9,불바다 불꽃 수
+BurnSpread,0.85,불꽃이 퍼지는 반경 배율
+BurnFlameScale,0.72,불꽃 크기 (반경 배율)
+BurnFlameVary,0.3,불꽃마다 크기가 다른 정도
+BurnFoot,0.84,불꽃 그림에서 땅에 닿는 높이 (위에서부터 비율)
+BurnFlickerSpeed,10,불꽃이 널름거리는 빠르기 (초당 장)
+BurnGroundScale,2.3,달아오른 땅 너비 (반경 배율)
+BurnGrowShare,0.06,불바다 처음 이 비율 동안 확 일어난다
 BurnFadeShare,0.2,불바다 끝 무렵 이 비율 동안 사그라든다
 GroundSquash,0.55,바닥 원을 눌러 보이는 세로 비율
 MeteorOffsetX,260,운석이 떨어지기 시작하는 x 차이

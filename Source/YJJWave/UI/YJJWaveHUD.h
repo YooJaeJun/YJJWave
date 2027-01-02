@@ -69,6 +69,15 @@ struct FYJJWallPiece
 	int32 Castle = 0;
 };
 
+/** 불바다 불꽃 하나 (유닛과 앞뒤를 맞춰 그린다: 앞에 선 유닛이 밑동을 가려 땅에서 타는 것처럼 보인다) */
+struct FYJJFlame
+{
+	FVector2f Foot = FVector2f::ZeroVector;   // 밑동 가운데 (월드)
+	float Size = 0.f;
+	int32 Cell = 0;
+	bool bFlip = false;
+};
+
 /** 전체 화면 창(주문·병영·도감·랭킹·특성) 배치. 화면이 좁으면 양옆 폭을 줄인다 (LayoutBook) */
 struct FYJJBookLayout
 {
@@ -363,6 +372,9 @@ private:
 	/** 컷씬 대사가 아직 타이핑 중이면 다 보여 주고 true */
 	bool FinishCutsceneTyping();
 	void DrawScorches();
+	/** 불바다: 달아오른 땅을 깔고 불꽃을 Flames 에 모은다 (불꽃은 DrawUnits 가 유닛 사이에 그린다) */
+	void DrawBurnGround();
+	void DrawFlame(const FYJJFlame& Flame);
 	void DrawProjectiles();
 	void DrawEffects();
 	/** 움직이는 효과: 첫 칸 + 진행도(0~1)에 맞는 프레임 칸 */
@@ -775,7 +787,9 @@ private:
 	TArray<int32> CampSlots;
 	/** 이번 프레임 성벽 조각 (밑동 Y 순서) */
 	TArray<FYJJWallPiece> WallPieces;
-	/** 유닛 사이에 끼워 그릴 것: (Sorted 번호, 큰 유닛이면 그 번호 / 성벽 조각이면 -(조각 번호 + 1)) */
+	/** 이번 프레임 불바다 불꽃 */
+	TArray<FYJJFlame> Flames;
+	/** 유닛 사이에 끼워 그릴 것: (Sorted 번호, 큰 유닛이면 그 번호 / 성벽 조각이면 조각 번호 - 조각 수 / 불꽃이면 Sorted 개수 + 불꽃 번호) */
 	TArray<TPair<int32, int32>> DrawEvents;
 	FYJJAtlas FxAtlas;
 	FYJJAtlas BuildingAtlas;
@@ -905,6 +919,8 @@ private:
 	static constexpr int32 ResultStarSparks = 8;      // 별이 박힐 때 튀는 작은 별 수
 	static constexpr float ResultStarSparkSize = 0.28f;   // 작은 별 크기 (별 크기 배율)
 	static constexpr float FullTurn = 2.f * UE_PI;
+	/** 해바라기 씨 배치: 이만큼씩 돌리며 놓으면 원 안에 고르게 퍼진다 (라디안) */
+	static constexpr float GoldenTurn = 2.3999632f;
 	static constexpr float RightAngle = 90.f;
 	static constexpr float Percent = 100.f;
 	static constexpr double MsPerSecond = 1000.0;

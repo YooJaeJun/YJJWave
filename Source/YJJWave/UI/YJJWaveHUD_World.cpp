@@ -26,6 +26,7 @@ void AYJJWaveHUD::DrawWorld()
 	DrawGround();
 	DrawDecor();
 	DrawScorches();
+	DrawBurnGround();
 	DrawStallTint();
 	DrawCamp();
 	DrawWall();
@@ -58,6 +59,49 @@ void AYJJWaveHUD::DrawScorches()
 		const float Alpha = 1.f - FMath::Clamp(Fade, 0.f, 1.f);
 		AddQuadRotated(Batch, WorldToScreen(Scorch.Pos), FVector2f(Scorch.Size * Zoom), Scorch.Angle, FxAtlas.UV(Cell), FxAtlas.CellUV, FLinearColor(1.f, 1.f, 1.f, Alpha), false);
 	}
+}
+
+void AYJJWaveHUD::DrawBurnGround()
+{
+	Flames.Reset();
+	const FYJJBattle* Current = Battle();
+	if (!FxAtlas.Texture || Current->Effects.Num() == 0)
+	{
+		return;
+	}
+	const FYJJUILayout& L = UI();
+	const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, FxAtlas.Texture, Current->Effects.Num());
+	const int32 Count = FMath::RoundToInt(L.BurnFlames);
+	const int32 Frames = FMath::Max(FMath::RoundToInt(L.FxFlameFrames), 1);
+	for (const FYJJEffect& Effect : Current->Effects)
+	{
+		if (Effect.Kind != EYJJEffectKind::Burn)
+		{
+			continue;
+		}
+		// 확 일어났다가 끝 무렵 땅으로 잦아든다
+		const float T = FMath::Clamp(Effect.Age / FMath::Max(Effect.Life, KINDA_SMALL_NUMBER), 0.f, 1.f);
+		const float Strength = FMath::Min3(1.f, T / FMath::Max(L.BurnGrowShare, KINDA_SMALL_NUMBER), (1.f - T) / FMath::Max(L.BurnFadeShare, KINDA_SMALL_NUMBER));
+		const FVector2f GroundSize = FVector2f(1.f, L.GroundSquash) * Effect.Radius * L.BurnGroundScale * Zoom;
+		AddQuad(Batch, WorldToScreen(Effect.Pos) - GroundSize * Half, GroundSize, FxAtlas.UV(FMath::RoundToInt(L.FxEmber)), FxAtlas.CellUV, FLinearColor(1.f, 1.f, 1.f, Strength), false);
+		for (int32 Index = 0; Index < Count; ++Index)
+		{
+			const float Angle = Index * GoldenTurn;
+			const float Ring = Effect.Radius * L.BurnSpread * FMath::Sqrt((Index + Half) / Count);
+			FYJJFlame& Flame = Flames.AddDefaulted_GetRef();
+			Flame.Foot = Effect.Pos + FVector2f(FMath::Cos(Angle), FMath::Sin(Angle) * L.GroundSquash) * Ring;
+			Flame.Size = Effect.Radius * L.BurnFlameScale * (1.f + L.BurnFlameVary * FMath::Sin(Index * Index + Angle)) * Strength;
+			Flame.Cell = FMath::RoundToInt(L.FxFlame) + (FMath::FloorToInt(Effect.Age * L.BurnFlickerSpeed) + Index) % Frames;
+			Flame.bFlip = Index % Alternate != 0;
+		}
+	}
+}
+
+void AYJJWaveHUD::DrawFlame(const FYJJFlame& Flame)
+{
+	const float Size = Flame.Size * Zoom;
+	const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, FxAtlas.Texture, 1);
+	AddQuad(Batch, WorldToScreen(Flame.Foot) - FVector2f(Size * Half, Size * UI().BurnFoot), FVector2f(Size), FxAtlas.UV(Flame.Cell), FxAtlas.CellUV, FLinearColor::White, Flame.bFlip);
 }
 
 void AYJJWaveHUD::DrawStallTint()
@@ -1047,6 +1091,11 @@ void AYJJWaveHUD::DrawUnits()
 		// 조각은 음수 (Piece - 개수): 같은 자리에서 조각끼리도 위 조각부터 (-(Piece + 1) 이면 거꾸로 그려져 아래 조각이 탑을 덮었다)
 		DrawEvents.Emplace(Before, Piece - WallPieces.Num());
 	}
+	for (int32 Index = 0; Index < Flames.Num(); ++Index)
+	{
+		const int32 Before = Algo::UpperBoundBy(Sorted, Flames[Index].Foot.Y, [&Horde](int32 Slot) { return Horde.Pos[Slot].Y; });
+		DrawEvents.Emplace(Before, Count + Index);
+	}
 	// 같은 자리면 성(음수)을 먼저: 조각보다 아래에 선 유닛이 조각을 덮는다
 	DrawEvents.Sort([](const TPair<int32, int32>& A, const TPair<int32, int32>& B) { return A.Key != B.Key ? A.Key < B.Key : A.Value < B.Value; });
 	int32 Cursor = 0;
@@ -1057,6 +1106,10 @@ void AYJJWaveHUD::DrawUnits()
 		if (Event.Value < 0)
 		{
 			DrawWallPiece(WallPieces[Event.Value + WallPieces.Num()]);
+		}
+		else if (Event.Value >= Count)
+		{
+			DrawFlame(Flames[Event.Value - Count]);
 		}
 		else
 		{
@@ -1409,22 +1462,6 @@ void AYJJWaveHUD::DrawEffects()
 		{
 			const float Size = Effect.Radius * Zoom * FMath::Lerp(UI().DustStartScale, UI().DustEndScale, T);
 			AddQuad(Batch, Ground - FVector2f(Size * Half, Size * UI().PlotAnchor), FVector2f(Size), FxAtlas.UV(FxFrame(UI().FxDustFirst, T)), FxAtlas.CellUV, YJJUI::PerkKeystone, false);
-			break;
-		}
-		case EYJJEffectKind::Burn:
-		{
-			// 불꽃 몇 개가 원 안에서 일렁인다. 끝날 즈음 사그라진다
-			const int32 Flames = FMath::RoundToInt(UI().BurnFlames);
-			const float Fade = FMath::Clamp((1.f - T) / FMath::Max(UI().BurnFadeShare, KINDA_SMALL_NUMBER), 0.f, 1.f);
-			for (int32 Index = 0; Index < Flames; ++Index)
-			{
-				const float Angle = Index * UE_TWO_PI / Flames + Index;
-				const float Ring = Effect.Radius * UI().BurnSpread * ((Index % Alternate) ? 1.f : Half);
-				const FVector2f Pos = Effect.Pos + FVector2f(FMath::Cos(Angle), FMath::Sin(Angle) * UI().GroundSquash) * Ring;
-				const float Flicker = 1.f + UI().BurnFlicker * FMath::Sin(Effect.Age * UI().BurnFlickerSpeed + Index * UI().BurnFlickerPhase);
-				const float Size = Effect.Radius * UI().BurnFlameScale * Flicker * Zoom;
-				AddQuad(Batch, WorldToScreen(Pos) - FVector2f(Size * Half, Size), FVector2f(Size), FxAtlas.UV(FMath::RoundToInt(UI().FxFlame)), FxAtlas.CellUV, FLinearColor(1.f, 1.f, 1.f, Fade), (Index % Alternate) != 0);
-			}
 			break;
 		}
 		case EYJJEffectKind::Promote:

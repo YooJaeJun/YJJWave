@@ -3,8 +3,10 @@
 테두리 두른 스티커가 아니라: 까만 먹 연기는 점으로 부서지고, 타격은 얇고 고르지 않은 조각으로 튀고, 큰 공격은 땅이 갈라지며 빛이 솟는다.
 색은 먹·흰색·국물 빨강에 노랑 조금. 좌표는 -1..1, 여섯 장짜리는 0..5 장.
   python fx.py 시안.png
+  python fx.py --bake 20 21 22 23 30   # Fx.png 의 그 칸만 다시 굽는다 (칸 번호 = UILayout Fx…)
 """
-import math, sys
+import math, os, subprocess, sys
+from multiprocessing import Pool
 import cv2
 import numpy as np
 from PIL import Image
@@ -119,6 +121,23 @@ def pillar(s, f):
     smoke(s, [(x * (.5 + .055 * f), g + .06 - abs(y) * .06 * f - .05 * y, .13 + .07 * y) for x, y in ((-1, 0), (-.7, .8), (.55, .2), (.86, 1), (1.05, .1), (-.3, .1), (.12, 0))], (.05, .06, .1, .2, .34, .5)[f], 6)
 
 
+def fire(s, f):
+    """땅에서 타는 불 (네 장이 돈다): 혀마다 따로 널름거리고, 밑동은 숯 더미와 그을음에 묻힌다. 바닥은 y=.62"""
+    t, g = 2 * pi * f / 4, .62; T = ((-.42, .50, .15, 0.), (-.22, .92, .19, 2.1), (.04, 1.30, .23, 4.0), (.27, .84, .19, 1.0), (.46, .46, .14, 3.1))
+    smoke(s, [(x, g + .06, r) for x, r in ((-.66, .20), (-.3, .26), (.1, .28), (.45, .26), (.74, .18))], .20, 4, (40, 28, 26), (52, 34, 30), (52, 34, 30))
+    for o, k, c in ((.030, 1., INK), (0, 1., RED), (0, .64, HOT), (-.01, .34, WHITE)):
+        for x, h, w, p in T:
+            h = h * (1 + .16 * sin(t + p)); v = np.linspace(0, 1, 26); m = x + (.13 * np.sin(4.4 * v - t + p) + .05 * sin(t + p)) * v ** 1.2 * (.4 + h * .7) * k ** .5; e = (w * k + o) * (1 - v) ** .75 * (1 + .42 * np.sin(v * 5.4 + .3)); y = g + .05 - (h * k + 2.2 * o) * v
+            s.poly(list(zip(m - e, y)) + list(zip(m + e, y))[::-1], c)
+    for x, h, p in ((-.16, 1.06, 0), (.20, 1.22, 2), (.02, 1.42, 3)):      # 떨어져 나가는 불씨
+        k = (f + p) % 4 / 3; r = .075 * (1 - k * .7); y = g - h + .22 - .22 * k; x += .05 * sin(t + p)
+        for o, c in ((.022, INK), (0, RED), (-.03, HOT)):
+            if r + o > .012: shard(s, x, y, -pi / 2 + .5 * sin(t + p), (r + o) * 1.9, (r + o) * .6, c)
+    smoke(s, [(x, g + .05 + .03 * d, .105 + .04 * d) for x, d in ((-.60, .2), (-.40, 1), (-.16, .5), (.08, 1.3), (.33, .7), (.55, 1.1), (.70, 0))], .04, 6)
+    for x, y, r in ((-.37, .02, .05), (.10, .05, .06), (.52, .03, .05)):      # 벌겋게 단 숯
+        s.poly([(x - r, g + y), (x - r * .2, g + y - r * .55), (x + r, g + y - r * .1), (x + r * .3, g + y + r * .5)], RED); s.poly([(x - r * .5, g + y), (x, g + y - r * .3), (x + r * .6, g + y)], HOT)
+
+
 def focus(s, f):
     """진급: 사방에서 몸으로 모여드는 만화 집중선. 가운데는 비워 둔다"""
     q = np.random.RandomState(20 + min(f, 2)); n, near, far, w = ((26, .74, .98, .016), (44, .40, .99, .026), (40, .46, .99, .022), (30, .60, .99, .016), (22, .74, .98, .011), (14, .86, .98, .007))[f]
@@ -138,13 +157,14 @@ def fall(s):
     for y0, w, l, c, d in ((0, .30, 1.42, INK, .35), (0, .24, 1.30, RED, 0), (.02, .15, 1.0, HOT, 0), (.02, .07, .7, WHITE, 0)): s.poly([(.62, y0 - w), (.62, y0 + w), (.1, y0 + w * .82), (.62 - l * .8, y0 + w * .5), (.62 - l * .62, y0 + w * .16), (.62 - l, y0 + .02), (.62 - l * .6, y0 - w * .24), (.62 - l * .86, y0 - w * .6), (.1, y0 - w * .86)], c, d)
     spikes(s, .34, 9, 3, .27, INK, x=.62); s.poly([(.52, -.17), (.72, -.19), (.66, -.06), (.50, -.05)], ASH); s.poly([(.74, .02), (.80, .10), (.68, .15)], SMOKE)
 def crack(s): pillar(s, 5)
-def flame(s):
-    """바닥에 번진 불: 가늘게 갈라진 혀 몇 가닥"""
-    for g, k, c in ((.045, 1., INK), (0, 1., RED), (0, .66, HOT), (0, .36, WHITE)):
-        for x, h, w, b in ((-.40, .70, .15, -.16), (-.19, 1.25, .19, .13), (.05, 1.70, .22, -.13), (.27, 1.10, .18, .15), (.45, .62, .13, -.05)):
-            v = np.linspace(0, 1, 24); m = x * (.75 + .25 * k) + b * np.sin(v * 4.2) * v * (h * k); e = (w * k + g) * (1 - v) ** .8 * (1 + .5 * np.sin(v * 5)); y = .92 - (h * k + g * 2) * v
-            s.poly(list(zip(m - e, y)) + list(zip(m + e, y))[::-1], c)
-        s.put(np.clip((1 - np.hypot(X / (.52 * k + g), (Y - .88) / (.10 * k + g))) * 60, 0, 1), c)
+def embers(s):
+    """불바다 밑에 깔리는 달아오른 땅: 까맣게 탄 자리에 벌건 금 (게임이 납작하게 눌러 깐다)"""
+    smoke(s, [(0, 0, .62), (-.46, .10, .44), (.46, -.08, .46), (-.14, -.42, .40), (.20, .44, .42), (-.40, -.34, .34), (.44, .36, .34)], .06, 7, (40, 28, 26), (52, 34, 30), (64, 40, 34)); q = np.random.RandomState(12)
+    for i in range(9):
+        a = 2 * pi * (i + q.uniform(-.3, .3)) / 9; L = q.uniform(.46, .80); P = [np.zeros(2)]
+        for k in range(4): a += q.uniform(-.55, .55); P.append(P[-1] + L / 4 * np.array((cos(a), sin(a))))
+        for w, c in ((.040, DEEP), (.026, RED), (.011, HOT)):
+            E = [w * (1 - k / 4.) + .002 for k in range(5)]; D = [P[min(k + 1, 4)] - P[max(k - 1, 0)] for k in range(5)]; V = [np.array((-d[1], d[0])) / max(np.hypot(*d), 1e-6) for d in D]; s.poly([p + v * e for p, v, e in zip(P, V, E)] + [p - v * e for p, v, e in zip(P, V, E)][::-1], c)
 def bone(s):
     for k, c in ((.05, INK), (0, (240, 234, 218))):
         s.poly([(-.6, -.07 - k), (.6, -.07 - k), (.6, .07 + k), (-.6, .07 + k)], c)
@@ -163,18 +183,26 @@ def splash(s):
     s.poly([(-.2, -.22), (.02, -.28), (-.08, -.18)], WHITE)
 
 
-ONE = {5: soot, 7: ring, 8: fall, 10: crack, 11: flame, 13: bone, 14: steam, 15: rays, 19: splash}
+ONE = {5: soot, 7: ring, 8: fall, 10: crack, 13: bone, 14: steam, 15: rays, 19: splash, 30: embers}
 MOVE = {24: dust, 32: impact, 40: slash, 48: blast, 56: pillar, 64: focus}
 STILL = {6: (dust, 2), 9: (blast, 1), 17: (slash, 2), 18: (impact, 1)}
-CELLS = [(c, f, None) for c, f in ONE.items()] + [(c, f, i) for c, (f, i) in STILL.items()] + [(c + i, f, i) for c, f in MOVE.items() for i in range(6)]
+CELLS = [(c, f, None) for c, f in ONE.items()] + [(c, f, i) for c, (f, i) in STILL.items()] + [(c + i, f, i) for c, f in MOVE.items() for i in range(6)] + [(20 + i, fire, i) for i in range(4)]
 
 
 def render(job):
     f, i, z = job; s = Sheet(); f(s) if i is None else f(s, i); return s.image(z)
 
 
+def bake(cells):
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "Content", "YJJWave", "Art", "Fx.png"); sheet = Image.open(path).convert("RGBA"); z = sheet.width // 8
+    with Pool(6) as p: made = p.map(render, [(f, i, z) for c, f, i in CELLS if c in cells])
+    for c, im in zip([c for c, _, _ in CELLS if c in cells], made): sheet.paste(im, (c % 8 * z, c // 8 * z))
+    sheet.save(path); subprocess.check_call([sys.executable, os.path.join(os.path.dirname(path), "..", "..", "..", "Tools", "Art", "compress_art.py"), "Fx.png"])
+
+
 if __name__ == "__main__":
-    from multiprocessing import Pool
+    if sys.argv[1] == "--bake":
+        bake(set(map(int, sys.argv[2:]))); sys.exit()
     Z = 200; jobs = [(f, i, Z) for f in MOVE.values() for i in range(6)] + [(f, None, Z) for f in ONE.values()]
     with Pool(6) as p: P = p.map(render, jobs)
     o = Image.new("RGB", (Z * 9, Z * 6), (150, 178, 104))

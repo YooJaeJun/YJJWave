@@ -534,7 +534,9 @@ struct FYJJUILayout
 	UPROPERTY() float FxRing = 0.f;   // Fx 칸: 고리
 	UPROPERTY() float FxMeteor = 0.f;   // Fx 칸: 운석
 	UPROPERTY() float FxBlast = 0.f;   // Fx 칸: 폭발
-	UPROPERTY() float FxFlame = 0.f;   // Fx 칸: 불꽃
+	UPROPERTY() float FxFlame = 0.f;   // Fx 칸: 땅에서 타는 불 첫 프레임
+	UPROPERTY() float FxFlameFrames = 0.f;   // 타는 불 프레임 수 (돌려 쓴다)
+	UPROPERTY() float FxEmber = 0.f;   // Fx 칸: 달아오른 땅 (불바다 밑)
 	UPROPERTY() float UiCoin = 0.f;   // UI 칸: 금화
 	UPROPERTY() float UiSoul = 0.f;   // UI 칸: 영혼
 	UPROPERTY() float UiMeteor = 0.f;   // UI 칸: 유성
@@ -626,9 +628,11 @@ struct FYJJUILayout
 	UPROPERTY() float BurnFlames = 0.f;   // 불바다 불꽃 수
 	UPROPERTY() float BurnSpread = 0.f;   // 불꽃이 퍼지는 반경 배율
 	UPROPERTY() float BurnFlameScale = 0.f;   // 불꽃 크기 (반경 배율)
-	UPROPERTY() float BurnFlicker = 0.f;   // 불꽃 일렁임 크기
-	UPROPERTY() float BurnFlickerSpeed = 0.f;   // 불꽃 일렁임 빠르기
-	UPROPERTY() float BurnFlickerPhase = 0.f;   // 불꽃마다 일렁임 어긋남
+	UPROPERTY() float BurnFlameVary = 0.f;   // 불꽃마다 크기가 다른 정도
+	UPROPERTY() float BurnFoot = 0.f;   // 불꽃 그림에서 땅에 닿는 높이 (위에서부터 비율)
+	UPROPERTY() float BurnFlickerSpeed = 0.f;   // 불꽃이 널름거리는 빠르기 (초당 장)
+	UPROPERTY() float BurnGroundScale = 0.f;   // 달아오른 땅 너비 (반경 배율)
+	UPROPERTY() float BurnGrowShare = 0.f;   // 불바다 처음 이 비율 동안 확 일어난다
 	UPROPERTY() float BurnFadeShare = 0.f;   // 불바다 끝 무렵 이 비율 동안 사그라든다
 	UPROPERTY() float GroundSquash = 0.f;   // 바닥 원을 눌러 보이는 세로 비율
 	UPROPERTY() float MeteorOffsetX = 0.f;   // 운석이 떨어지기 시작하는 x 차이
