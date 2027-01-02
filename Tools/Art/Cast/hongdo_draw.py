@@ -80,6 +80,26 @@ def lay(H,x0=0.):      # 손잡이 높이가 정해졌을 때 칼 끝이 땅에 
         if y>GY-4: lo=m
         else: hi=m
     return m
+DEEP=(150,10,22); HOT=(255,92,66)
+def sunspot(s):      # 해가 있는 자리 (고리 끝)
+    cx,cy,r,a=s['halo']; b=math.radians(321+a); return np.array((cx+(r+78)*cos(b),cy+(r+78)*sin(b)+s.get('sundrop',0)))
+def cloud(p,x,y,w,h):      # 옛 그림의 구름 띠: 둥근 끝이 층층이. 겉선을 한꺼번에 긋고 속을 채운다
+    B=((.50,0,.40),(.20,-.45,.48),(-.14,-.25,.42),(-.46,.02,.34))
+    for o,c in ((LINE,INK),(0,WHITE)):
+        k=h*.31+o; p.shape([(x-w*.5,y-k),(x+w*.5,y-k),(x+w*.5,y+k),(x-w*.5,y+k)],c,w=0,curve=False,wob=0)
+        for u in (-.5,.5): p.dot(x+u*w,y,k,c)
+        for u,v,q in B: p.dot(x+u*w,y+v*h,h*q+o,c)
+    for u,v,q in B[1:3]: p.line([(x+u*w-h*q*.55*cos(a),y+v*h+h*q*.55*sin(a)) for a in np.linspace(-2.7,.2,14)],w=4.5,wob=0)
+def sun(p,s):
+    """화투 해와 구름: 아래가 짙고 위가 밝은 붉은 해에 구름 띠 둘. 구름은 해를 늦게 따라온다 (drift, hongdo.py 가 채운다)"""
+    k=s['sun']; x,y=sunspot(s); R=86*k
+    if k<=.02: return
+    p.dot(x,y,R); p.dot(x,y,R-LINE,DEEP)
+    a=np.linspace(0,2*pi,72); v=np.c_[13*k+(R-9)*np.cos(a),-15*k+(R-9)*np.sin(a)]; v*=np.minimum(1,(R-LINE)/np.maximum(np.hypot(*v.T),1))[:,None]      # 밝은 쪽: 어긋난 원을 해 안으로 자른다
+    p.shape(v+(x,y),RED,w=0,curve=False,wob=0)
+    p.line([(x-60*k*cos(b),y+60*k*sin(b)) for b in np.linspace(3.5,4.9,20)],w=8*k,color=HOT,wob=0); p.dot(x-60*k*cos(5.15),y+60*k*sin(5.15),4.5*k,HOT)
+    (ax,ay),(bx,by)=s.get('drift',((0,0),(0,0))); g=max(.5,min(k,1.15))
+    cloud(p,x-38*k+ax,y+34*k+ay,118*g,40*g); cloud(p,x+56*k+bx,y-2*k+by,74*g,28*g)
 def halo(p,s):
     cx,cy,r,a=s['halo']; seg=s['segs']
     for i,(u,v) in enumerate(((192,262),(276,306),(332,538))):
@@ -90,8 +110,7 @@ def halo(p,s):
         P=np.array([arc(cx,cy,r-22,u+a,u+a+1)[0],arc(cx,cy,r+60,u+a,u+a+1)[0]])
         if seg: P=P+seg[3+i][:2]
         band(p,P,12,WHITE,curve=False)
-    b=math.radians(321+a); x,y=cx+(r+78)*cos(b),cy+(r+78)*sin(b)
-    if s['sun']>.02: p.dot(x,y+s.get('sundrop',0),86*s['sun']); p.dot(x,y+s.get('sundrop',0),max(0,86*s['sun']-LINE),RED)
+    sun(p,s)
 def soldier(p,s):
     x,y,sy,le=s['sx'],s['sg'],s['ssy'],s['sle']; o=p.M.copy()
     p.push(le,146,262,x-146,y-262,sy**-.7,sy); M=p.M.copy(); inv=np.linalg.inv(o)

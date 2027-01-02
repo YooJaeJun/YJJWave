@@ -203,4 +203,19 @@ def death(n=66):
 def swing():
     """공격 46장 (22번째에 때림). 앞뒤로 쉬는 장을 붙여 머리카락 용수철을 잇는다"""
     return secondary([settle(s) for s in rest(16)]+attack()+[settle(s) for s in rest(16)])[16:16+N]
-ANIMS={'Walk':walk,'Attack':swing,'Hit':hit,'Dazed':dazed,'Idle':idle,'Death':death}
+def clouds(make,loop):
+    """해에 걸린 구름 둘: 해가 움직이면 용수철로 늦게 따라오고, 가만히 있으면 서로 어긋나게 흐른다"""
+    def made():
+        st=make(); n=len(st); at=np.array([sunspot(s) for s in st]); out=[]
+        for k,z,cap in ((150.,.42,46.),(95.,.36,58.)):
+            x=at[0].copy(); v=np.zeros(2); c=2*z*math.sqrt(k); lag=np.zeros((n,2)); dt=1/FPS/8
+            for lap in range(3 if loop else 1):
+                for i in range(n):
+                    j=(i+1)%n if loop else min(i+1,n-1); d=x-at[i]; lag[i]=d*min(1,cap/max(np.hypot(*d),1e-6))
+                    for q in range(8): v+=(k*(at[i]+(at[j]-at[i])*q/8-x)-c*v)*dt; x=x+v*dt
+            out.append(lag)
+        for i,s in enumerate(st):
+            u=2*pi*i/n if loop else 0; s['drift']=(out[0][i]+(9*sin(u),1.5*sin(u+1)),out[1][i]+(-11*sin(u+.5),1.5*cos(u)))
+        return st
+    return made
+ANIMS={k:clouds(f,k in ('Walk','Dazed','Idle')) for k,f in dict(Walk=walk,Attack=swing,Hit=hit,Dazed=dazed,Idle=idle,Death=death).items()}
