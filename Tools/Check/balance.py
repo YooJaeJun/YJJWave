@@ -10,7 +10,7 @@
 
   python Tools/Check/balance.py                         # 정적 모델만
   python Tools/Check/balance.py Saved/Logs/RunGameBalance.log   # 실측까지
-  봇 실측: powershell -File Tools/RunGame.ps1 -Fresh -Time 3000 -Speed 4 -ShotInterval 0 -Tag Balance
+  봇 실측: powershell -File Tools/RunGame.ps1 -NoDraw -Fresh -Time 3000 -ShotInterval 0 -Tag Balance
 결과: 콘솔 요약 + Saved/Balance/Report.md, Saved/Balance/Waves.csv
 """
 import csv

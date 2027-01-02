@@ -43,10 +43,13 @@
 - 로그: 웨이브마다 `[Balance]` 줄 (잃은 성벽, 적이 성문에 다가온 정도, 번 금화, 건물 수, 별 수, 끓기 단계 시간).
 
 ## 4. 실행·빌드 도구
-- `Tools/Build.ps1`: 게임 빌드.
+- `Tools/Build.ps1`: 게임 빌드. 기본은 우리 모듈만, `-Full` 이면 엔진까지 확인한다.
 - `Tools/RunGame.ps1`: 게임을 띄워 봇으로 돌린다.
   - 주요 인자: `-Time`(게임 초), `-Speed`, `-ShotInterval`, `-ResX/-ResY`, `-Lang`, `-Tag`(로그 이름), `-Exec`(콘솔 명령), `-Fresh`(빈 저장 칸), `-Sound`, `-Bench`(성능 측정).
-  - 저장 칸을 따로 써서 진짜 진행을 건드리지 않는다.
+  - 빠르게: `-Fast`(한 프레임 = 게임 1/30초로 못 박고 기다리지 않는다), `-NoDraw`(거기에 화면도 안 그린다), `-Stage`(시작 스테이지), `-Seed`(난수 씨앗), `-Limit`(실제 초 상한). 이때 fps 는 뜻이 없다.
+  - 창은 안 뜬다 (화면 밖에서 그린다). `-Show` 면 보조 모니터에 띄운다.
+  - 시험 명령 (`-Exec`): `yjj.TestBreach N`(성 앞에 적 N마리), `yjj.TestUnit N`(그 적의 유닛 번호), `yjj.TestWallHP N`(두 성 체력의 합).
+  - 봇 저장(AutoPilot.sav)의 사본으로 돌려서 진짜 진행도 봇 저장도 바뀌지 않는다.
 
 ## 5. 검사 도구
 - `balance.py`

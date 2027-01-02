@@ -16,7 +16,7 @@ FYJJAutoPilot::FYJJAutoPilot(AYJJWaveGameMode* InMode, float InDuration, float I
 	, ShotInterval(InShotInterval)
 	, bBench(bInBench)
 {
-	Random.Initialize(RandomSeed);
+	Random.Initialize(AYJJWaveGameMode::SeedOr(RandomSeed));
 	ShotTimer = InShotInterval;
 }
 

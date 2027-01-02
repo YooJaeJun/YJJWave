@@ -5,6 +5,8 @@
 #include "Meta/YJJRanking.h"
 #include "Audio/YJJAudio.h"
 #include "Meta/YJJOptions.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "Player/YJJWavePlayerController.h"
 #include "UI/YJJWaveHUD.h"
@@ -17,6 +19,9 @@ TAutoConsoleVariable<float> AYJJWaveGameMode::CVarAutoPlaySpeed(TEXT("yjj.AutoPl
 TAutoConsoleVariable<float> AYJJWaveGameMode::CVarShotInterval(TEXT("yjj.ShotInterval"), 0.f, TEXT("오토파일럿: 실제 시간 몇 초마다 스크린샷 (0이면 끝에만)"));
 TAutoConsoleVariable<int32> AYJJWaveGameMode::CVarAsyncSim(TEXT("yjj.AsyncSim"), 1, TEXT("1이면 유닛 시뮬을 작업 스레드에서 그리기와 겹쳐 돌린다"));
 TAutoConsoleVariable<int32> AYJJWaveGameMode::CVarTestBreach(TEXT("yjj.TestBreach"), 0, TEXT("패배 시험: 판이 시작되면 성벽 앞에 센 적 N마리 (Tuning TestBreachUnit)"));
+TAutoConsoleVariable<int32> AYJJWaveGameMode::CVarTestUnit(TEXT("yjj.TestUnit"), INDEX_NONE, TEXT("패배 시험에 부를 유닛 번호 (Units.csv 줄, -1이면 Tuning TestBreachUnit)"));
+TAutoConsoleVariable<float> AYJJWaveGameMode::CVarTestWallHP(TEXT("yjj.TestWallHP"), 0.f, TEXT("시험: 두 성 체력의 합 (0이면 스테이지 값 그대로)"));
+TAutoConsoleVariable<int32> AYJJWaveGameMode::CVarTestStage(TEXT("yjj.TestStage"), 0, TEXT("시험: 봇이 시작할 스테이지 (1부터, 0이면 진행한 곳)"));
 TAutoConsoleVariable<int32> AYJJWaveGameMode::CVarBench(TEXT("yjj.Bench"), 0, TEXT("시작하자마자 편마다 N마리를 깔아 맞붙인다"));
 
 AYJJWaveGameMode::AYJJWaveGameMode()
@@ -45,7 +50,7 @@ void AYJJWaveGameMode::BeginPlay()
 	{
 		Progress.Hero = YJJData::Heroes()[0].Id;
 	}
-	LootRandom.Initialize(static_cast<int32>(FPlatformTime::Cycles()));
+	LootRandom.Initialize(SeedOr(static_cast<int32>(FPlatformTime::Cycles())));
 	// 아직 안 깬 가장 앞 스테이지부터
 	const int32 First = FMath::Clamp(Progress.Cleared, 0, FMath::Max(YJJData::Stages().Num() - 1, 0));
 	// 처음엔 타이틀. 판은 미리 준비만 해 둔다 (HUD가 늘 읽을 수 있게)
@@ -53,6 +58,12 @@ void AYJJWaveGameMode::BeginPlay()
 	Screen = EYJJScreen::Title;
 	UE_LOG(LogYJJWave, Display, TEXT("[Run] 시작: 유닛 %d종, 병영 %d종, 특성 %d개, 스테이지 %d개 (%d번부터)"),
 		YJJData::Units().Num(), YJJData::Buildings().Num(), YJJData::Perks().Num(), YJJData::Stages().Num(), First + 1);
+}
+
+int32 AYJJWaveGameMode::SeedOr(int32 Fallback)
+{
+	int32 Seed = 0;
+	return FParse::Value(FCommandLine::Get(), SeedSwitch, Seed) ? Seed : Fallback;
 }
 
 bool AYJJWaveGameMode::IsRunning() const
@@ -389,16 +400,22 @@ void AYJJWaveGameMode::Tick(float DeltaSeconds)
 		// 봇은 타이틀·월드맵을 한 장씩 찍고 판으로
 		if (AutoPilot && AutoPilot->TickMenus(DeltaSeconds))
 		{
-			StartStage(FYJJAutoPilot::IsFilming() ? FYJJAutoPilot::FilmStageIndex() : Battle.Stage);
+			const int32 TestStage = CVarTestStage.GetValueOnGameThread() - 1;
+			StartStage(FYJJAutoPilot::IsFilming() ? FYJJAutoPilot::FilmStageIndex() : YJJData::Stages().IsValidIndex(TestStage) ? TestStage : Battle.Stage);
 		}
 		FYJJAudio::PlayMusic(this, MusicMenu);
 		return;
 	}
-	if (!bBreachSpawned && CVarTestBreach.GetValueOnGameThread() > 0 && !Battle.IsChoosing() && !CutsceneLine())
+	if (!bBreachSpawned && (CVarTestBreach.GetValueOnGameThread() > 0 || CVarTestWallHP.GetValueOnGameThread() > 0.f) && !Battle.IsChoosing() && !CutsceneLine())
 	{
 		bBreachSpawned = true;
 		WaitForSim();
-		Battle.DebugSpawnAtWall(YJJData::Tune().TestBreachUnit, CVarTestBreach.GetValueOnGameThread());
+		if (CVarTestWallHP.GetValueOnGameThread() > 0.f)
+		{
+			Battle.SetWallHP(CVarTestWallHP.GetValueOnGameThread());
+		}
+		const int32 TestUnit = CVarTestUnit.GetValueOnGameThread();
+		Battle.DebugSpawnAtWall(TestUnit != INDEX_NONE ? TestUnit : YJJData::Tune().TestBreachUnit, CVarTestBreach.GetValueOnGameThread());
 	}
 	if (!bBenchSpawned && CVarBench.GetValueOnGameThread() > 0)
 	{

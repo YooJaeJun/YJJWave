@@ -41,6 +41,8 @@ public:
 
 	/** 판 상태를 바꾸기 전에 부른다 (작업 스레드의 시뮬이 끝날 때까지 기다림) */
 	FYJJBattle& GetBattle() { WaitForSim(); return Battle; }
+	/** 시험용: 명령줄 -YJJSeed=N 이 있으면 N, 없으면 Fallback (같은 씨앗이면 같은 판이 되게) */
+	static int32 SeedOr(int32 Fallback);
 	/**
 	 * HUD 전용, 기다리지 않는다. 작업 스레드가 쓰는 것은 Horde 뿐이므로 Horde 밖의 판 필드(금화·병영·연출·죽음 목록)만 읽고 쓴다.
 	 * 유닛은 GetView() 사본을 읽는다.
@@ -152,7 +154,11 @@ private:
 	static TAutoConsoleVariable<float> CVarShotInterval;
 	static TAutoConsoleVariable<int32> CVarBench;
 	static TAutoConsoleVariable<int32> CVarTestBreach;
+	static TAutoConsoleVariable<int32> CVarTestUnit;
+	static TAutoConsoleVariable<float> CVarTestWallHP;
+	static TAutoConsoleVariable<int32> CVarTestStage;
 	bool bBreachSpawned = false;
+	static constexpr const TCHAR* SeedSwitch = TEXT("YJJSeed=");
 	static TAutoConsoleVariable<int32> CVarAsyncSim;
 	static constexpr double MsPerSecond = 1000.0;
 	static constexpr int32 BenchSeedSalt = 7919;

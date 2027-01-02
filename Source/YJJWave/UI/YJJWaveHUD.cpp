@@ -87,7 +87,7 @@ const FYJJHordeView& AYJJWaveHUD::View() const
 void AYJJWaveHUD::BeginPlay()
 {
 	Super::BeginPlay();
-	Random.Initialize(static_cast<int32>(FPlatformTime::Cycles()));
+	Random.Initialize(AYJJWaveGameMode::SeedOr(static_cast<int32>(FPlatformTime::Cycles())));
 	LoadArt();
 	ResetBattleView();
 }

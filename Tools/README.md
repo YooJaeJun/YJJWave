@@ -8,6 +8,7 @@
 | `Build.ps1` | 에디터 타깃 빌드 (`Saved/Logs/Build.log`), 끝나면 UI 검사도 돌린다 |
 | `Check/check_ui.py` | 게임을 띄우지 않고 UI 깨짐 예측: 게임 글꼴로 ko·en 글자 폭을 재서 칸 넘침, 현지화 키·빈칸, 그림 번호 범위, 창 배치. `-v` 로 여유까지 |
 | `RunGame.ps1` | 게임을 띄워 오토파일럿이 플레이 → 로그 요약 + `Saved/Screenshots/Play_*.png` (끝에 특성 성좌 화면 `Play_Tree.png`). `-Time 초 -Speed 배속 -ShotInterval 초` |
+| `RunGame.ps1 -Fast` / `-NoDraw` | 기다리지 않고 계산되는 대로 돌린다 (`-NoDraw` 는 화면도 없이). 확인은 이걸로, 성능은 `-Bench` 로 |
 | `RunGame.ps1 -Bench N` | 편마다 N마리를 깔고 맞붙여 성능 측정. 로그의 `[AutoPilot] DENSE` 줄 = 유닛이 최대치의 80% 이상 살아 있는 구간의 시뮬·프레임 시간 |
 | `Art/generate_art.py` | Pillow로 그림 생성 → `Content/YJJWave/Art/*.png`. 처음 한 번: `python -m venv Tools/Art/.venv` 후 `pip install pillow` |
 | `Data/gen_tables.py` | `Tuning.csv`·`UILayout.csv`와 그 구조체(`Source/YJJWave/Data/YJJTuning.h`)를 만든다. 이미 있는 값은 덮어쓰지 않는다 |
