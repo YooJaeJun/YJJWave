@@ -157,6 +157,7 @@ private:
 	static TAutoConsoleVariable<int32> CVarTestUnit;
 	static TAutoConsoleVariable<float> CVarTestWallHP;
 	static TAutoConsoleVariable<int32> CVarTestStage;
+	static TAutoConsoleVariable<float> CVarTestAce;
 	bool bBreachSpawned = false;
 	static constexpr const TCHAR* SeedSwitch = TEXT("YJJSeed=");
 	static TAutoConsoleVariable<int32> CVarAsyncSim;

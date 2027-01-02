@@ -273,6 +273,8 @@ public:
 	int32 AcesSpawned = 0;
 	/** 이번 판 가장 많이 잡은 에이스 (결과 창 "오늘의 에이스". Tag 0 = 없음) */
 	int32 BestAceTag = 0;
+	/** 시험: 에이스가 나올 확률을 이만큼까지 올린다 (yjj.TestAce) */
+	float TestAceChance = 0.f;
 	int32 BestAceType = INDEX_NONE;
 	int32 BestAceKills = 0;
 	/** 판 끝까지 살아남은 에이스까지 셌다 (결과 창) */

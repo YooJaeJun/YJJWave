@@ -653,7 +653,7 @@ void AYJJWaveHUD::DrawSkillTexts()
 	}
 	// 스킬 한 번에 많이 쓰러뜨리면 그 자리에서 글자가 툭 커졌다가 떠오르며 사라진다
 	const FYJJUILayout& L = UI();
-	// 에이스 전사: 머리 위 별이 떠오르며 사라진다
+	// 에이스 전사: 발치 별이 떠오르며 사라진다
 	for (const FYJJEffect& Effect : Battle()->Effects)
 	{
 		if (Effect.Kind != EYJJEffectKind::AceFallen)
@@ -696,7 +696,7 @@ void AYJJWaveHUD::DrawUnitBars()
 			DrawLabel(YJJLoc::Get(Def.NameKey), Top.X, Y - L.UnitBarNameGap - L.SmallText, L.SmallText, YJJUI::BossText, Half);
 		}
 	}
-	// 에이스: 머리 위에 별 하나
+	// 에이스: 발치 왼쪽에 작은 별 하나
 	const FYJJHordeView& Horde = View();
 	for (int32 Slot = 0; Slot < Horde.HighWater; ++Slot)
 	{
@@ -711,7 +711,7 @@ void AYJJWaveHUD::DrawAceStar(const FVector2f& Pos, float UnitSize, float Rise, 
 {
 	const FYJJUILayout& L = UI();
 	const float Size = FMath::Max(UnitSize * L.AceStarSize * Zoom / ViewScale, L.AceStarMin);
-	const FVector2f Top = WorldToVirtual(Pos - FVector2f(0.f, UnitSize * L.AceStarLift)) - FVector2f(0.f, Rise);
+	const FVector2f Top = WorldToVirtual(Pos - FVector2f(L.AceStarSide, L.AceStarLift) * UnitSize) - FVector2f(0.f, Rise);
 	if (Top.X < 0.f || Top.X > VirtualW || Top.Y < 0.f || Top.Y > VirtualHeight)
 	{
 		return;

@@ -361,6 +361,7 @@ struct FYJJUILayout
 	UPROPERTY() float AcePulse = 0.f;   // 에이스 금빛이 숨 쉬듯 옅어지는 정도
 	UPROPERTY() float AcePulseSpeed = 0.f;   // 에이스 금빛 깜빡임 빠르기
 	UPROPERTY() float UiAceStar = 0.f;   // UI 칸: 에이스 별
+	UPROPERTY() float AceStarSide = 0.f;   // 에이스 별이 발에서 왼쪽으로 떨어진 거리 (그림 크기 비율)
 	UPROPERTY() float AceStarLift = 0.f;   // 에이스 별 높이 (발에서 그림 크기 비율)
 	UPROPERTY() float AceStarSize = 0.f;   // 에이스 별 크기 (그림 크기 비율)
 	UPROPERTY() float AceStarMin = 0.f;   // 멀리서도 이보다 작아지지 않는다 (화면)

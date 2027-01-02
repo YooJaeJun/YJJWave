@@ -67,10 +67,11 @@ AceTintB,0.5,에이스 금빛 B
 AcePulse,0.35,에이스 금빛이 숨 쉬듯 옅어지는 정도 (0 = 늘 같은 빛)
 AcePulseSpeed,4,에이스 금빛 깜빡임 빠르기
 UiAceStar,46,UI 칸: 에이스 별
-AceStarLift,0.88,에이스 별 높이 (발에서 그림 크기 비율)
-AceStarSize,0.42,에이스 별 크기 (그림 크기 비율)
-AceStarMin,22,멀리서도 이보다 작아지지 않는다 (화면)
-AceStarRise,60,에이스가 쓰러지면 별이 떠오르는 높이 (화면)
+AceStarSide,0.19,에이스 별이 발에서 왼쪽으로 떨어진 거리 (그림 크기 비율)
+AceStarLift,-0.03,에이스 별 높이 (발에서 그림 크기 비율)
+AceStarSize,0.2,에이스 별 크기 (그림 크기 비율)
+AceStarMin,12,멀리서도 이보다 작아지지 않는다 (화면)
+AceStarRise,36,에이스가 쓰러지면 별이 떠오르는 높이 (화면)
 HitSquash,0.22,맞는 순간 몸이 납작해지는 정도 (가로로 퍼지고 세로로 눌림)
 KnockLiftScale,0.06,밀려 날아갈 때 떠오르는 높이 = 밀린 속력 × 이 값 (월드)
 KnockLiftMax,46,날아갈 때 최대 높이 (월드)

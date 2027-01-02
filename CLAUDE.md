@@ -13,7 +13,7 @@ compact 뒤에도 그대로 다시 읽히는 파일이다. 잃으면 안 되는 
   - 규칙·밸런스·튕김: `-NoDraw -Fresh -Time 1500 -ShotInterval 0 -Tag _이름` (화면 없음, 세 스테이지 약 1분, `-Tag` 를 달리하면 여럿을 동시에).
   - 화면: `-Fast -Stage 3 -Time 60 -ShotInterval 5` (사진 `Saved/Screenshots/Play_*.png`). 한 번에 하나만.
   - 성능(fps): `-Bench N` 만. `-Fast`·`-NoDraw` 의 fps 는 뜻이 없다. 벤치는 혼자 돌리고, 사용자가 다른 게임을 켜 두었으면 숫자를 믿지 않는다.
-  - 특정 상황: `-Exec "yjj.TestBreach 24, yjj.TestUnit 19, yjj.TestWallHP 3000"` (성 앞에 적, 유닛 번호, 성 체력). 표 파일을 바꿔치기하지 않는다. 같은 판을 다시 보려면 `-Seed N`.
+  - 특정 상황: `-Exec "yjj.TestBreach 24, yjj.TestUnit 19, yjj.TestWallHP 3000"` (성 앞에 적, 유닛 번호, 성 체력). 에이스는 `yjj.TestAce 0.3` (나올 확률). 표 파일을 바꿔치기하지 않는다. 같은 판을 다시 보려면 `-Seed N`.
   - **창을 띄우지 않는다** (사용자가 게임 중일 때가 많다). 기본이 화면 밖 그리기라 사진은 그대로 남는다. 꼭 창이 필요하면 `-Show` (보조 모니터). `-log` 를 붙이면 검은 창이 뜨니 쓰지 않는다.
   - 기록 `Saved/Logs/RunGame이름.log`. 저장은 늘 사본으로 돌아서 백업·복구가 필요 없다.
 - 엔진은 다른 YJJ 프로젝트와 공유한다. YJJWave 에디터가 열려 있으면 빌드하지 말고, 사용자 에디터를 묻지 않고 닫지 않는다.

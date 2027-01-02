@@ -905,7 +905,7 @@ void FYJJBattle::RollAce(int32 Slot)
 {
 	const FYJJTuning& T = YJJData::Tune();
 	const FYJJUnitDef& Def = YJJData::Unit(Horde.Type[Slot]);
-	if (Def.bHero || Def.bBoss || Def.bCamp || T.AceNameCount <= 0 || Random.FRand() >= T.AceChance)
+	if (Def.bHero || Def.bBoss || Def.bCamp || T.AceNameCount <= 0 || Random.FRand() >= FMath::Max(T.AceChance, TestAceChance))
 	{
 		return;
 	}

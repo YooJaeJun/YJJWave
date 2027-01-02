@@ -14,7 +14,8 @@
   - 벤치는 다시 재야 한다: 사용자가 게임을 켜 둔 채라 138·133fps 로 나왔다 (시뮬 틱 4.87ms 는 예전 범위 4.3~5.8ms).
 - 시안 보여 드리고 답 기다림:
   - 베테랑·장군 새 그림과 동작 여섯 (마음에 들어 함, 게임에 넣을지는 답 없음). Saved/PixelTest/Next 의 ink.py 붓, rig.py 뼈대와 용수철, vet.py, gen.py, duo.py → Duo.gif. 채용되면 Tools/Art/Cast 로 옮겨 굽는다.
-- 사용자 요청 여덟 중 남은 것: 불 효과가 떠 보임, 에이스 별은 왼쪽 아래에 작게, 베테랑급부터와 보스 그림을 고급스럽게, 튕김 원인.
+- 사용자 요청 여덟 중 남은 것: 베테랑급부터 그림을 고급스럽게 (보스 둘은 새 그림), 튕김 원인.
+- **불바다가 땅에서 탄다**: 불꽃 네 장(`fx.py` fire, 밑동은 숯)을 유닛과 앞뒤를 맞춰 세우고 (`DrawBurnGround` → `DrawUnits`), 밑에 달아오른 땅(`embers`)을 깐다. 효과 칸만 다시 굽기: `fx.py --bake 20 21 22 23 30`. **에이스 별은 왼쪽 발치에 작게** (UILayout AceStar…).
 - 캐릭터는 그림 생성기로 만들지 않고 코드로 직접 그린다 (제미나이 그림은 "AI 느낌남"). 예외: 사람 모습 영웅은 홍도처럼 인물만 Z-Image, 나머지는 직접.
 - 게임을 강제로 끄면 껍데기 UnrealEditor (스레드 하나) 가 재부팅 때까지 남아 dll 을 잡는 일이 있다. 우리 dll 이 잡히면 이름을 바꾸고 (`.stuck`) 빌드한다. 엔진 dll 이 잡히면 `-Full` 빌드와 다른 프로젝트 빌드가 막히니 재부팅해야 한다.
 
@@ -72,7 +73,7 @@
   - 공격 (사용자: "공격모션이 다 똑같아서"): 무기가 아니라 몸이 지나가는 길부터 다르게. 구르기·쓰러지기·박치기·머리 던지기·종이 돌기·꽂고 낑낑 뽑기. `Tools/Art/Cast/brawl.py`. 모두 한 화면에 보기 `show_all.py`.
   - 효과 (사용자: "UI 이펙트가 너무 유치한데. 냥코 대전쟁좀 참고해봐"): 테두리 스티커를 버리고 먹 연기·얇은 조각·빛기둥. `Tools/Art/Cast/fx.py`. 아이콘에는 거친 먹 그늘 (`icons.py` shade).
   - 타격감: 궁극기만 땅이 갈라지며 빛이 솟고 화면이 더 세게 흔들리고 (Tuning UltimateShake) 멈칫이 길다 (HitStopTime 0.12). 휘두르는 도중 다음 적을 고르면 몸이 뒤집히던 버그를 고침. 스킬은 기를 모으는 동안 칼을 들고 맞는 순간에 내려친다 (`FYJJHorde::PoseAttack`, 전에는 쾅 하고 0.8초 뒤에 내려쳤다).
-  - 사용자 요청 셋 (2026-12-31): 국자가 식권 글자를 가리지 않게 솥을 아래로 (UILayout ScoopPotBottom), "노란색 비 같은" 진급 효과는 집중선으로 (`fx.py` focus), 에이스는 이름 글자 대신 머리 위 별 (`DrawAceStar`, UI.png 46칸).
+  - 사용자 요청 셋 (2026-12-31): 국자가 식권 글자를 가리지 않게 솥을 아래로 (UILayout ScoopPotBottom), "노란색 비 같은" 진급 효과는 집중선으로 (`fx.py` focus), 에이스는 이름 글자 대신 별 (`DrawAceStar`, UI.png 46칸).
   - 녹화: `yjj.FilmFrom 36, yjj.FilmStage 1, yjj.FilmZoom 1, yjj.FilmUltimate 4` 를 -ExecCmds 에 넣으면 홍도를 따라가며 Saved/Screenshots 에 MovieFrame 을 남긴다 (-UseFixedTimeStep -FPS=30).
   - 설렁·가마·청양은 폐기하거나 고칠 예정이라 새 그림을 게임에 안 넣었다 (사용자). 쓰러짐 동작 셋은 폐기.
   - SmoothUnits.dds·Big_Veteran.dds 가 각각 145MB 라 그림 메모리가 늘었다.

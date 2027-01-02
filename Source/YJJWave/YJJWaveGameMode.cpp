@@ -22,6 +22,7 @@ TAutoConsoleVariable<int32> AYJJWaveGameMode::CVarTestBreach(TEXT("yjj.TestBreac
 TAutoConsoleVariable<int32> AYJJWaveGameMode::CVarTestUnit(TEXT("yjj.TestUnit"), INDEX_NONE, TEXT("패배 시험에 부를 유닛 번호 (Units.csv 줄, -1이면 Tuning TestBreachUnit)"));
 TAutoConsoleVariable<float> AYJJWaveGameMode::CVarTestWallHP(TEXT("yjj.TestWallHP"), 0.f, TEXT("시험: 두 성 체력의 합 (0이면 스테이지 값 그대로)"));
 TAutoConsoleVariable<int32> AYJJWaveGameMode::CVarTestStage(TEXT("yjj.TestStage"), 0, TEXT("시험: 봇이 시작할 스테이지 (1부터, 0이면 진행한 곳)"));
+TAutoConsoleVariable<float> AYJJWaveGameMode::CVarTestAce(TEXT("yjj.TestAce"), 0.f, TEXT("시험: 병사가 에이스로 나올 확률 (0~1, 0이면 Tuning AceChance)"));
 TAutoConsoleVariable<int32> AYJJWaveGameMode::CVarBench(TEXT("yjj.Bench"), 0, TEXT("시작하자마자 편마다 N마리를 깔아 맞붙인다"));
 
 AYJJWaveGameMode::AYJJWaveGameMode()
@@ -406,6 +407,7 @@ void AYJJWaveGameMode::Tick(float DeltaSeconds)
 		FYJJAudio::PlayMusic(this, MusicMenu);
 		return;
 	}
+	Battle.TestAceChance = CVarTestAce.GetValueOnGameThread();
 	if (!bBreachSpawned && (CVarTestBreach.GetValueOnGameThread() > 0 || CVarTestWallHP.GetValueOnGameThread() > 0.f) && !Battle.IsChoosing() && !CutsceneLine())
 	{
 		bBreachSpawned = true;
