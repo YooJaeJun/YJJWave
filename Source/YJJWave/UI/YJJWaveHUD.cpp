@@ -484,6 +484,7 @@ void AYJJWaveHUD::Tick(float DeltaSeconds)
 	InitGround();
 	UpdateCamera(DeltaSeconds);
 	UpdateCutsceneCamera(DeltaSeconds);
+	UpdateBossCamera();
 	const AYJJWaveGameMode* ScreenMode = GetWorld()->GetAuthGameMode<AYJJWaveGameMode>();
 	if (ScreenMode && ScreenMode->GetScreen() != EYJJScreen::Battle)
 	{
@@ -600,6 +601,7 @@ void AYJJWaveHUD::DrawHUD()
 		DrawPlotRing();
 	}
 	DrawSidePanel();
+	DrawBossShow();
 	if (!bTreeOpen)
 	{
 		DrawPotTooltip();
@@ -693,8 +695,8 @@ void AYJJWaveHUD::ClampCamera()
 		const float FillZoom = FMath::Max(ViewSize.Y / AreaH, ViewSize.X / AreaW);
 		Zoom = FMath::Max(Zoom, FillZoom);
 		// 도트가 화면 정수 px 이 되게 (흐릿하게 보간되지 않게). 맞춘 확대가 꽉 채우는 값보다 작으면 한 단계 위로
-		Zoom = SnapZoom(Zoom);
-		if (Zoom < FillZoom - KINDA_SMALL_NUMBER && DotPixels(Zoom) >= UI().ZoomSnapMinPx)
+		Zoom = bBossCam ? Zoom : SnapZoom(Zoom);
+		if (!bBossCam && Zoom < FillZoom - KINDA_SMALL_NUMBER && DotPixels(Zoom) >= UI().ZoomSnapMinPx)
 		{
 			Zoom = ZoomForDots(FMath::CeilToInt(DotPixels(FillZoom) - KINDA_SMALL_NUMBER));
 		}

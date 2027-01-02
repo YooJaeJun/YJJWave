@@ -1138,7 +1138,14 @@ void AYJJWaveHUD::HandleMouseUp(bool bRight)
 {
 	if (bRight)
 	{
+		// 끌지 않고 뗐으면 영웅을 그 자리로 보낸다
+		const bool bSend = bDragging && FVector2f::Distance(MouseScreen(), DragStart) <= UI().DragStartPixels * ViewScale;
 		bDragging = false;
+		const AYJJWaveGameMode* Mode = GetWorld()->GetAuthGameMode<AYJJWaveGameMode>();
+		if (bSend && Mode && Mode->GetScreen() == EYJJScreen::Battle && !IsMouseOverUI() && !bTreeOpen && !bOptionsOpen)
+		{
+			SendHero(ScreenToWorld(MouseScreen()));
+		}
 		return;
 	}
 	if (bWaveCallHeld)
@@ -1229,6 +1236,13 @@ void AYJJWaveHUD::ClickWorld()
 		return;
 	}
 	const int32 Plot = PlotAt(World);
+	if (bAimHero && Plot == INDEX_NONE)
+	{
+		SendHero(World);
+		return;
+	}
+	// 영웅을 누르면 다음에 누르는 자리로 보낸다
+	bAimHero = Plot == INDEX_NONE && View().HeroHP > 0.f && FVector2f::Distance(View().HeroPos, World) < UI().HeroPickRadius;
 	BuyPopupFor = INDEX_NONE;
 	// 링 메뉴 밖을 누르면 닫는다 (같은 막사를 다시 누르면 닫힌 채로)
 	const bool bRingWasOpen = RingPlot == Plot && Plot != INDEX_NONE;
@@ -1357,6 +1371,10 @@ void AYJJWaveHUD::HandleKey(const FKey& Key)
 	{
 		TryHeroCharge();
 	}
+	else if (Key == EKeys::H)
+	{
+		Current->ReleaseHero();
+	}
 	else if (Key == EKeys::Q)
 	{
 		OpenPot();
@@ -1364,9 +1382,9 @@ void AYJJWaveHUD::HandleKey(const FKey& Key)
 	else if (Key == EKeys::Escape)
 	{
 		// ESC: 열린 것을 닫고, 아무것도 없으면 옵션을 연다
-		if (bOptionsOpen || bTreeOpen || bAimPot || AimingSpell != INDEX_NONE || BuyPopupFor != INDEX_NONE || RingPlot != INDEX_NONE)
+		if (bOptionsOpen || bTreeOpen || bAimPot || bAimHero || AimingSpell != INDEX_NONE || BuyPopupFor != INDEX_NONE || RingPlot != INDEX_NONE)
 		{
-			bOptionsOpen = bTreeOpen = bAimPot = false;
+			bOptionsOpen = bTreeOpen = bAimPot = bAimHero = false;
 			AimingSpell = INDEX_NONE;
 			BuyPopupFor = INDEX_NONE;
 			RingPlot = INDEX_NONE;

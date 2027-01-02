@@ -30,13 +30,20 @@ void AYJJWavePlayerController::PlayerTick(float DeltaTime)
 	Super::PlayerTick(DeltaTime);
 	if (AYJJWaveHUD* HUD = WaveHUD())
 	{
-		// WASD·화살표로 시점 이동 (누르고 있는 동안)
+		// WASD 로 시점 이동 (누르고 있는 동안), 화살표·오른쪽 스틱으로 영웅 조종
 		FVector2f Pan = FVector2f::ZeroVector;
-		Pan.X += (IsInputKeyDown(EKeys::D) || IsInputKeyDown(EKeys::Right)) ? 1.f : 0.f;
-		Pan.X -= (IsInputKeyDown(EKeys::A) || IsInputKeyDown(EKeys::Left)) ? 1.f : 0.f;
-		Pan.Y += (IsInputKeyDown(EKeys::S) || IsInputKeyDown(EKeys::Down)) ? 1.f : 0.f;
-		Pan.Y -= (IsInputKeyDown(EKeys::W) || IsInputKeyDown(EKeys::Up)) ? 1.f : 0.f;
+		Pan.X += IsInputKeyDown(EKeys::D) ? 1.f : 0.f;
+		Pan.X -= IsInputKeyDown(EKeys::A) ? 1.f : 0.f;
+		Pan.Y += IsInputKeyDown(EKeys::S) ? 1.f : 0.f;
+		Pan.Y -= IsInputKeyDown(EKeys::W) ? 1.f : 0.f;
 		HUD->SetPanInput(Pan);
+		FVector2f Stick(GetInputAnalogKeyState(EKeys::Gamepad_RightX), -GetInputAnalogKeyState(EKeys::Gamepad_RightY));
+		Stick = Stick.Size() > StickDead ? Stick : FVector2f::ZeroVector;
+		Stick.X += IsInputKeyDown(EKeys::Right) ? 1.f : 0.f;
+		Stick.X -= IsInputKeyDown(EKeys::Left) ? 1.f : 0.f;
+		Stick.Y += IsInputKeyDown(EKeys::Down) ? 1.f : 0.f;
+		Stick.Y -= IsInputKeyDown(EKeys::Up) ? 1.f : 0.f;
+		HUD->SteerHero(Stick);
 		// 터치를 한 번 쓴 뒤라도 마우스가 움직이면 다시 마우스 자리로
 		float MouseX = 0.f;
 		float MouseY = 0.f;

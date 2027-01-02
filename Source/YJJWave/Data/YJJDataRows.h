@@ -127,6 +127,32 @@ struct FYJJUnitRow : public FTableRowBase
 	UPROPERTY() FString Tag;
 	/** 등급: 비움(보통) / Elite / MiniBoss / Boss */
 	UPROPERTY() FString Rank;
+	/** 종족 (Races.csv, 비면 없음)과 이 유닛이 잡는 종족 (그 종족에게 더 아프고 메즈를 건다) */
+	UPROPERTY() FString Race;
+	UPROPERTY() FString Bane;
+	/** 1이면 돌격 엘리트: 아군을 무시하고 성으로 내달리며 충격파로 쓸어 버린다 */
+	UPROPERTY() int32 Charger = 0;
+	/** 그림에 곱하는 색 (비면 그림 그대로) */
+	UPROPERTY() FString Tint;
+};
+
+/** Races.csv: 종족과 그 종족을 잡는 병사가 거는 메즈 */
+USTRUCT()
+struct FYJJRaceRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString NameKey;
+	UPROPERTY() FString Color;
+	/** Retreat / Stun / Slow / Weep */
+	UPROPERTY() FString Mez;
+	UPROPERTY() float Damage = 1.f;
+	UPROPERTY() float Chance = 0.f;
+	UPROPERTY() float Time = 0.f;
+	UPROPERTY() float BossTime = 0.f;
+	UPROPERTY() float Power = 0.f;
+	UPROPERTY() int32 Icon = 0;
+	UPROPERTY() FString Note;
 };
 
 /** Buildings.csv */
@@ -199,6 +225,10 @@ struct FYJJStageRow : public FTableRowBase
 	/** 병영에서 나와 있을 수 있는 아군 수 (꽉 차면 병영이 쉰다, 0 = 끝없음) */
 	UPROPERTY() int32 AllyCap = 0;
 	UPROPERTY() FString Note;
+	/** 돌격 엘리트: 번갈아 나오는 유닛(빈칸으로 여럿), 처음 나오는 시간, 그 뒤 간격 (초) */
+	UPROPERTY() FString Chargers;
+	UPROPERTY() float ChargerFirst = 0.f;
+	UPROPERTY() float ChargerEvery = 0.f;
 };
 
 /** Regions.csv: 월드맵 지역 */

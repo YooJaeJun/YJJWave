@@ -544,8 +544,6 @@ BoxCell,168,창 가운데 칸 너비
 BoxCols,6,상자 한 줄 최대 칸 수
 BoxGap,18,창 가운데 칸 사이
 BoxMapScale,0.711,상자 그림 크기 = 전투 그림 크기 × 이것 (도트 하나는 가장 가까운 정수 px: 졸병 1 영웅 2)
-StallTintPerLevel,0.05,늘어짐: 단계마다 전장이 붉어지는 진하기
-StallTintMax,0.25,늘어짐: 붉은 기운 최대 진하기
 EliteAuraScale,1.4,엘리트 발밑 붉은 기운 크기 (그림 크기 배)
 EliteAuraAlpha,0.55,엘리트 발밑 붉은 기운 진하기
 ShopPad,16,국밥집 화면: 왼쪽 판 안쪽 여백
@@ -923,3 +921,28 @@ PourWaveAlpha,0.75,바닥 물살: 진하기
 PourPuffs,7,국물 김 수
 PourSteam,0.9,국물 김 크기 (반지름 비율)
 SoupFadeAlpha,0.8,국물 병사가 사라질 때 김 진하기
+AssaultTint,0.13,총공세: 전장이 붉어지는 진하기
+ChargeBandAlpha,0.2,돌격 예고: 길 띠 진하기
+ChargeBarAlpha,0.3,돌격 예고: 흘러가는 줄 진하기
+ChargeBarGap,260,돌격 예고: 흘러가는 줄 간격
+ChargeBarW,70,돌격 예고: 흘러가는 줄 너비
+ChargeBarSpeed,900,돌격 예고: 줄이 흐르는 빠르기
+BossBarH,118,보스 등장: 위아래 검은 띠 높이
+BossNameSize,64,보스 등장: 이름 글자
+BossSubSize,26,보스 등장: 별명 글자
+BossCamZoom,1.9,보스 등장: 카메라 확대
+BossCamEdge,0.45,보스 등장: 띠와 카메라가 들고 나는 시간 (초)
+BossCamLift,120,보스 등장: 카메라가 보는 높이 (발에서 위로)
+StarLiftHeight,520,보스 도약: 가장 높이 뜬 높이
+ScreamSize,46,보스 비명 글자 (첫 번째)
+ScreamGrow,92,보스 비명 글자가 커지는 만큼
+ScreamLift,210,보스 비명 글자 높이
+ScreamShake,7,보스 비명 글자 떨림
+MezMarkSize,26,메즈 표시 크기
+MezMarkLift,0.95,메즈 표시 높이 (유닛 크기 배율)
+MezMarkBob,3,메즈 표시 흔들림
+HeroGoalSize,90,영웅 목적지 고리 크기
+HeroPickRadius,70,영웅을 누른 것으로 보는 거리
+HeroHintTime,14,영웅 조종 안내를 보이는 시간 (판 시작 뒤 초)
+HeroTagLift,1.25,영웅 조종 글자 높이 (유닛 크기 배율)
+PourCell,5,Buildings 칸: 붓는 솥 (불 없음)

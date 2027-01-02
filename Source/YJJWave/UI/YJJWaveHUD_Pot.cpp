@@ -113,7 +113,7 @@ void AYJJWaveHUD::DrawPourPots()
 			}
 		}
 		const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, BuildingAtlas.Texture, 1);
-		AddQuadRotated(Batch, Pot - FVector2f(0.f, (1.f - Shown) * Size), FVector2f(Size), L.PourTilt * Shown, BuildingAtlas.UV(FMath::RoundToInt(L.PotCell), 0), BuildingAtlas.CellUV, YJJUI::WithAlpha(FLinearColor::White, Shown), false);
+		AddQuadRotated(Batch, Pot - FVector2f(0.f, (1.f - Shown) * Size), FVector2f(Size), L.PourTilt * Shown, BuildingAtlas.UV(FMath::RoundToInt(L.PourCell), 0), BuildingAtlas.CellUV, YJJUI::WithAlpha(FLinearColor::White, Shown), false);
 	}
 }
 
@@ -408,6 +408,18 @@ void AYJJWaveHUD::DrawUnitInfo()
 		if (Def.bCamp)
 		{
 			Traits.Add(YJJLoc::Get(TEXT("Trait.Camp")));
+		}
+		if (Def.bCharger)
+		{
+			Traits.Add(YJJLoc::Get(TEXT("Trait.Charger")));
+		}
+		if (YJJData::Races().IsValidIndex(Def.Race))
+		{
+			Traits.Add(YJJLoc::Format(TEXT("Trait.Race"), { YJJLoc::Get(YJJData::Races()[Def.Race].NameKey) }));
+		}
+		if (YJJData::Races().IsValidIndex(Def.Bane))
+		{
+			Traits.Add(YJJLoc::Format(TEXT("Trait.Bane"), { YJJLoc::Get(YJJData::Races()[Def.Bane].NameKey) }));
 		}
 	}
 	DrawLabel(FString::Join(Traits, ListSeparator), TX, RowY, L.SmallText, YJJUI::ShopDimPaper, 0.f, TW);

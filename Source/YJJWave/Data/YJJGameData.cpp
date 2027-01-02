@@ -113,6 +113,7 @@ void FYJJGameDatabase::Load()
 
 	FillNameValues(TEXT("Tuning.csv"), FYJJTuning::StaticStruct(), &Tuning);
 	FillNameValues(TEXT("UILayout.csv"), FYJJUILayout::StaticStruct(), &Layout);
+	LoadRaces();
 	LoadUnits();
 	LoadAnims();
 	LoadLooks();
@@ -156,6 +157,47 @@ int32 FYJJGameDatabase::FindBuilding(const FString& Id, const TCHAR* Where)
 		Problem(FString::Printf(TEXT("%s: 모르는 병영 %s"), Where, *Id));
 	}
 	return Index;
+}
+
+int32 FYJJGameDatabase::FindRace(const FString& Id, const TCHAR* Where)
+{
+	if (Id.IsEmpty())
+	{
+		return INDEX_NONE;
+	}
+	const int32 Index = Races.IndexOfByPredicate([&Id](const FYJJRaceDef& Def) { return Def.Id == FName(*Id); });
+	if (Index == INDEX_NONE)
+	{
+		Problem(FString::Printf(TEXT("%s: 모르는 종족 %s"), Where, *Id));
+	}
+	return Index;
+}
+
+void FYJJGameDatabase::LoadRaces()
+{
+	Races.Reset();
+	const UDataTable* Table = LoadTable(TEXT("Races.csv"), FYJJRaceRow::StaticStruct());
+	Table->ForeachRow<FYJJRaceRow>(ContextName, [this](const FName& Name, const FYJJRaceRow& Row)
+	{
+		FYJJRaceDef& Def = Races.AddDefaulted_GetRef();
+		Def.Id = Name;
+		Def.NameKey = Row.NameKey;
+		Def.Color = FLinearColor::FromSRGBColor(FColor::FromHex(Row.Color));
+		for (int32 Mez = 0; Mez < static_cast<int32>(EYJJMez::Count); ++Mez)
+		{
+			Def.Mez = Row.Mez == MezNames[Mez] ? static_cast<EYJJMez>(Mez) : Def.Mez;
+		}
+		Def.Damage = Row.Damage;
+		Def.Chance = Row.Chance;
+		Def.Time = Row.Time;
+		Def.BossTime = Row.BossTime;
+		Def.Power = Row.Power;
+		Def.Icon = Row.Icon;
+		if (Def.Mez == EYJJMez::None)
+		{
+			Problem(FString::Printf(TEXT("Races.csv %s: 모르는 메즈 %s"), *Name.ToString(), *Row.Mez));
+		}
+	});
 }
 
 void FYJJGameDatabase::LoadUnits()
@@ -202,6 +244,10 @@ void FYJJGameDatabase::LoadUnits()
 		Def.bPassTerrain = Row.PassTerrain != 0;
 		Def.bCamp = Row.Camp != 0;
 		Def.Tag = Row.Tag.IsEmpty() ? INDEX_NONE : CounterTagIndex(Row.Tag);
+		Def.Race = FindRace(Row.Race, TEXT("Units.csv Race"));
+		Def.Bane = FindRace(Row.Bane, TEXT("Units.csv Bane"));
+		Def.bCharger = Row.Charger != 0;
+		Def.Tint = Row.Tint.IsEmpty() ? FLinearColor::White : FLinearColor::FromSRGBColor(FColor::FromHex(Row.Tint));
 		Def.BigRow = Row.BigRow;
 		Def.BigCell = Row.BigCell;
 		Def.BigSub = FMath::Max(Row.BigSub, 1);
@@ -904,6 +950,18 @@ void FYJJGameDatabase::LoadStages()
 		Def.MiniBossEvery = Row.MiniBossEvery;
 		Def.EnemyCap = Row.EnemyCap;
 		Def.AllyCap = Row.AllyCap;
+		TArray<FString> Chargers;
+		Row.Chargers.ParseIntoArrayWS(Chargers);
+		for (const FString& Charger : Chargers)
+		{
+			const int32 Unit = FindUnit(Charger, TEXT("Stages.csv Chargers"));
+			if (Unit != INDEX_NONE)
+			{
+				Def.Chargers.Add(Unit);
+			}
+		}
+		Def.ChargerFirst = Row.ChargerFirst;
+		Def.ChargerEvery = Row.ChargerEvery;
 		Def.Region = Regions.IndexOfByPredicate([&Row](const FYJJRegionDef& Region) { return Region.Id == FName(*Row.Region); });
 		if (Def.Region == INDEX_NONE)
 		{
@@ -1329,6 +1387,7 @@ int32 YJJData::HeroUnit()
 }
 TConstArrayView<FYJJPerkDef> YJJData::Perks() { return FYJJGameDatabase::Get().Perks; }
 TConstArrayView<FYJJPerkDef> YJJData::Cards() { return FYJJGameDatabase::Get().Cards; }
+TConstArrayView<FYJJRaceDef> YJJData::Races() { return FYJJGameDatabase::Get().Races; }
 TConstArrayView<FYJJBrothStage> YJJData::Broth() { return FYJJGameDatabase::Get().Broth; }
 TConstArrayView<FYJJBoilStage> YJJData::Boil() { return FYJJGameDatabase::Get().Boil; }
 TConstArrayView<FYJJCardGrade> YJJData::CardGrades() { return FYJJGameDatabase::Get().CardGrades; }
@@ -1376,8 +1435,8 @@ const TCHAR* YJJData::TriggerKey(EYJJTalkTrigger Trigger)
 	case EYJJTalkTrigger::BossDown: return TEXT("BossDown");
 	case EYJJTalkTrigger::CampDown: return TEXT("CampDown");
 	case EYJJTalkTrigger::LineBroken: return TEXT("LineBroken");
-	case EYJJTalkTrigger::Stall: return TEXT("Stall");
-	case EYJJTalkTrigger::Flank: return TEXT("Flank");
+	case EYJJTalkTrigger::Assault: return TEXT("Assault");
+	case EYJJTalkTrigger::Charger: return TEXT("Charger");
 	case EYJJTalkTrigger::MiniBossAppear: return TEXT("MiniBossAppear");
 	case EYJJTalkTrigger::RecipeFound: return TEXT("RecipeFound");
 	case EYJJTalkTrigger::CastleDown: return TEXT("CastleDown");

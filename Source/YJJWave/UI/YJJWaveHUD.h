@@ -222,6 +222,8 @@ public:
 	void PinchUpdate(float Ratio, const FVector2f& Mid);
 	void HandleKey(const FKey& Key);
 	void SetPanInput(const FVector2f& Axis) { PanInput = Axis; }
+	/** 화살표·오른쪽 스틱: 영웅을 직접 몬다 (0 이면 손을 뗐다) */
+	void SteerHero(const FVector2f& Stick);
 
 	/** 판을 새로 시작할 때 (바닥·시체 초기화) */
 	void ResetBattleView();
@@ -480,7 +482,24 @@ private:
 	/** 유닛 그림 왼쪽 위를 화면 정수 px 에 붙인다 (bPixelSnap 일 때) */
 	FVector4f SnapRect(const FVector4f& Rect) const;
 	/** 늘어짐: 단계마다 전장이 붉어진다 */
-	void DrawStallTint();
+	void DrawAssaultTint();
+	/** 돌격 엘리트가 달려올 길 */
+	void DrawChargeLanes();
+	/** 메즈 표시 (종족마다 그림 하나) */
+	void DrawMezMarks();
+	/** 영웅 목적지와 조종 글자 */
+	void DrawHeroOrder();
+	/** 보스 등장: 위아래 검은 띠와 이름, 카메라 당기기 */
+	void DrawBossShow();
+	void UpdateBossCamera();
+	float BossShowShare() const;
+	bool bBossCam = false;
+	FVector2f BossCamBack = FVector2f::ZeroVector;
+	float BossCamBackZoom = 1.f;
+	/** 영웅을 눌러 보낼 자리를 고르는 중 */
+	bool bAimHero = false;
+	void SendHero(const FVector2f& World);
+	inline static const TCHAR* const BossScreamKeys[] = { TEXT("Boss.Scream1"), TEXT("Boss.Scream2"), TEXT("Boss.Scream3"), TEXT("Boss.Scream4") };
 	/** 엘리트·미니 보스 발밑 붉은 기운 */
 	void DrawEliteAuras();
 	/** 전장 아래 가운데: 고른 유닛 정보 (이름·체력·공격력·특성). 아무것도 안 골랐으면 영웅 */
@@ -972,7 +991,7 @@ private:
 	static constexpr float CheckMarkPoints[][2] = { { 0.12f, 0.55f }, { 0.4f, 0.82f }, { 0.88f, 0.18f } };
 	static constexpr const TCHAR* AddGlyph = TEXT("+");
 	static constexpr const TCHAR* UnknownGlyph = TEXT("?");
-	static constexpr const TCHAR* ListSeparator = TEXT(" · ");
+	static constexpr const TCHAR* ListSeparator = TEXT(" / ");
 	inline static const FName SoundClick = TEXT("Click");
 	inline static const FName SoundStar = TEXT("Star");
 	inline static const FName SoundScoopTick = TEXT("ScoopTick");

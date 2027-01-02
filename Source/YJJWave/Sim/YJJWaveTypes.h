@@ -273,7 +273,35 @@ namespace YJJUnitFlag
 	inline constexpr uint8 Soup = 1 << 4;
 	/** 수명이 다해 김이 되었다 (시체가 남지 않는다) */
 	inline constexpr uint8 Faded = 1 << 5;
+	/** 연출이 붙잡아 두었다: 제자리에 멈춰 아무것도 하지 않는다 (돌격 준비·보스 발구르기) */
+	inline constexpr uint8 Held = 1 << 6;
 }
+
+/** 종족을 잡는 병사가 거는 상태 */
+enum class EYJJMez : uint8
+{
+	None,
+	Retreat,  // 매워서 뒷걸음친다
+	Stun,     // 기절
+	Slow,     // 이동·공격이 느려진다
+	Weep,     // 눈물이 나 공격력이 준다
+	Count
+};
+
+/** Races.csv 한 줄 */
+struct FYJJRaceDef
+{
+	FName Id;
+	FString NameKey;
+	FLinearColor Color = FLinearColor::White;
+	EYJJMez Mez = EYJJMez::None;
+	float Damage = 1.f;    // 이 종족을 잡는 병사의 피해 배율
+	float Chance = 0.f;    // 맞을 때마다 메즈가 걸릴 확률
+	float Time = 0.f;
+	float BossTime = 0.f;
+	float Power = 0.f;     // Retreat 걸음 배율, Slow 속도 배율, Weep 공격력 배율
+	int32 Icon = 0;        // Fx.png 칸 (머리 위 표시)
+};
 
 /** 주문 (Spells.csv Spell 열 이름과 같다) */
 enum class EYJJSpell : uint8
@@ -455,6 +483,10 @@ struct FYJJUnitDef
 	bool bPassTerrain = false;  // 길목 지형을 지나간다
 	bool bCamp = false;         // 적 진지 (다 부수면 승리)
 	int32 Tag = INDEX_NONE;     // 상성 꼬리표 (Counters.csv, 없으면 상성 없음)
+	int32 Race = INDEX_NONE;    // 종족 (Races.csv)
+	int32 Bane = INDEX_NONE;    // 이 종족을 잡는다
+	bool bCharger = false;      // 돌격 엘리트
+	FLinearColor Tint = FLinearColor::White; // 그림에 곱하는 색
 	int32 RaiseUnit = INDEX_NONE; // 강령술사: 시체를 이 유닛으로 일으킨다
 	int32 BigRow = INDEX_NONE;
 	float BigCell = 0.f;        // 큰 유닛 그림 칸 크기 (Big_이름.png)
@@ -652,6 +684,9 @@ struct FYJJStageDef
 	int32 MiniBossEvery = 0;                     // 이 웨이브마다 하나
 	int32 EnemyCap = 0;                          // 전장에 한꺼번에 있을 수 있는 보통 적 수 (0 = 끝없음)
 	int32 AllyCap = 0;                           // 병영에서 나와 있을 수 있는 아군 수 (0 = 끝없음)
+	TArray<int32> Chargers;                      // 돌격 엘리트: 번갈아 나오는 유닛
+	float ChargerFirst = 0.f;                    // 처음 나오는 시간
+	float ChargerEvery = 0.f;                    // 그 뒤 간격
 	TArray<FVector4f> Blockers;                  // 길목 지형 타원 (가운데 x, y, 반너비, 반높이: 전장 비율)
 	TArray<FYJJWaveLevel> Waves;   // 0번 = 1웨이브
 	TArray<FYJJCutLine> Cutscene;  // 시작 컷씬 (Cutscenes.csv, Order 순서)
@@ -744,8 +779,8 @@ enum class EYJJTalkTrigger : uint8
 	BossDown,     // 보스를 쓰러뜨렸다
 	CampDown,     // 적 진지를 무너뜨렸다 (Unit = 남은 진지 수)
 	LineBroken,   // 방어선 한 겹이 무너졌다 (Unit = 길)
-	Stall,        // 오래 못 깨서 적이 독해졌다 (Unit = 독해진 단계)
-	Flank,        // 무너진 길의 적이 옆 길 옆구리로 파고든다 (Unit = 무너진 길)
+	Assault,      // 총공세 예고 (Unit = 몇 번째)
+	Charger,      // 돌격 엘리트가 달려올 준비 (Unit = 유닛)
 	MiniBossAppear, // 미니 보스 등장 (Unit = 유닛)
 	RecipeFound,  // 양념 두 개로 새 요리를 찾았다 (Unit = Recipes.csv 번호)
 	CastleDown,   // 우리 성 한 채가 무너졌다 (Unit = 남은 성 수)

@@ -43,7 +43,23 @@ enum class EYJJEffectKind : uint8
 	Puddle,       // 하늘에서 떨어진 그릇과 짜장 웅덩이 (Power = 밟은 적의 속도 배율, Life 동안)
 	SoupPour,     // 하늘의 냄비가 기울어 국물이 쏟아지는 중 (Tag = 국물 단계)
 	SoupFade,     // 국물 병사가 김이 되어 사라짐
+	ChargeWarn,   // 돌격 엘리트가 달려올 길 (Tag = 길, Life = 예고 시간)
+	ChargeWave,   // 돌격 엘리트 충격파
+	Halt,         // 돌격 엘리트가 멈춰 세워졌다·갑옷이 깨졌다 (Tag 1 = 깨짐)
+	Quake,        // 보스가 구른 땅 울림 (Power = 세기 0~1)
+	LeapShadow,   // 보스가 내려올 자리 (Life = 떠 있는 시간)
 	AceFallen,    // 에이스가 쓰러진 자리에서 별이 떠오름 (Power = 평생 처치, Tag = 이름 번호 + 1)
+};
+
+/** 보스 발구르기 박자 */
+enum class EYJJBossBeat : uint8
+{
+	Rest,    // 보통처럼 싸운다
+	Intro,   // 등장
+	Stomp,   // 울부짖으며 발구르기
+	Crouch,  // 웅크림
+	Leap,    // 공중
+	Recover, // 내려찍고 숨 고르기
 };
 
 /** 화면 연출 + 늦게 터지는 스킬 (MeteorFall·SmackFall 끝, Burn 동안의 피해) */
@@ -325,10 +341,29 @@ public:
 	void CallWave();
 	/** 반격 남은 시간 (방어선을 깬 직후) */
 	float CounterLeft = 0.f;
-	/** 늘어짐 단계 (방어선을 오래 못 깨면 오른다, 깨면 0) */
-	int32 StallLevel = 0;
-	/** 늘어짐 적 체력·생산 배율 */
-	float StallScale() const;
+	/** 총공세: 몇 번째인지, 예고 남은 시간, 이어지는 남은 시간 */
+	int32 AssaultCount = 0;
+	float AssaultWarn = 0.f;
+	float AssaultLeft = 0.f;
+	/** 총공세를 할수록 커지는 적 체력·생산 배율 */
+	float AssaultScale() const;
+	// ---- 보스 연출 ----
+	/** 등장 연출 남은 시간 (실제 초) */
+	float BossIntroLeft = 0.f;
+	EYJJBossBeat BossBeat = EYJJBossBeat::Rest;
+	/** 비명이 얼마나 커졌나 (0 ~ 1, 발구르기가 이어질수록) */
+	float BossFury() const;
+	// ---- 영웅 직접 조종 ----
+	/** 누르고 있는 방향 (길이 0 이면 손을 뗐다) */
+	void SteerHero(const FVector2f& Stick) { HeroStick = Stick; }
+	/** 그 자리로 보낸다: 가서 한동안 지킨다 */
+	bool SendHero(const FVector2f& Where);
+	/** 직접 조종 중 (잠시 손을 떼도 HeroManualTime 동안은 그대로) */
+	bool IsHeroManual() const { return bHeroOrdered || HeroManualLeft > 0.f; }
+	/** 가는 중이면 그 자리 */
+	bool HeroGoal(FVector2f& Out) const { Out = HeroGuard; return bHeroOrdered; }
+	/** 다시 스스로 움직이게 한다 */
+	void ReleaseHero() { bHeroOrdered = false; HeroManualLeft = 0.f; }
 	/** 세 길 합쳐 무너진 방어선 겹 수 */
 	int32 TotalBroken = 0;
 	/** 길 형세 (걸음 사이에 센다) */
@@ -362,9 +397,35 @@ private:
 	void PropDown(const FVector2f& Where);
 	/** 가장 가까운 열린 길 (다 비었으면 그대로) */
 	int32 OpenLaneNear(int32 Lane) const;
-	/** 늘어짐·옆구리·영웅 길 (걸음 사이) */
-	void TickStall();
-	void TickFlank(float Dt);
+	/** 총공세·돌격 엘리트·보스 연출 (YJJBattleDrama.cpp) */
+	void TickAssault(float Dt);
+	void TickChargerCall(float Dt);
+	void BeginBossShow(int32 Slot);
+	void TickBossShow(float Dt);
+	/** 땅 울림 하나: 피해·고리·흔들림·소리 */
+	void BossQuake(float Radius, float Damage, float Impact, float Time, float Shake, const FName& Sound);
+	/** 보스 둘레에서 아군이 가장 빽빽한 자리 */
+	FVector2f BossLeapSpot(const FVector2f& From);
+	void TickHeroControl(float Dt);
+	float AssaultNext = 0.f;
+	float ChargerTimer = 0.f;
+	int32 ChargerTurn = 0;
+	float BossBeatLeft = 0.f;
+	int32 BossStompCount = 0;
+	FVector2f HeroStick = FVector2f::ZeroVector;
+	FVector2f HeroGuard = FVector2f::ZeroVector;
+	bool bHeroOrdered = false;
+	float HeroGoTime = 0.f;
+	float HeroManualLeft = 0.f;
+	/** 발구르기마다 커지는 비명 (Sounds.csv) */
+	inline static const FName BossScreams[] = { TEXT("BossScream1"), TEXT("BossScream2"), TEXT("BossScream3"), TEXT("BossScream4") };
+	inline static const FName SoundBossLeap = TEXT("BossLeap");
+	inline static const FName SoundBossSlam = TEXT("BossSlam");
+	inline static const FName SoundChargerWarn = TEXT("ChargerWarn");
+	inline static const FName SoundChargerStep = TEXT("ChargerStep");
+	inline static const FName SoundArmorBreak = TEXT("ArmorBreak");
+	inline static const FName SoundAssault = TEXT("Assault");
+	/** 영웅 길 고르기 (걸음 사이) */
 	void TickHeroLane(float Dt);
 	void OfferCards();
 	/** CardGrades.csv Weight 로 재료 등급 하나 */
@@ -443,8 +504,6 @@ private:
 	int32 LaneLayers[YJJLane::Count] = {};
 	int32 LaneBroken[YJJLane::Count] = {};
 	float LastBreakTime = 0.f;
-	float FlankTimer = 0.f;
-	float FlankCooldowns[YJJLane::Count] = {};
 	float HeroLaneTimer = 0.f;
 	/** 길마다 물결 압박 몫 (체력) */
 	float LaneHordeCarry[YJJLane::Count] = {};

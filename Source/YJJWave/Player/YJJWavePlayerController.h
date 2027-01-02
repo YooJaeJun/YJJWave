@@ -32,4 +32,6 @@ private:
 	/** 확대에 쓰는 손가락 수 */
 	static constexpr int32 PinchFingers = 2;
 	static constexpr float Half = 0.5f;
+	/** 스틱을 이보다 덜 기울이면 손을 뗀 것으로 본다 */
+	static constexpr float StickDead = 0.25f;
 };

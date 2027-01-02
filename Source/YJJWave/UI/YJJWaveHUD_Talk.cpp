@@ -39,14 +39,13 @@ void AYJJWaveHUD::TakeEvents()
 			// 웨이브마다 한 줄 (마지막은 진지와 보스를 부수라고)
 			AddBanner(Current->Level >= Current->NumWaves() ? YJJLoc::Get(TEXT("UI.LastWave")) : YJJLoc::Format(TEXT("UI.WaveBanner"), { Current->Level, Current->NumWaves() }), Current->Level >= Current->NumWaves() ? EYJJNotice::Urgent : EYJJNotice::Normal);
 		}
-		else if (Event.Trigger == EYJJTalkTrigger::Stall)
+		else if (Event.Trigger == EYJJTalkTrigger::Assault)
 		{
-			// 늘어짐은 하늘색·북소리와 함께 글로도 알린다
-			AddBanner(YJJLoc::Format(TEXT("UI.Stall"), { FMath::RoundToInt(YJJData::Tune().StallBoost * Event.Unit * Percent) }));
+			AddBanner(YJJLoc::Get(TEXT("UI.Assault")), EYJJNotice::Urgent);
 		}
-		else if (Event.Trigger == EYJJTalkTrigger::Flank && Event.Unit >= 0 && Event.Unit < YJJLane::Count)
+		else if (Event.Trigger == EYJJTalkTrigger::Charger && YJJData::Units().IsValidIndex(Event.Unit))
 		{
-			AddBanner(YJJLoc::Format(TEXT("UI.Flank"), { YJJLoc::Get(LaneKeys[Event.Unit]) }), EYJJNotice::Urgent);
+			AddBanner(YJJLoc::Format(TEXT("UI.Charger"), { YJJLoc::Get(YJJData::Unit(Event.Unit).NameKey) }), EYJJNotice::Urgent);
 		}
 		else if (Event.Trigger == EYJJTalkTrigger::CastleDown)
 		{

@@ -33,6 +33,8 @@ public:
 	/** Buildings.csv Yield 열 이름 (EYJJYield 순서, 0 = 빈칸) */
 	inline static const TCHAR* YieldNames[] = { TEXT(""), TEXT("Gold"), TEXT("Bones") };
 	/** Skills.csv Kind 열 이름 (EYJJSkillKind 순서) */
+	/** Races.csv Mez 열 이름 (EYJJMez 순서) */
+	inline static const TCHAR* MezNames[] = { TEXT(""), TEXT("Retreat"), TEXT("Stun"), TEXT("Slow"), TEXT("Weep") };
 	inline static const TCHAR* SkillKindNames[] = { TEXT("Area"), TEXT("Front"), TEXT("Ranged"), TEXT("Summon") };
 	/** Anims.csv Action 열 이름 (EYJJAnim 순서) */
 	inline static const TCHAR* AnimActionNames[] = { TEXT("Walk"), TEXT("Attack"), TEXT("Hit"), TEXT("Dazed"), TEXT("Corpse"), TEXT("Idle"), TEXT("Death"), TEXT("Dash") };
@@ -42,6 +44,8 @@ public:
 	FYJJTuning Tuning;
 	FYJJUILayout Layout;
 	TArray<FYJJUnitDef> Units;
+	/** Races.csv: 종족 */
+	TArray<FYJJRaceDef> Races;
 	/** 그릴 모습 (Units 그대로 + Looks.csv) */
 	TArray<FYJJUnitDef> Looks;
 	TArray<FYJJBuildingDef> Buildings;   // Order 순서
@@ -98,6 +102,9 @@ private:
 	void LoadUnits();
 	/** 유닛마다 동작 칸: UILayout 기본값을 넣고 Anims.csv 로 덮어쓴 뒤 칸 수를 검사한다 (LoadUnits 다음) */
 	void LoadAnims();
+	/** Races.csv: 유닛 표보다 먼저 (유닛의 Race·Bane 이 번호로 가리킨다) */
+	void LoadRaces();
+	int32 FindRace(const FString& Id, const TCHAR* Where);
 	/** Units 뒤에 Looks.csv 모습을 이어 붙인다 (그림을 그릴 때만 쓴다. 유닛 표가 다 채워진 다음) */
 	void LoadLooks();
 	void LoadBuildings();
@@ -162,6 +169,7 @@ namespace YJJData
 	YJJWAVE_API const FYJJUILayout& Layout();
 	YJJWAVE_API TConstArrayView<FYJJUnitDef> Units();
 	YJJWAVE_API const FYJJUnitDef& Unit(int32 Index);
+	YJJWAVE_API TConstArrayView<FYJJRaceDef> Races();
 	/** 그릴 모습: 앞쪽은 유닛 번호와 같고 그 뒤로 Looks.csv 모습 */
 	YJJWAVE_API TConstArrayView<FYJJUnitDef> Looks();
 	YJJWAVE_API const FYJJUnitDef& Look(int32 Index);

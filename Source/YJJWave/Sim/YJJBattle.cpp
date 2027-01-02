@@ -221,6 +221,7 @@ void FYJJBattle::PreStep(float Dt)
 	RallyTime = FMath::Max(RallyTime - Dt, 0.f);
 	const int32 PlayerTeam = static_cast<int32>(EYJJTeam::Player);
 	// 함성과 끓기 단계는 곱한다
+	Horde.MoveBuff[static_cast<int32>(EYJJTeam::Enemy)] = AssaultLeft > 0.f ? T.AssaultSpeed : 1.f;
 	Horde.MoveBuff[PlayerTeam] = (RallyTime > 0.f ? T.RallyMoveSpeed : 1.f) * BoilScale(&FYJJBoilStage::MoveSpeed);
 	Horde.AttackBuff[PlayerTeam] = (RallyTime > 0.f ? RallyAttack : 1.f) * BoilScale(&FYJJBoilStage::AttackSpeed);
 
@@ -232,11 +233,13 @@ void FYJJBattle::PreStep(float Dt)
 		// 지키는 길의 아군 앞줄보다 조금 앞
 		const float Troops = Lanes[HeroLane].AllyFront;
 		const float HomeX = FMath::Clamp(Troops < 0.f ? T.HeroHomeX : Troops + T.HeroLeadAhead, T.HeroHomeX, FieldWidth - T.HeroHomeX);
-		// 뒤에 남은 진지가 있으면 영웅이 앞장서 되돌아간다
-		Horde.SetHeroHome(LeftBehind != INDEX_NONE ? LineProps[LeftBehind].Pos : FVector2f(HomeX, Horde.LaneCenter(HeroLane)));
+		TickHeroControl(Dt);
+		// 뒤에 남은 진지가 있으면 영웅이 앞장서 되돌아간다. 직접 조종 중이면 보낸 자리를 지킨다
+		Horde.SetHeroHome(HeroManualLeft > 0.f ? HeroGuard : LeftBehind != INDEX_NONE ? LineProps[LeftBehind].Pos : FVector2f(HomeX, Horde.LaneCenter(HeroLane)));
 	}
 	TickPlots(Dt);
 	TickEnemies(Dt);
+	TickChargerCall(Dt);
 	TickPot(Dt);
 	TickPours(Dt);
 
@@ -494,8 +497,8 @@ void FYJJBattle::PostStep(float Dt)
 	const float Pushed = (PlayerFront - T.HeroHomeX) / FMath::Max(FieldWidth * T.PlayerAdvanceShare - T.HeroHomeX, 1.f);
 	FrontBonus = 1.f + T.FrontBonusMax * FMath::Clamp(Pushed, 0.f, 1.f);
 	Horde.CountLanes(Lanes);
-	TickStall();
-	TickFlank(Dt);
+	TickAssault(Dt);
+	TickBossShow(Dt);
 	TickHeroLane(Dt);
 
 	TickEffects(Dt);
@@ -672,6 +675,19 @@ void FYJJBattle::HandleSkillEvents()
 		}
 	}
 	Horde.SkillEvents.Reset();
+	for (const FYJJChargerEvent& Event : Horde.ChargerEvents)
+	{
+		if (Event.Beat == EYJJChargerBeat::Pulse)
+		{
+			AddEffect(EYJJEffectKind::ChargeWave, Event.Pos, T.BossStompTime, T.ChargerRadius);
+			Sounds.Add(SoundChargerStep);
+			continue;
+		}
+		AddEffect(EYJJEffectKind::Halt, Event.Pos, T.SkillTextTime, T.ChargerRadius).Tag = Event.Beat == EYJJChargerBeat::Broken ? 1 : 0;
+		Sounds.Add(Event.Beat == EYJJChargerBeat::Broken ? SoundArmorBreak : SoundSmack);
+		++ShakeRequests;
+	}
+	Horde.ChargerEvents.Reset();
 	for (int32 Index = 0; Index < HeroSkillReadyNow.Num(); ++Index)
 	{
 		HeroSkillReadyNow[Index] = Horde.Hero() != INDEX_NONE ? Horde.SkillReady(Horde.Hero(), HeroDef().Skills[Index]) : -1.f;
@@ -849,6 +865,10 @@ float FYJJBattle::ChargeReady() const
 float FYJJBattle::TimeScale() const
 {
 	const FYJJTuning& T = YJJData::Tune();
+	if (BossIntroLeft > 0.f)
+	{
+		return T.BossIntroScale;
+	}
 	const float Scale = HitStopLeft > 0.f ? T.HitStopScale : (SlowMoLeft > 0.f ? T.BossSlowMo : 1.f);
 	// 양념을 고르는 동안은 전장이 느리게 흐른다 (멈추지는 않는다)
 	return bCardPending ? FMath::Min(Scale, T.RefitSlowMo) : Scale;
@@ -857,6 +877,7 @@ float FYJJBattle::TimeScale() const
 void FYJJBattle::TickRealTime(float RealDeltaSeconds)
 {
 	HitStopLeft = FMath::Max(HitStopLeft - RealDeltaSeconds, 0.f);
+	BossIntroLeft = FMath::Max(BossIntroLeft - RealDeltaSeconds, 0.f);
 	// 정비 시간은 실제 초로 센다 (느린 화면이라도 9초면 끝). 고르지 않고 넘기면 가장 좋은 등급을 저절로 고르고,
 	// 그 카드를 잠깐 보여 준 뒤 넣는다 (같은 등급이면 왼쪽 것)
 	if (bCardPending && AutoPickChoice != INDEX_NONE)
@@ -1184,15 +1205,10 @@ int32 FYJJBattle::OpenLaneNear(int32 Lane) const
 	return Lane;
 }
 
-float FYJJBattle::StallScale() const
-{
-	return 1.f + YJJData::Tune().StallBoost * StallLevel;
-}
-
 float FYJJBattle::EnemyHPScale() const
 {
 	const FYJJTuning& T = YJJData::Tune();
-	return FMath::Pow(T.LevelHPGrowth, static_cast<float>(Level - 1)) * StageDef().HPScale * HeatScale(T.HeatEnemyHP) * ModifierScale(EYJJModifierKind::EnemyHP) * StallScale();
+	return FMath::Pow(T.LevelHPGrowth, static_cast<float>(Level - 1)) * StageDef().HPScale * HeatScale(T.HeatEnemyHP) * ModifierScale(EYJJModifierKind::EnemyHP) * AssaultScale();
 }
 
 void FYJJBattle::SetupLines()
@@ -1205,13 +1221,21 @@ void FYJJBattle::SetupLines()
 	{
 		LaneLayers[Lane] = 0;
 		LaneBroken[Lane] = 0;
-		FlankCooldowns[Lane] = 0.f;
 	}
 	TotalBroken = 0;
 	LastBreakTime = 0.f;
-	StallLevel = 0;
+	AssaultCount = 0;
+	AssaultWarn = AssaultLeft = 0.f;
+	AssaultNext = T.AssaultTime;
+	ChargerTimer = StageDef().ChargerFirst;
+	ChargerTurn = 0;
+	BossBeat = EYJJBossBeat::Rest;
+	BossBeatLeft = BossIntroLeft = 0.f;
+	BossStompCount = 0;
+	HeroStick = FVector2f::ZeroVector;
+	bHeroOrdered = false;
+	HeroManualLeft = 0.f;
 	CounterLeft = 0.f;
-	FlankTimer = 0.f;
 	HeroLaneTimer = 0.f;
 	HeroLane = YJJLane::Count / 2;
 	for (const FYJJCampSpot& Camp : StageDef().Camps)
@@ -1270,7 +1294,6 @@ void FYJJBattle::PropDown(const FVector2f& Where)
 	++LaneBroken[Lane];
 	++TotalBroken;
 	LastBreakTime = Time;
-	StallLevel = 0;
 	Gold += T.LineBreakGold * (Layer + 1);
 	AddEvent(EYJJTalkTrigger::LineBroken, Lane);
 	// 진지를 깬 보상: 마지막 겹이 아니면 그 자리에서 양념을 줍는다
@@ -1333,31 +1356,6 @@ void FYJJBattle::TickLeftBehind()
 	Horde.SetLeftBehind(LeftBehind != INDEX_NONE ? LineProps[LeftBehind].Pos : FVector2f(-1.f, 0.f));
 }
 
-void FYJJBattle::TickStall()
-{
-	// 오래 못 깨면 적이 독해진다 (방어선이 남아 있을 때만, 깨면 풀린다)
-	const FYJJTuning& T = YJJData::Tune();
-	bool bAnyOpen = false;
-	for (int32 Lane = 0; Lane < YJJLane::Count; ++Lane)
-	{
-		bAnyOpen |= LaneOpen(Lane);
-	}
-	if (!bAnyOpen || bEnding)
-	{
-		return;
-	}
-	const float Over = Time - LastBreakTime - T.StallTime;
-	const int32 NewLevel = Over > 0.f ? FMath::FloorToInt(Over / FMath::Max(T.StallStep, KINDA_SMALL_NUMBER)) + 1 : 0;
-	if (NewLevel > StallLevel)
-	{
-		StallLevel = NewLevel;
-		AddEvent(EYJJTalkTrigger::Stall, StallLevel);
-		Sounds.Add(SoundBossAppear);
-		++ShakeRequests;
-		UE_LOG(LogYJJWave, Display, TEXT("[Battle] 늘어짐 %d단계 (%.0f초)"), StallLevel, Time);
-	}
-}
-
 void FYJJBattle::TickCastles(float Dt)
 {
 	const FYJJTuning& T = YJJData::Tune();
@@ -1401,46 +1399,6 @@ void FYJJBattle::TickCastles(float Dt)
 		else
 		{
 			AddEvent(EYJJTalkTrigger::CastleDown, Standing);
-		}
-	}
-}
-
-void FYJJBattle::TickFlank(float Dt)
-{
-	// 한 길이 밀려 적 앞줄이 옆 길 아군 앞줄보다 성벽 쪽으로 들어오면, 그 적 일부가 옆 길 옆구리로 꺾여 든다
-	const FYJJTuning& T = YJJData::Tune();
-	for (float& Cooldown : FlankCooldowns)
-	{
-		Cooldown = FMath::Max(Cooldown - Dt, 0.f);
-	}
-	FlankTimer -= Dt;
-	if (FlankTimer > 0.f)
-	{
-		return;
-	}
-	FlankTimer = T.FlankCheck;
-	for (int32 Lane = 0; Lane < YJJLane::Count; ++Lane)
-	{
-		const FYJJLaneStats& Mine = Lanes[Lane];
-		// 이 길이 성벽 가까이까지 무너졌을 때만 (전선이 들쭉날쭉한 것만으로는 안 터진다)
-		if (FlankCooldowns[Lane] > 0.f || Mine.Enemies == 0 || Mine.EnemyFront < 0.f || Mine.EnemyFront > CampEdgeX + FieldWidth * T.FlankWallShare)
-		{
-			continue;
-		}
-		for (const int32 Side : { -1, 1 })
-		{
-			const int32 Other = Lane + Side;
-			if (Other < 0 || Other >= YJJLane::Count || Lanes[Other].AllyFront < 0.f || Mine.EnemyFront > Lanes[Other].AllyFront - T.FlankGap)
-			{
-				continue;
-			}
-			if (Horde.MoveLane(EYJJTeam::Enemy, Lane, Other, T.FlankShare, Lanes[Other].AllyFront) > 0)
-			{
-				FlankCooldowns[Lane] = T.FlankCooldown;
-				AddEvent(EYJJTalkTrigger::Flank, Lane);
-				UE_LOG(LogYJJWave, Display, TEXT("[Battle] 옆구리: 길 %d 적이 길 %d 로 (%.0f초)"), Lane, Other, Time);
-				break;
-			}
 		}
 	}
 }
@@ -1534,6 +1492,10 @@ int32 FYJJBattle::SpawnEnemyAt(int32 Unit, const FVector2f& Pos, float HPScale)
 		Sounds.Add(SoundBossAppear);
 		++ShakeRequests;
 		AddEvent(EYJJTalkTrigger::BossAppear, Unit);
+		if (Horde.Star() == INDEX_NONE)
+		{
+			BeginBossShow(Slot);
+		}
 		UE_LOG(LogYJJWave, Display, TEXT("[Battle] 보스 등장: %s (웨이브 %d)"), *YJJData::Unit(Unit).Id.ToString(), Level);
 	}
 	return Slot;
@@ -1697,10 +1659,10 @@ void FYJJBattle::TickEnemies(float Dt)
 	const FYJJTuning& T = YJJData::Tune();
 	const FYJJWaveLevel& Wave = StageDef().Waves[Level - 1];
 	// 곰탕이 진할수록, 오늘의 적이 "떼거리"면, 늘어질수록 더 많이
-	const float RateScale = HeatScale(T.HeatEnemyRate) * ModifierScale(EYJJModifierKind::EnemyRate) * StallScale();
+	const float RateScale = HeatScale(T.HeatEnemyRate) * ModifierScale(EYJJModifierKind::EnemyRate) * AssaultScale() * (AssaultLeft > 0.f ? T.AssaultRate : 1.f);
 	const int32 UnitCount = YJJData::Units().Num();
 	// 물결 압박: 길마다 아군 수 × 압박 비율까지 적 수를 채운다 (반격 중에는 Push)
-	const float Ratio = CounterLeft > 0.f ? Wave.Push : Wave.Calm;
+	const float Ratio = AssaultLeft > 0.f ? Wave.Push * T.AssaultPush : (CounterLeft > 0.f ? Wave.Push : Wave.Calm);
 	for (int32 Lane = 0; Lane < YJJLane::Count; ++Lane)
 	{
 		if (!LaneOpen(Lane))

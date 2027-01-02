@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Data/YJJGameData.h"
 #include "Sim/YJJWaveTypes.h"
 
 /*
@@ -89,6 +90,32 @@ struct FYJJPromotion
 {
 	FVector2f Pos = FVector2f::ZeroVector;
 	int32 Type = 0;   // 진급한 뒤 유닛
+};
+
+/** 돌격 엘리트 하나 */
+struct FYJJCharger
+{
+	int32 Slot = INDEX_NONE;
+	uint32 Gen = 0;
+	float Wait = 0.f;    // 달리기 전 발 구르는 시간
+	float Stop = 0.f;    // 멈춰 세워진 시간
+	float Guard = 0.f;   // 다시 멈춰 세울 수 있기까지
+	float Pulse = 0.f;   // 다음 충격파까지
+	bool bBroken = false; // 갑옷이 깨졌다
+};
+
+enum class EYJJChargerBeat : uint8
+{
+	Pulse,   // 충격파
+	Stopped, // 멈춰 세워졌다
+	Broken,  // 갑옷이 깨졌다
+};
+
+/** 돌격 엘리트에게 일어난 일 (전투가 연출로 바꾸고 비운다) */
+struct FYJJChargerEvent
+{
+	EYJJChargerBeat Beat = EYJJChargerBeat::Pulse;
+	FVector2f Pos = FVector2f::ZeroVector;
 };
 
 /** 머리 위 체력 게이지 (영웅·보스) */
@@ -205,6 +232,12 @@ struct FYJJHordeView
 	float HeroMaxHP = 0.f;
 	/** 영웅 자리 (화면은 시뮬을 기다리지 않으니 슬롯 대신 이것) */
 	FVector2f HeroPos = FVector2f::ZeroVector;
+	/** 걸린 메즈의 종족 번호 + 1 (0 = 없음) */
+	TArray<uint8> Mez;
+	/** 연출 중인 보스와 지금 떠 있는 높이 (0 ~ 1) */
+	int32 Star = INDEX_NONE;
+	float StarLift = 0.f;
+	FVector2f StarPos = FVector2f::ZeroVector;
 	/** 지금 내달리는 유닛 (Dash 동작으로 그린다, 없으면 INDEX_NONE) */
 	int32 Dasher = INDEX_NONE;
 	float StepMs = 0.f;
@@ -294,6 +327,8 @@ struct FYJJHordeConfig
 	float FoeAheadRange = 0.f;  // 적: 앞쪽 이만큼 안의 병사부터 상대한다
 	float FoeAheadCos = 0.f;
 	float GrudgeTime = 0.f;     // 적: 나를 친 병사를 이만큼 상대한다 (맞을 때마다 다시)
+	float HeroDriveSpeed = 1.f;
+	float ChargerSpeed = 1.f;
 	/** 그 끝보다 이만큼 더 안쪽 적은 쫓지 않는다 */
 	float PlayerChaseMargin = 0.f;
 	/** 길 띠 높이, 띠 밖으로 나갔을 때 돌아가는 힘 (속도 비율), 띠 가운데 몫 (여기선 안 당긴다), 띠 밖 적을 쫓는 여유 */
@@ -315,7 +350,23 @@ public:
 	int32 Hero() const { return HeroSlot; }
 	/** 영웅 자리를 옮긴다 (졸병 앞줄을 따라 라인을 이끈다) */
 	void SetHeroHome(const FVector2f& Home) { HeroHome = Home; }
+	/** 영웅 직접 조종: 이 쪽으로 걷는다 (길이 0 이면 스스로 움직인다). 걸으면서 닿는 적은 때린다 */
+	void DriveHero(const FVector2f& Dir) { HeroDrive = Dir; }
 	int32 LaneOfSlot(int32 Slot) const { return Lane[Slot]; }
+
+	// ---- 연출 중인 보스 (발구르기·도약. 전투가 박자를 정한다) ----
+	void SetStar(int32 Slot);
+	/** 연출 보스 슬롯 (쓰러졌거나 없으면 INDEX_NONE) */
+	int32 Star() const { return StarSlot != INDEX_NONE && IsValidTarget(StarSlot, StarGen) ? StarSlot : INDEX_NONE; }
+	/** 제자리에 붙잡아 두거나 놓아준다 */
+	void HoldStar(bool bHold);
+	/** 공격 동작을 그 진행(0 ~ 1)에 맞춘다 */
+	void PoseStar(float Fraction) { PoseAttack(StarSlot, Fraction); }
+	/** To 로 Time 동안 뛰어올랐다 내려온다. 떠 있는 동안은 맞지 않는다 */
+	void LeapStar(const FVector2f& To, float Time);
+	float DamageOf(int32 Slot) const { return Damage[Slot]; }
+	float StrikeShare() const { return Config.StrikeShare; }
+	TArray<FYJJChargerEvent> ChargerEvents;
 	void SetLane(int32 Slot, int32 InLane) { Lane[Slot] = static_cast<uint8>(FMath::Clamp(InLane, 0, YJJLane::Count - 1)); }
 	/** 길마다 형세를 센다 (걸음 사이, 게임 스레드) */
 	void CountLanes(FYJJLaneStats (&Out)[YJJLane::Count]) const;
@@ -494,6 +545,12 @@ private:
 	bool IsDashing(int32 Slot) const { return Slot == DashSlot || (Slot == HeroSlot && ChargeLeft > 0.f); }
 	void UpdateProjectiles(float Dt);
 	void CollectDead();
+	void TickChargers(float Dt);
+	void TickLeap(float Dt);
+	/** 종족 상성: 피해를 키우고 메즈를 건다 */
+	void Afflict(int32 AttackerType, int32 Victim, float& Amount);
+	/** 지금 걸린 메즈의 종족 (없으면 nullptr) */
+	const FYJJRaceDef* HexOf(int32 Slot) const { return MezLeft[Slot] > 0.f ? &YJJData::Races()[MezRace[Slot]] : nullptr; }
 	bool IsValidTarget(int32 Slot, uint32 Gen) const;
 	int32 FindEnemyNear(const FVector2f& Center, float Radius, EYJJTeam Victims, int32 Skip) const;
 
@@ -526,6 +583,9 @@ private:
 	TArray<int32> Pending;
 	/** 유닛별 한 번 쓰는 효과 표시 (EYJJUnitFlag 비트) */
 	TArray<uint8> Flags;
+	/** 걸린 메즈: 종족 번호와 남은 시간 */
+	TArray<uint8> MezRace;
+	TArray<float> MezLeft;
 	/** 자기 길 (YJJLane): 이 길 적만 쫓고 띠 밖으로 밀리면 돌아간다. 영웅은 길이 없다 */
 	TArray<uint8> Lane;
 	/** 유닛마다 고정된 난수 (행군 흔들림 박자). 슬롯 번호를 쓰면 재배치 뒤 이웃끼리 박자가 같아져 줄무늬가 생긴다 */
@@ -548,6 +608,14 @@ private:
 	int32 HighWaterMark = 0;
 	int32 SoupCount = 0;
 	int32 HeroSlot = INDEX_NONE;
+	FVector2f HeroDrive = FVector2f::ZeroVector;
+	TArray<FYJJCharger> Chargers;
+	int32 StarSlot = INDEX_NONE;
+	uint32 StarGen = 0;
+	FVector2f LeapFrom = FVector2f::ZeroVector;
+	FVector2f LeapTo = FVector2f::ZeroVector;
+	float LeapAge = 0.f;
+	float LeapTime = 0.f;
 	/** 돌진 스킬로 내달리는 유닛과 속도 (TickSkills 가 정한다) */
 	int32 DashSlot = INDEX_NONE;
 	float DashVelocity = 0.f;
@@ -621,6 +689,9 @@ private:
 	static constexpr float NearZero = 1.e-4f;
 	static constexpr double MsPerSecond = 1000.0;
 	static constexpr float HalfShare = 0.5f;
+	static constexpr float Twice = 2.f;
+	/** 도약 높이 곡선 (클수록 꼭대기에 오래 머문다) */
+	static constexpr float LeapHang = 3.f;
 	static constexpr uint32 RandomSeed = 20261122u;
 	static constexpr float DriftPhaseSpeed = 0.37f;
 	static constexpr float FullTurn = 2.f * UE_PI;
