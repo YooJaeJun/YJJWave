@@ -1,12 +1,14 @@
-"""국밥집 물건으로 지은 건물 (사용자 승인 2026-12-29): 병영 열, 빈 터, 성문 탑, 세로 성벽, 적 진지 넷.
+"""국밥집 물건으로 지은 건물 (사용자 승인 2026-12-29): 병영 열, 빈 터, 우리 성, 적 진지 넷.
 
-그림 재료는 AI/Approved/Build_<이름>.png (Tools/Art/AI/building_order.py 로 주문한 뒤 바탕을 걷은 것).
-세로 성벽은 이 파일이 코드로 그린다. generate_art.py 의 buildings_atlas 와 big_atlas 가 불러 쓴다.
+그림 재료는 AI/Approved/Build_<이름>.png (승인된 시안) 또는 drawn_props.py 의 손그림.
+금 간 성과 무너진 성은 이 파일이 성 그림에서 만든다. generate_art.py 의 buildings_atlas 와 big_atlas 가 불러 쓴다.
 """
 import os
 import random
 
 from PIL import Image, ImageDraw
+
+import drawn_props
 
 APPROVED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "AI", "Approved")
 # Buildings.png 칸 (Buildings.csv AtlasCol) → 그림
@@ -14,13 +16,19 @@ COLUMNS = {0: "Kong", 1: "Pa", 2: "Tofu", 3: "Mu", 8: "Vet", 9: "Gen", 10: "Depo
 CAMPS = {"BeastDen": "Den", "BeastTower": "Nest", "BoneTent": "Tent", "BoneTower": "Spire"}
 INK = (22, 19, 18, 255)
 RED = (208, 38, 28, 255)
-CREAM, SLATE, SLATE_DARK, FLOOR, SEAM = (250, 244, 224, 255), (96, 98, 102, 255), (66, 68, 72, 255), (176, 168, 150, 255), (116, 108, 94, 255)
 SUPER = 4              # 이만큼 크게 그려 줄인다 (선이 매끈하게)
 PENNANT = 0.13         # 강화 깃발 크기 (칸 비율)
 CAMP_FILL = {"BeastDen": 0.92, "BeastTower": 0.7, "BoneTent": 0.92, "BoneTower": 0.6}   # 칸 안 그림 너비 상한
 
 
+_drawn = {}
+
+
 def source(name):
+    if name in drawn_props.BUILDINGS:      # 손그림 붓으로 그린 건물
+        if name not in _drawn:
+            _drawn[name] = drawn_props.drawn(drawn_props.BUILDINGS[name])
+        return _drawn[name].copy()
     return Image.open(os.path.join(APPROVED, "Build_%s.png" % name)).convert("RGBA")
 
 
@@ -33,92 +41,16 @@ def pennants(cell, tier, size):
     d = ImageDraw.Draw(layer)
     s = size * PENNANT * k
     line = max(int(size * k * 0.012), 1)
-    y0 = max(box[1] * k - s * 0.55, line)
+    alpha = cell.getchannel("A")
     for i in range(tier):
         x = size * k / 2 + (i - (tier - 1) / 2 - 0.35) * s * 1.05
+        column = alpha.crop((int(x / k) - 2, 0, int(x / k) + 3, size)).point(lambda v: 255 if v > 128 else 0).getbbox()
+        y0 = max((column or box)[1] * k - s * 0.55, line)   # 그 자리 지붕 높이에 꽂는다
         d.line([(x, y0), (x, y0 + s * 1.25)], fill=INK, width=int(line * 1.5))
         d.polygon([(x, y0), (x + s * 0.85, y0 + s * 0.32), (x, y0 + s * 0.66)], fill=RED)
         d.line([(x, y0), (x + s * 0.85, y0 + s * 0.32), (x, y0 + s * 0.66), (x, y0)], fill=INK, width=line, joint="curve")
     cell.alpha_composite(layer.convert("RGBa").resize((size, size), Image.LANCZOS).convert("RGBA"))
     return cell
-
-
-def _merlons(d, k, x0, x1, y0, y1, first, period, tall, line):
-    """양옆 성가퀴 줄: 미색 돌 위에 먹회색 이가 일정하게"""
-    d.rectangle([x0, y0, x1, y1], fill=CREAM)
-    y = first
-    while y < y1:
-        a, b = max(y, y0), min(y + tall, y1)
-        if b > a:
-            d.rectangle([x0, a, x1, b], fill=SLATE)
-            d.rectangle([x0, max(b - tall * 0.2, a), x1, b], fill=SLATE_DARK)
-            for edge in (y, y + tall):
-                if y0 <= edge <= y1:
-                    d.line([(x0, edge), (x1, edge)], fill=INK, width=line)
-        y += period
-    for x in (x0 + line // 2, x1 - line // 2):
-        d.line([(x, y0), (x, y1)], fill=INK, width=line)
-
-
-def wall_strip(size, top_h, bottom_h, ground, face):
-    """세로 성벽 칸 셋: 몸통 (위아래 이음매 없음) · 아래 끝 (정면이 보인다) · 위 끝 (닫힌 끝). 숫자는 UILayout WallStrip* 과 같게"""
-    k = SUPER
-    n = size * k
-    line = round(n * 0.024)
-    side = round(n * 0.165)
-    period, tall = n // 2, round(n * 0.25)
-    rnd = random.Random(2)
-    floor = Image.new("RGBA", (n, n), FLOOR)
-    d = ImageDraw.Draw(floor)
-    courses = 4
-    for i in range(courses):
-        y = round((i + 0.5) * n / courses)
-        x = round(n * rnd.uniform(0.35, 0.65))
-        d.line([(side, y), (n - side, y)], fill=SEAM, width=line // 2)
-        d.line([(x, y), (x, min(y + n // courses, n))], fill=SEAM, width=line // 2)
-        if y + n // courses > n:
-            d.line([(x, 0), (x, y + n // courses - n)], fill=SEAM, width=line // 2)
-    d.rectangle([side, 0, side + round(n * 0.05), n], fill=(136, 129, 114, 255))
-    middle = floor.copy()
-    d = ImageDraw.Draw(middle)
-    for x0 in (0, n - side):
-        _merlons(d, k, x0, x0 + side, 0, n, n // 8, period, tall, line)
-
-    def bricks(d, y0, y1):
-        d.rectangle([0, y0, n - 1, y1], fill=CREAM)
-        rows = 4
-        h = (y1 - y0) / rows
-        for r in range(rows):
-            if r % 2:
-                d.rectangle([0, y0 + r * h, n - 1, y0 + (r + 1) * h], fill=SLATE)
-            for c in range(4):
-                x = (c + (0.5 if r % 2 else 0)) * n / 3.5
-                d.line([(x, y0 + r * h), (x, y0 + (r + 1) * h)], fill=INK, width=line // 2)
-            d.line([(0, y0 + r * h), (n, y0 + r * h)], fill=INK, width=line // 2 if r else line)
-
-    def teeth(d, y0, y1):
-        # 정면 성가퀴: 이 셋
-        d.rectangle([0, (y0 + y1) / 2, n - 1, y1], fill=SLATE)
-        w = n / 5
-        for c in range(3):
-            d.rectangle([c * 2 * w, y0, (c * 2 + 1) * w - 1, y1], fill=SLATE, outline=INK, width=line)
-        d.line([(0, y1), (n, y1)], fill=INK, width=line)
-
-    bottom = middle.copy()
-    d = ImageDraw.Draw(bottom)
-    gy = round(n * ground)
-    top = gy - round(n * face)
-    bricks(d, top, gy)
-    teeth(d, top - round(n * 0.11), top + round(n * 0.05))
-    d.rectangle([0, top, n - 1, gy], outline=INK, width=line)
-    bottom.paste((0, 0, 0, 0), (0, gy + 1, n, n))
-    head = Image.new("RGBA", (n, n), (0, 0, 0, 0))
-    h = round(n * top_h)
-    # 위 끝은 아래에서 몸통과 무늬가 이어져야 한다: 몸통의 아래쪽을 그대로 쓴다
-    head.paste(middle.crop((0, n - h, n, n)), (0, 0))
-    teeth(ImageDraw.Draw(head), 0, round(n * 0.17))
-    ImageDraw.Draw(head).line([(0, line // 2), (0, line // 2)], fill=INK, width=line)
-    return [im.convert("RGBa").resize((size, size), Image.LANCZOS).convert("RGBA") for im in (middle, bottom, head)]
 
 
 def _foot(name):
@@ -138,3 +70,84 @@ def camp_cell(name, cell):
     out = Image.new("RGBA", (cell, cell), (0, 0, 0, 0))
     out.paste(img, (round((foot_x - 0.5) * cell), 0))
     return out
+
+
+CASTLE_CELL = (820, 1024)     # Castle.png 한 칸 (UILayout CastleAspect = 너비/높이)
+CASTLE_FILL, CASTLE_FOOT = 0.94, 0.965   # 성 높이 (칸 비율), 바닥 자리 (UILayout CastleAnchor)
+
+
+def _jagged(rng, points, rough):
+    """꺾인 선: 점 사이를 잘게 나눠 흔든다"""
+    out = []
+    for (x0, y0), (x1, y1) in zip(points, points[1:]):
+        n = max(int(max(abs(x1 - x0), abs(y1 - y0)) / 26), 1)
+        out += [(x0 + (x1 - x0) * i / n + (rng.uniform(-rough, rough) if i else 0), y0 + (y1 - y0) * i / n + (rng.uniform(-rough, rough) if i else 0)) for i in range(n)]
+    return out + [points[-1]]
+
+
+def _stone(d, rng, x, y, w, h, fill, line):
+    """떨어진 돌 하나: 모서리가 이지러진 네모 + 아래 그늘"""
+    pts = [(x - w / 2 + rng.uniform(0, w * .12), y - h), (x + w / 2 - rng.uniform(0, w * .2), y - h + rng.uniform(0, h * .2)), (x + w / 2, y - h * .1), (x - w / 2, y)]
+    d.polygon(pts, fill=fill)
+    dark = tuple(int(c * .78) for c in fill[:3]) + (255,)
+    d.polygon([(pts[3][0], y - h * .28), (pts[2][0], y - h * .36), pts[2], pts[3]], fill=dark)
+    d.line(pts + pts[:2], fill=INK, width=line, joint="curve")
+
+
+def castle():
+    """우리 성 세 칸: 성함 · 금 감 · 무너짐"""
+    art = source("Castle")
+    art = art.crop(art.getbbox())
+    w, h = art.size
+    stone, slate = (236, 228, 208, 255), (84, 84, 86, 255)
+    # 금 감: 성벽과 탑에 굵은 금, 성가퀴 몇 개가 빠지고 아래에 돌이 떨어져 있다
+    rng = random.Random(7)
+    hurt = art.copy()
+    hole = Image.new("L", (w, h), 255)
+    hd = ImageDraw.Draw(hole)
+    bites = [_jagged(rng, [(590, 680), (606, 742), (668, 756), (735, 738), (752, 680)], 7), _jagged(rng, [(112, 680), (120, 728), (186, 744), (200, 680)], 6)]
+    for bite in bites:
+        hd.polygon(bite, fill=0)
+    hurt.putalpha(Image.composite(hurt.getchannel("A"), Image.new("L", (w, h), 0), hole))
+    d = ImageDraw.Draw(hurt)
+    for bite in bites:
+        d.line([p for p in bite if p[1] > 704], fill=INK, width=7, joint="curve")
+    for points, width in (([(640, 752), (612, 830), (660, 905), (628, 990), (652, 1060)], 10), ([(612, 830), (560, 868)], 6), ([(660, 905), (716, 940)], 6),
+                          ([(150, 742), (176, 820), (128, 900), (160, 985)], 9), ([(176, 820), (226, 856)], 6),
+                          ([(420, 392), (388, 470), (436, 540), (404, 640)], 9), ([(388, 470), (330, 500)], 6), ([(436, 540), (492, 566)], 6)):
+        d.line(_jagged(rng, points, 6), fill=INK, width=width, joint="curve")
+    for x, size, fill in ((600, 74, stone), (676, 92, slate), (742, 60, stone), (120, 78, stone), (190, 56, slate)):
+        _stone(d, rng, x, h - 2, size, size * .62, fill, 6)
+    # 무너짐: 아래 벽만 들쭉날쭉 남고 돌무더기 위에 솥뚜껑과 깃발이 쓰러져 있다
+    rng = random.Random(21)
+    ruin = art.copy()
+    edge = _jagged(rng, [(0, 860), (70, 832), (150, 950), (250, 1000), (400, 1040), (520, 1010), (620, 960), (690, 850), (760, 812), (w, 850)], 14)
+    keep = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(keep).polygon(edge + [(w, h), (0, h)], fill=255)
+    ruin.putalpha(Image.composite(ruin.getchannel("A"), Image.new("L", (w, h), 0), keep))
+    d = ImageDraw.Draw(ruin)
+    inside = [p for p in edge if 18 < p[0] < w - 18]
+    d.line(inside, fill=INK, width=9, joint="curve")
+    for row, (y, n, size) in enumerate(((h - 96, 5, 96), (h - 48, 7, 104), (h - 2, 9, 110))):
+        for i in range(n):
+            x = w / 2 + (i - (n - 1) / 2) * size * .84 + rng.uniform(-14, 14)
+            x = min(max(x, size * .56), w - size * .56)
+            _stone(d, rng, x, y + rng.uniform(-8, 0), size * rng.uniform(.8, 1.05), size * rng.uniform(.5, .68), slate if (i * 3 + row) % 5 == 0 else stone, 7)
+    lid = art.crop((150, 150, w - 150, 352))
+    px = lid.load()
+    for y in range(145, lid.height):      # 뚜껑 아래로 딸려 온 밝은 탑 돌은 어두운 속으로
+        for x in range(lid.width):
+            inner = 196 - 40 * (x / lid.width * 2 - 1) ** 2
+            if y > inner:
+                px[x, y] = (0, 0, 0, 0)
+            elif px[x, y][3] and min(px[x, y][:3]) > 105:
+                px[x, y] = (38, 36, 36, 255)
+    lid = lid.rotate(-17, resample=Image.BICUBIC, expand=True)
+    ruin.alpha_composite(lid, (int(w / 2 - lid.width / 2 + 10), h - 120 - lid.height + 46))
+    cw, ch = CASTLE_CELL
+    k = ch * CASTLE_FILL / h
+    sheet = Image.new("RGBA", (cw * 3, ch), (0, 0, 0, 0))
+    for i, img in enumerate((art, hurt, ruin)):
+        small = img.convert("RGBa").resize((round(w * k), round(h * k)), Image.LANCZOS).convert("RGBA")
+        sheet.alpha_composite(small, (i * cw + (cw - small.width) // 2, round(ch * CASTLE_FOOT) - small.height))
+    return sheet

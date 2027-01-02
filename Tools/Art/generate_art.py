@@ -867,37 +867,16 @@ def corpse(u, out=UNIT_CELL):
     return lying
 
 
-def projectile(kind):
-    p = Pen(UNIT_CELL, UNIT_CELL, lw=2.4)
-    y = 64
-    shaft = "#8B5A2B" if kind == 0 else "#F1ECDC"
-    tip = "#9AA2AE" if kind == 0 else "#D8D0BA"
-    p.stick(24, y, 96, y, 4, rgba(shaft))
-    p.poly([(96, y - 9), (114, y), (96, y + 9)], rgba(tip))
-    p.poly([(20, y - 10), (34, y), (20, y + 10), (28, y)], rgba("#E04A3A" if kind == 0 else "#B0A890"))
-    return p.done(UNIT_CELL, UNIT_CELL)
+PROJECTILE_FIT = 0.78     # 투사체 그림 너비 (칸 비율)
 
 
-def orb():
-    """강령술사 투사체: 보라 구슬 (오른쪽으로 꼬리)"""
-    p = Pen(UNIT_CELL, UNIT_CELL, lw=2.4)
-    p.poly([(30, 64), (70, 52), (70, 76)], rgba("#C77DFF", 150), line=False)
-    p.ellipse(78, 64, 16, 16, rgba("#9B4DFF"))
-    p.ellipse(73, 59, 5, 5, rgba("#E6C8FF"), line=False)
-    return p.done(UNIT_CELL, UNIT_CELL)
-
-
-BOMB_FRAME = 3           # 투척꾼 폭탄: 투사체 줄 칸 (Units.csv HeroPot ProjectileFrame)
-BOMB_DOT = 2             # 투척꾼 그림과 같은 도트 (Units.csv ProjectileSize 90 = 64도트 x 쫄병 도트)
-BOMB_BODY = (14, 21)     # 폭탄 그림에서 검은 몸통 가운데 (돌 때 축, 칸 가운데에 온다)
-
-
-def bomb():
-    """투척꾼 폭탄 투사체: 투척꾼 그림이 든 폭탄을 같은 도트로 잘라 낸 것 (AI/Frames/Projectile/bomb.png)"""
-    src = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "AI", "Frames", "Projectile", "bomb.png")).convert("RGBA")
-    big = src.resize((src.width * BOMB_DOT, src.height * BOMB_DOT), Image.NEAREST)
+def projectile(draw):
+    """날아가는 것 (drawn_props 의 f_ 함수): 칸 가운데에"""
+    img = drawn_props.drawn(draw)
+    k = UNIT_CELL * PROJECTILE_FIT / max(img.size)
+    img = img.convert("RGBa").resize((round(img.width * k), round(img.height * k)), Image.LANCZOS).convert("RGBA")
     cell = Image.new("RGBA", (UNIT_CELL, UNIT_CELL))
-    cell.alpha_composite(big, (UNIT_CELL // 2 - BOMB_BODY[0] * BOMB_DOT, UNIT_CELL // 2 - BOMB_BODY[1] * BOMB_DOT))
+    cell.alpha_composite(img, ((UNIT_CELL - img.width) // 2, (UNIT_CELL - img.height) // 2))
     return cell
 
 
@@ -1042,6 +1021,7 @@ import bake as cast_bake   # noqa: E402
 import bake_hero           # noqa: E402
 import icons as cast_icons  # noqa: E402
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import drawn_props                     # noqa: E402
 import kitchen_buildings as kitchen   # noqa: E402
 
 
@@ -1122,17 +1102,15 @@ def units_atlas():
         atlas.alpha_composite(corpse(u), (CORPSE_COL * UNIT_CELL, row * UNIT_CELL))
         for i, pose in enumerate(IDLE_POSES):
             atlas.alpha_composite(draw_unit(u, pose), ((IDLE_COL + i) * UNIT_CELL, row * UNIT_CELL))
-    for kind in range(2):
-        atlas.alpha_composite(projectile(kind), (kind * UNIT_CELL, PROJECTILE_ROW * UNIT_CELL))
-    atlas.alpha_composite(orb(), (2 * UNIT_CELL, PROJECTILE_ROW * UNIT_CELL))
-    atlas.alpha_composite(bomb(), (BOMB_FRAME * UNIT_CELL, PROJECTILE_ROW * UNIT_CELL))
+    for kind, draw in enumerate((drawn_props.f_arrow, drawn_props.f_bone_arrow, drawn_props.f_orb)):   # Units.csv ProjectileFrame
+        atlas.alpha_composite(projectile(draw), (kind * UNIT_CELL, PROJECTILE_ROW * UNIT_CELL))
     # 줄(유닛)마다 도트 격자: 유닛이 화면에 그려지는 크기가 달라도 도트 한 칸은 전장에서 같은 크기
     sizes = unit_draw_sizes()
     names = {row: u["name"] for row, u in enumerate(UNITS)}
     for row in range(UNIT_ROWS):
         box = (0, row * UNIT_CELL, atlas.size[0], (row + 1) * UNIT_CELL)
         strip = atlas.crop(box)
-        if strip.getbbox() and names.get(row) not in bake_hero.CAST and names.get(row) not in cast_bake.CAST:
+        if row != PROJECTILE_ROW and strip.getbbox() and names.get(row) not in bake_hero.CAST and names.get(row) not in cast_bake.CAST:
             name = names.get(row)
             d = unit_dots()[name][0] if name in unit_dots() else unit_dot(UNIT_CELL, sizes.get(name, UNIT_DOT_FALLBACK_SIZE))
             atlas.paste(dot_pass(strip, d, cell=UNIT_CELL), box)
@@ -1599,20 +1577,16 @@ def fx_atlas():
     lx, ly = (ladle_cell % 8) * FX_CELL, (ladle_cell // 8) * FX_CELL
     atlas.paste(Image.new("RGBA", (FX_CELL, FX_CELL), (0, 0, 0, 0)), (lx, ly))
     atlas.alpha_composite(_place(gemini_icons("Fort")[3], FX_CELL, 0.95, 0.95, 0.97), (lx, ly))
-    # 솥단지 투석대가 던지는 솥 (투석대 원화에서 오린다)
-    cat = gemini_icons("Catapult")[0]
-    w, h = cat.size
-    x0, y0, x1, y1 = CATAPULT_POT_BOX
-    pot = cat.crop((int(x0 * w), int(y0 * h), int(x1 * w), int(y1 * h)))
-    ax, ay = CATAPULT_ARM_CUT
-    pot.paste((0, 0, 0, 0), (0, int(ay * pot.height), int(ax * pot.width), pot.height))
-    sx, sy = (FX_SOUP_CELL % 8) * FX_CELL, (FX_SOUP_CELL // 8) * FX_CELL
-    atlas.paste(Image.new("RGBA", (FX_CELL, FX_CELL), (0, 0, 0, 0)), (sx, sy))
-    atlas.alpha_composite(_place(pot, FX_CELL, FX_SOUP_FIT, FX_SOUP_FIT, (1 + FX_SOUP_FIT) / 2), (sx, sy))
     for name, make in (("dust", fx_dust_frame), ("impact", fx_burst_frame), ("slash", fx_slash_frame)):
         for f in range(FX_ANIM_FRAMES):
             atlas.alpha_composite(make(f), (f * FX_CELL, FX_ANIM_ROWS[name] * FX_CELL))
-    return cast_icons.install("Fx.png", atlas)   # 쫄병 펜으로 그린 효과 (Cast/icons.py)
+    atlas = cast_icons.install("Fx.png", atlas)
+    # 투석대가 던지는 불솥
+    pot = drawn_props.drawn(drawn_props.f_pot)
+    sx, sy = (FX_SOUP_CELL % 8) * FX_CELL, (FX_SOUP_CELL // 8) * FX_CELL
+    atlas.paste(Image.new("RGBA", (FX_CELL, FX_CELL), (0, 0, 0, 0)), (sx, sy))
+    atlas.alpha_composite(_place(pot, FX_CELL, FX_SOUP_FIT, FX_SOUP_FIT, (1 + FX_SOUP_FIT) / 2), (sx, sy))
+    return atlas   # 쫄병 펜으로 그린 효과 (Cast/icons.py)
 
 
 FX_DOT = 4                         # Fx.png 256 칸 = 64 도트
@@ -1813,12 +1787,9 @@ def gemini_pot():
 BUILDING_FIT = 0.86         # Gemini 병영 그림 너비·높이 상한 (칸 비율)
 BUILDING_BASE = 0.9         # 병영 바닥 자리 (칸 높이 비율, UILayout PlotAnchor)
 FORT_FIT = 0.9              # 성벽·성문·빈 터 그림 상한 (칸 비율)
-FORT_BASE = 0.92            # 성벽·성문 바닥 (UILayout WallAnchor)
 PLOT_FIT = 0.78             # 빈 터 너비 (칸 비율)
 BUILDING_COLS = 16          # Buildings.png 칸 수 (가로). 게임은 그림 너비로 칸 수를 센다
 UI_EMPTY = (8, 9, 10, 11, 12, 13, 14, 15, 46, 47, 48, 50, 56, 57, 60, 61)   # UI.png 에서 안 쓰는 칸
-CATAPULT_POT_BOX = (0.63, 0.0, 0.89, 0.28)   # 투석대 원화에서 날아가는 솥으로 오려 낼 자리 (그림 비율 x0, y0, x1, y1)
-CATAPULT_ARM_CUT = (0.16, 0.86)                # 오린 솥 왼쪽 아래에 걸친 투석대 팔을 지우는 자리 (오린 그림 비율 x 미만, y 초과)
 FX_SOUP_CELL = 19           # Fx.png 날아가는 솥 칸 (UILayout FxSoup)
 FX_SOUP_FIT = 0.8
 
@@ -1861,27 +1832,19 @@ def _place_grounded(img, C, fit_w, fit_h, base):
 
 
 def buildings_atlas():
-    """줄 = 강화 단계 (병영 0~3 칸, 새 병영 8~12 칸). 0줄: 4 빈 칸, 5 성문 탑, 6 냄비, 7 뚜껑 / 1줄: 4·5·6 비움 (성벽 칸이 작게 그려질 때 비치지 않게) (UILayout.csv Wall*·Gate*)"""
+    """줄 = 강화 단계 (병영 0~3 칸, 새 병영 8~12 칸). 0줄: 4 빈 터, 6 냄비, 7 뚜껑"""
     C = 256
     atlas = Image.new("RGBA", (C * BUILDING_COLS, C * 4), (0, 0, 0, 0))
     pot, lid = gemini_pot()
     atlas.alpha_composite(pot, (6 * C, 0))
     atlas.alpha_composite(lid, (7 * C, 0))
-    # 국밥집 물건으로 지은 건물 (kitchen_buildings.py): 병영 열 × 강화 단계(빨간 깃발), 빈 터, 성문 탑, 세로 성벽
+    # 국밥집 물건으로 지은 건물 (kitchen_buildings.py): 병영 열 × 강화 단계(빨간 깃발), 빈 터
     for col, name in kitchen.COLUMNS.items():
         base = _place_grounded(kitchen.source(name), C, BUILDING_FIT, BUILDING_FIT, BUILDING_BASE)
         for tier in range(4):
             atlas.alpha_composite(kitchen.pennants(base.copy(), tier, C), (col * C, tier * C))
     atlas.alpha_composite(_place(kitchen.source("Plot"), C, PLOT_FIT, FORT_FIT, BUILDING_BASE), (4 * C, 0))
-    atlas.alpha_composite(_place_grounded(kitchen.source("Tower"), C, FORT_FIT, FORT_FIT, FORT_BASE), (5 * C, 0))
-    strip = _table_values("UILayout.csv", ("WallStripTopH", "WallStripBottomH", "WallStripBottomGround", "WallStripFaceH"))
-    for k, cell in enumerate(kitchen.wall_strip(C, *strip)):
-        atlas.alpha_composite(cell, ((WALL_STRIP_COL + k) * C, WALL_STRIP_ROW * C))
     return atlas   # 손그림 그대로 (예전 도트: dot_pass(atlas, BUILDING_DOT))
-
-
-# 세로로 이어지는 성벽 (kitchen_buildings.wall_strip: 몸통 · 아래 끝(정면) · 위 끝). 칸 = 2줄 4·5·6 (UILayout WallStrip*)
-WALL_STRIP_ROW, WALL_STRIP_COL = 2, 4
 
 
 # ------------------------------------------------------------------------------------------------
@@ -2503,7 +2466,7 @@ def main():
             ("Ground_Outer.png", ground_outer), ("Ground_Graveyard_Outer.png", lambda: ground_outer(GROUND_GRAVEYARD)),
             ("Ground_Mountain.png", lambda: ground(GROUND_MOUNTAIN)), ("Ground_Mountain_Outer.png", lambda: ground_outer(GROUND_MOUNTAIN))]
     import shop_ui
-    jobs += [("SmoothUnits.png", smooth_atlas), ("Shop.png", shop_ui.shop), ("HeroPoster.png", shop_ui.hero_poster), ("MapSpots.png", shop_ui.map_spots)]
+    jobs += [("SmoothUnits.png", smooth_atlas), ("Shop.png", shop_ui.shop), ("HeroPoster.png", shop_ui.hero_poster), ("MapSpots.png", shop_ui.map_spots), ("Castle.png", kitchen.castle)]
     jobs += [("Big_%s.png" % name, (lambda n: lambda: big_atlas(n))(name)) for name in big_specs()]
     only = [a for a in sys.argv[1:] if a.lower().endswith(".png")]   # 파일 이름을 주면 그것만 다시 만든다
     import compress_art   # 게임은 같은 이름의 BC7 압축본(.dds)을 올린다: PNG 를 쓸 때마다 같이 만든다
