@@ -89,17 +89,21 @@ void AYJJWaveHUD::DrawSidePanel()
 		DrawLabelLeftMiddle(FormatCount(Current->Souls), X + W * Half + Pad + Icon + L.IconGap, CenterY, L.ShopMoneyText, YJJUI::ShopPaper, 0.f, Room);
 	}
 
-	// ---- 성벽 체력 (0이 되면 패배) ----
+	// ---- 성 두 채 체력 (둘 다 0이 되면 패배) ----
 	{
 		const float CenterY = L.ShopWallY + L.ShopWallH * Half;
 		const float LabelW = L.WallLabelW;
 		DrawLabelLeftMiddle(YJJLoc::Get(TEXT("UI.Wall")), X, CenterY, L.ShopTicketNote, YJJUI::ShopPaper2, 0.f, LabelW - L.IconGap);
-		const float BarX = X + LabelW;
-		const float BarW = W - LabelW;
 		const float Line = L.ShopFrame;
-		DrawBox(BarX, L.ShopWallY, BarW, L.ShopWallH, YJJUI::ShopInk);
-		DrawThinBar(BarX + Line, L.ShopWallY + Line, BarW - Line * Twice, L.ShopWallH - Line * Twice, Current->WallHP / FMath::Max(Current->WallMaxHP, KINDA_SMALL_NUMBER), YJJUI::ShopPaper, YJJUI::ShopRed);
-		DrawLabelCentered(FormatCount(FMath::CeilToFloat(Current->WallHP)), BarX + BarW * Half, CenterY, L.ShopWallText, YJJUI::ShopInk);
+		const float BarW = (W - LabelW - L.IconGap * (YJJCastle::Count - 1)) / YJJCastle::Count;
+		for (int32 Castle = 0; Castle < YJJCastle::Count; ++Castle)
+		{
+			const float HP = Current->CastleHP[Castle];
+			const float BarX = X + LabelW + Castle * (BarW + L.IconGap);
+			DrawBox(BarX, L.ShopWallY, BarW, L.ShopWallH, YJJUI::ShopInk);
+			DrawThinBar(BarX + Line, L.ShopWallY + Line, BarW - Line * Twice, L.ShopWallH - Line * Twice, HP / FMath::Max(Current->CastleMaxHP(), KINDA_SMALL_NUMBER), YJJUI::ShopPaper, YJJUI::ShopRed);
+			DrawLabelCentered(FormatCount(FMath::CeilToFloat(HP)), BarX + BarW * Half, CenterY, L.ShopWallText, YJJUI::ShopInk, BarW - Line * Twice);
+		}
 	}
 
 	// ---- 식권 (2열, 월드맵에서 고른 출전 병영만). 봉은 식권 위에 걸치게 나중에 ----

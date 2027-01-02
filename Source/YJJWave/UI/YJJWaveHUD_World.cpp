@@ -333,134 +333,75 @@ void AYJJWaveHUD::PokeDecor(int32 Place)
 
 void AYJJWaveHUD::DrawWall()
 {
-	// 진지 오른쪽 끝을 따라 돌 성벽을 세로로 잇고, 길마다 가운데에 열린 성문 (아군이 지나 나간다)
 	const FYJJBattle* Current = Battle();
 	const FYJJUILayout& L = UI();
-	if (!BuildingAtlas.Texture)
+	WallPieces.Reset();
+	for (int32 Castle = 0; Castle < YJJCastle::Count; ++Castle)
+	{
+		// 밑동 = 땅을 차지하는 타원의 아래 끝: 그보다 아래에 선 유닛만 성 앞에 보인다
+		WallPieces.Add({ Current->Horde.CastlePos(Castle) + FVector2f(0.f, YJJData::Tune().CastleHalfH), Castle });
+	}
+	if (!FxAtlas.Texture)
 	{
 		return;
 	}
-	const float Gate = YJJData::Tune().GateHalf;
-	const float LaneH = Current->FieldHeight / YJJLane::Count;
-	float GateYs[YJJLane::Count];
-	for (int32 Lane = 0; Lane < YJJLane::Count; ++Lane)
+	const float W = L.CastleDrawH * L.CastleAspect * Zoom;
+	const FVector2f Size(W * L.CastleShadowW, W * L.CastleShadowH);
+	const FYJJQuadBatch Shadows = BeginPointBatch(Canvas->Canvas, FxAtlas.Texture, WallPieces.Num());
+	for (const FYJJWallPiece& Piece : WallPieces)
 	{
-		GateYs[Lane] = (Lane + Half) * LaneH;
+		AddQuad(Shadows, WorldToScreen(Piece.Feet) + FVector2f(W * L.CastleShadowShift, 0.f) - Size * Half, Size, FxAtlas.UV(FMath::RoundToInt(L.FxShadow)), FxAtlas.CellUV, FLinearColor(1.f, 1.f, 1.f, L.CastleShadowAlpha), false);
 	}
-	const float GateY = GateYs[0];
-	const float Seg = L.WallSegment;
-	// 멀리 볼 때 보이는 위아래 둘레 배경 끝까지 성벽을 잇는다 (성문 가운데에 칸을 맞춰서)
-	const float FirstY = GateY - FMath::CeilToFloat((GateY + L.ViewMarginY) / Seg) * Seg;
-	const int32 Count = FMath::CeilToInt((Current->FieldHeight + L.ViewMarginY * Twice) / Seg) + WallExtraSegments;
-	// 성벽 그림자: 성벽 밑동을 따라 끊김 없는 띠 (오른쪽 아래로 조금 비껴 땅에 드리운다). 성문 자리도 탑 그림자가 이어진다
-	if (FxAtlas.Texture)
-	{
-		const FYJJQuadBatch Shadows = BeginPointBatch(Canvas->Canvas, FxAtlas.Texture, Count + WallExtraSegments + YJJLane::Count * GateTowerSides);
-		const FVector2f Size = FVector2f(L.WallDrawSize * L.WallShadowW, Seg * L.WallShadowH) * Zoom;
-		for (int32 Index = 0; Index < Count; ++Index)
-		{
-			const FVector2f Feet = WorldToScreen(FVector2f(Current->CampEdgeX + L.WallDrawSize * L.WallShadowShift, FirstY + Index * Seg));
-			AddQuad(Shadows, Feet - Size * Half, Size, FxAtlas.UV(FMath::RoundToInt(L.FxShadow)), FxAtlas.CellUV, FLinearColor(1.f, 1.f, 1.f, L.WallShadowAlpha), false);
-		}
-		// 성문 탑 밑동 접지 그림자 (탑이 땅에 박혀 보이게)
-		for (int32 Pair = 0; Pair < YJJLane::Count * GateTowerSides; ++Pair)
-		{
-			const float Side = Pair % GateTowerSides == 0 ? -1.f : 1.f;
-			const FVector2f Feet = WorldToScreen(FVector2f(Current->CampEdgeX, GateYs[Pair / GateTowerSides] + Side * Gate));
-			const float SW = L.GateTowerSize * Zoom * L.BuildingShadowWidth * L.BuildingContactScale;
-			const FVector2f Contact(SW, SW * L.BuildingShadowHeight);
-			AddQuad(Shadows, Feet - Contact * Half, Contact, FxAtlas.UV(FMath::RoundToInt(L.FxShadow)), FxAtlas.CellUV, FLinearColor(1.f, 1.f, 1.f, L.BuildingContactAlpha), false);
-		}
-	}
-	// 성벽 조각·성문 탑은 유닛과 앞뒤를 맞춰 그린다 (DrawUnits): 성문 뒤쪽을 걷는 병사가 탑에 가려져 성벽을 뚫고 가 보이지 않게
-	// 성벽은 세로로 길게 이어진 한 덩어리: 위에서 내려다본 성벽 윗길(양쪽 성가퀴) 칸을 이어 붙이고, 끝에만 마구리를 단다.
-	// 윗길은 성벽 높이(정면 높이)만큼 위로 떠 보인다. 앞뒤 정렬 높이 = 그 칸의 밑동(땅) = 칸 아래 + 정면 높이
-	WallPieces.Reset();
-	const float T = L.WallDrawSize;
-	const float Lift = T * L.WallStripFaceH;
-	const int32 MidCol = FMath::RoundToInt(L.WallStripMidCol);
-	const float TopLimit = -L.ViewMarginY - T;
-	const float BottomLimit = Current->FieldHeight + L.ViewMarginY + T;
-	// 위쪽 성벽: 위 성문 탑에서 끝난다 (정면 마구리는 탑 뒤에 숨는다)
-	const float UpperTower = GateY - Gate;
-	float Top = UpperTower - T * L.WallStripBottomGround;
-	WallPieces.Add({ FVector2f(Current->CampEdgeX, UpperTower - KINDA_SMALL_NUMBER), false, false, FMath::RoundToInt(L.WallStripBottomCol), Top, T * L.WallStripBottomH });
-	while (Top > TopLimit)
-	{
-		Top -= T;
-		WallPieces.Add({ FVector2f(Current->CampEdgeX, Top + T + Lift), false, false, MidCol, Top, T });
-	}
-	// 성문 사이 성벽: 위 성문 아래 탑에서 시작해 다음 성문 위 탑에서 끝난다
-	for (int32 Lane = 0; Lane + 1 < YJJLane::Count; ++Lane)
-	{
-		const float From = GateYs[Lane] + Gate;
-		const float To = GateYs[Lane + 1] - Gate;
-		const float Start = From - Lift;
-		WallPieces.Add({ FVector2f(Current->CampEdgeX, Start + T * L.WallStripTopH + Lift), false, false, FMath::RoundToInt(L.WallStripTopCol), Start, T * L.WallStripTopH });
-		float Bottom = To - T * L.WallStripBottomGround;
-		WallPieces.Add({ FVector2f(Current->CampEdgeX, To - KINDA_SMALL_NUMBER), false, false, FMath::RoundToInt(L.WallStripBottomCol), Bottom, T * L.WallStripBottomH });
-		while (Bottom > Start + T * L.WallStripTopH)
-		{
-			Bottom -= T;
-			WallPieces.Add({ FVector2f(Current->CampEdgeX, Bottom + T + Lift), false, false, MidCol, Bottom, T });
-		}
-	}
-	// 아래쪽 성벽: 마지막 성문 아래 탑에서 시작해 앞(아래)으로 뻗는다 (탑보다 앞이라 탑 밑동을 덮는다)
-	const float LowerTower = GateYs[YJJLane::Count - 1] + Gate;
-	Top = LowerTower - Lift;
-	WallPieces.Add({ FVector2f(Current->CampEdgeX, Top + T * L.WallStripTopH + Lift), false, false, FMath::RoundToInt(L.WallStripTopCol), Top, T * L.WallStripTopH });
-	Top += T * L.WallStripTopH;
-	while (Top < BottomLimit)
-	{
-		WallPieces.Add({ FVector2f(Current->CampEdgeX, Top + T + Lift), false, false, MidCol, Top, T });
-		Top += T;
-	}
-	for (const float Y : GateYs)
-	{
-		for (const float Side : { -1.f, 1.f })
-		{
-			WallPieces.Add({ FVector2f(Current->CampEdgeX, Y + Side * Gate), true, Side > 0.f });
-		}
-	}
-	// 밑동 Y 순서: 아래(앞) 성벽이 아래 성문 탑을 덮는다
-	WallPieces.Sort([](const FYJJWallPiece& A, const FYJJWallPiece& B) { return A.Feet.Y < B.Feet.Y; });
 }
 
 void AYJJWaveHUD::DrawWallPiece(const FYJJWallPiece& Piece)
 {
 	const FYJJBattle* Current = Battle();
 	const FYJJUILayout& L = UI();
-	if (!BuildingAtlas.Texture)
+	if (!CastleTexture)
 	{
 		return;
 	}
-	const FLinearColor Tint = Current->WallFlash > 0.f ? FMath::Lerp(FLinearColor::White, YJJUI::HitTint, Current->WallFlash / FMath::Max(YJJData::Tune().WallFlashTime, KINDA_SMALL_NUMBER)) : FLinearColor::White;
-	const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, BuildingAtlas.Texture, 1);
-	if (Piece.bTower)
-	{
-		const FVector2f Feet = WorldToScreen(Piece.Feet);
-		const float Size = L.GateTowerSize * Zoom;
-		AddQuad(Batch, FVector2f(Feet.X - Size * Half, Feet.Y - Size * L.WallAnchor), FVector2f(Size), BuildingAtlas.UV(FMath::RoundToInt(L.GateCol), FMath::RoundToInt(L.WallRow)), BuildingAtlas.CellUV, Tint, Piece.bFlip);
-		return;
-	}
-	// 성벽 칸: 칸 위쪽에서 Height 만큼만 (마구리는 칸보다 짧다)
-	const float T = L.WallDrawSize;
-	const FVector2f TopLeft = WorldToScreen(FVector2f(Piece.Feet.X - T * Half, Piece.Top));
-	const FVector2f UVSize(BuildingAtlas.CellUV.X, BuildingAtlas.CellUV.Y * Piece.Height / T);
-	AddQuad(Batch, TopLeft, FVector2f(T, Piece.Height) * Zoom, BuildingAtlas.UV(Piece.Col, FMath::RoundToInt(L.WallStripRow)), UVSize, Tint, false);
+	const float HP = Current->CastleHP[Piece.Castle];
+	const int32 Cell = HP <= 0.f ? CastleRuin : HP < Current->CastleMaxHP() * L.CastleHurtShare ? CastleHurt : CastleWhole;
+	const float Flash = HP > 0.f ? Current->CastleFlash[Piece.Castle] / FMath::Max(YJJData::Tune().WallFlashTime, KINDA_SMALL_NUMBER) : 0.f;
+	const FVector2f Size = FVector2f(L.CastleAspect, 1.f) * L.CastleDrawH * Zoom;
+	const FVector2f Feet = WorldToScreen(Piece.Feet);
+	const FVector2f CellUV(1.f / static_cast<float>(NumCastleArt), 1.f);
+	const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, CastleTexture, 1);
+	AddQuad(Batch, FVector2f(Feet.X - Size.X * Half, Feet.Y - Size.Y * L.CastleAnchor), Size, FVector2f(Cell * CellUV.X, 0.f), CellUV, FMath::Lerp(FLinearColor::White, YJJUI::HitTint, Flash), false);
 }
 
 void AYJJWaveHUD::DrawWallBar()
 {
+	// 성 지붕 위 식당 종이표: 왼쪽 빨간 칸에 '성', 오른쪽에 남은 체력과 가는 줄
+	const TGuardValue<bool> Style(bShopStyle, true);
 	const FYJJBattle* Current = Battle();
 	const FYJJUILayout& L = UI();
-	const float Gate = YJJData::Tune().GateHalf;
-	const float GateY = Current->FieldHeight * Half;
-	// 성문 위 체력
-	const FVector2f Top = WorldToVirtual(FVector2f(Current->CampEdgeX, GateY - Gate)) - FVector2f(0.f, L.GateTowerSize * Zoom / ViewScale * L.WallAnchor + L.WallBarGap);
-	const float W = L.WallBarW;
-	DrawBar(Top.X - W * Half, Top.Y - L.TextBarH, W, L.TextBarH, Current->WallHP / FMath::Max(Current->WallMaxHP, KINDA_SMALL_NUMBER), YJJUI::Ally);
-	DrawBarLabel(YJJLoc::Format(TEXT("UI.WallHP"), { FormatCount(FMath::CeilToFloat(Current->WallHP)), FormatCount(Current->WallMaxHP) }), Top.X - W * Half, Top.Y - L.TextBarH, W, L.TextBarH);
+	const float W = L.CastleTagW;
+	const float H = L.CastleTagH;
+	const float Line = L.ShopFrame;
+	for (const FYJJWallPiece& Piece : WallPieces)
+	{
+		const float HP = Current->CastleHP[Piece.Castle];
+		if (HP <= 0.f)
+		{
+			continue;
+		}
+		const FVector2f Roof = WorldToVirtual(Piece.Feet - FVector2f(0.f, L.CastleDrawH * L.CastleAnchor));
+		const float X = Roof.X - W * Half;
+		const float Y = Roof.Y - L.CastleTagGap - H;
+		const float Share = HP / FMath::Max(Current->CastleMaxHP(), KINDA_SMALL_NUMBER);
+		DrawBox(X - Line, Y - Line, W + Line * Twice, H + Line * Twice, YJJUI::ShopInk);
+		DrawBox(X, Y, W, H, YJJUI::ShopPaper);
+		DrawBox(X, Y, L.CastleTagHeadW, H, YJJUI::ShopRed);
+		DrawLabelCentered(YJJLoc::Get(TEXT("UI.Castle")), X + L.CastleTagHeadW * Half, Y + H * Half, L.CastleTagText, YJJUI::ShopPaper, L.CastleTagHeadW - Line * Twice);
+		const float InX = X + L.CastleTagHeadW + L.CastleTagPad;
+		const float InW = W - L.CastleTagHeadW - L.CastleTagPad * Twice;
+		const float BarY = Y + H - L.CastleTagPad - L.CastleTagBarH;
+		DrawLabelCentered(FormatCount(FMath::CeilToFloat(HP)), InX + InW * Half, (Y + BarY) * Half, L.CastleTagText, YJJUI::ShopInk, InW);
+		DrawThinBar(InX, BarY, InW, L.CastleTagBarH, Share, Share < L.CastleHurtShare ? YJJUI::ShopRed : YJJUI::ShopInk, YJJUI::ShopPaper2);
+	}
 }
 
 void AYJJWaveHUD::UpdateCoinPops(float Dt)
@@ -1093,7 +1034,7 @@ void AYJJWaveHUD::DrawUnits()
 			DrawCampShadow(Slot, false);
 		}
 	}
-	// 큰 유닛과 성벽 조각을 밑동 Y 순서대로 끼워 넣는다: 성벽 조각은 그보다 아래(앞)에 선 첫 유닛 앞에서 그린다
+	// 큰 유닛과 성을 밑동 Y 순서대로 끼워 넣는다: 성은 그보다 아래(앞)에 선 첫 유닛 앞에서 그린다
 	DrawEvents.Reset();
 	for (const int32 BigIndex : BigSorted)
 	{
@@ -1106,7 +1047,7 @@ void AYJJWaveHUD::DrawUnits()
 		// 조각은 음수 (Piece - 개수): 같은 자리에서 조각끼리도 위 조각부터 (-(Piece + 1) 이면 거꾸로 그려져 아래 조각이 탑을 덮었다)
 		DrawEvents.Emplace(Before, Piece - WallPieces.Num());
 	}
-	// 같은 자리면 성벽 조각(음수)을 먼저: 조각보다 아래에 선 유닛이 조각을 덮는다
+	// 같은 자리면 성(음수)을 먼저: 조각보다 아래에 선 유닛이 조각을 덮는다
 	DrawEvents.Sort([](const TPair<int32, int32>& A, const TPair<int32, int32>& B) { return A.Key != B.Key ? A.Key < B.Key : A.Value < B.Value; });
 	int32 Cursor = 0;
 	for (const TPair<int32, int32>& Event : DrawEvents)
@@ -1390,7 +1331,8 @@ void AYJJWaveHUD::DrawProjectiles()
 	{
 		return;
 	}
-	const FYJJQuadBatch Batch = bPixelSnap ? BeginPointBatch(Canvas->Canvas, UnitAtlas.Texture, Horde.Projectiles.Num()) : BeginBatch(Canvas->Canvas, UnitAtlas.Texture, Horde.Projectiles.Num());
+	// 화살·혼불은 손그림이라 부드럽게 줄여 그린다
+	const FYJJQuadBatch Batch = BeginBatch(Canvas->Canvas, UnitAtlas.Texture, Horde.Projectiles.Num());
 	const int32 Row = FMath::RoundToInt(UI().ProjectileRow);
 	for (const FYJJProjectile& Shot : Horde.Projectiles)
 	{

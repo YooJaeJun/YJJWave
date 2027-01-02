@@ -226,7 +226,7 @@ Talk.Boss1,왕이 왔다. 왕은 원래 나중에 온다.,The king has come. Kin
 Talk.Boss2,끓여 보면 안다.,We'll find out.,
 Talk.Deep1,적이 계속 옵니다.,They keep coming.,말풍선 (Dialogues.csv Deep)
 Talk.Deep2,아직 덜 왔기 때문이다.,Because they have not all arrived yet.,
-Talk.HeroLow1,"성벽이 무너지면, 성벽이 없다! 버텨라!","If the wall falls, there is no wall! Hold!",말풍선 (Dialogues.csv HeroLow)
+Talk.HeroLow1,"성이 무너지면, 성이 없다! 버텨라!","If the castle falls, there is no castle! Hold!",말풍선 (Dialogues.csv HeroLow)
 Font.File,DoHyeon-Regular.ttf,LilitaOne-Regular.ttf,언어별 글꼴 (Content/YJJWave/Fonts). en = Lilita One (OFL). 그 글꼴에 없는 한글은 DoHyeon으로
 Title.Name,국거리 디펜스,Soup Fodder Defense,"게임 제목 (국거리 = 냄비에 들어갈 운명, cannon fodder 말장난)"
 Title.Tagline,이긴 쪽이 끓인다,The winners do the cooking.,
@@ -275,8 +275,9 @@ Spell.Ladle,국자 내려치기,Ladle Smash,스킬 F3
 SpellStat.Ladle,피해 {0} · 범위 {1} · 최대 {3}번 · {2}초마다 1번,Damage {0} · Radius {1} · Up to {3} · +1 every {2}s,
 Spell.Charges,{0}/{1},{0}/{1},국자 칸 남은 횟수
 Option.Shake,카메라 진동,Screen shake,
-UI.Wall,성벽,Wall,좌측 패널
-UI.WallHP,{0} / {1},{0} / {1},성벽 체력
+UI.Wall,성,Castles,좌측 패널
+UI.Castle,성,HP,성 위 종이표 왼쪽 빨간 칸
+UI.CastleDown,성 하나가 무너졌다! 남은 성을 지켜라!,A castle has fallen! Hold the last one!,배너: 성 한 채 무너짐
 UI.CoinPop,+{0},+{0},처치 금화
 UI.CallWave,다음 웨이브 {0}/{1},Next wave {0}/{1},다음 웨이브 버튼
 UI.CallWaveGold,지금 부르면 금화 +{0},Call now: +{0} gold,

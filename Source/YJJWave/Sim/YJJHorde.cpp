@@ -81,6 +81,11 @@ void FYJJHorde::Reset(const FVector2f& FieldSize, int32 InCapacity)
 	Config.SkillRaiseShare = T.SkillRaiseShare;
 	Config.SkillSlamPower = T.SkillSlamPower;
 	Config.WallReach = T.WallReach;
+	Config.CastleHalf = FVector2f(T.CastleHalfW, T.CastleHalfH);
+	Config.CastleApproach = T.CastleApproach;
+	Config.FoeAheadRange = T.FoeAheadRange;
+	Config.FoeAheadCos = FMath::Cos(FMath::DegreesToRadians(T.FoeAheadAngle));
+	Config.GrudgeTime = T.GrudgeTime;
 
 	Field = FieldSize;
 	Random.Initialize(RandomSeed);
@@ -104,7 +109,7 @@ void FYJJHorde::Reset(const FVector2f& FieldSize, int32 InCapacity)
 	auto Resize = [InCapacity](auto& Array) { Array.Reset(); Array.AddZeroed(InCapacity); };
 	Resize(Alive); Resize(Team); Resize(Type); Resize(Pos); Resize(Vel); Resize(HP); Resize(MaxHP);
 	Resize(Flash); Resize(AttackAnim); Resize(AttackLen); Resize(WalkPhase); Resize(FaceLeft);
-	Resize(Gen); Resize(Target); Resize(TargetGen); Resize(Cooldown); Resize(Damage); Resize(AttackInterval);
+	Resize(Grudge); Resize(Gen); Resize(Target); Resize(TargetGen); Resize(Cooldown); Resize(Damage); Resize(AttackInterval);
 	Resize(Speed); Resize(Splash); Resize(Multishot); Resize(Impulse); Resize(SepPrev); Resize(PosNext); Resize(LastHitDir); Resize(KillImpact); Resize(StuckTime); Resize(DetourSide); Resize(Pending); Resize(Flags); Resize(Lane); Resize(Seed); Resize(Kills); Resize(AceTag); Resize(LifeKills); Resize(Windup); Resize(Strike); Resize(StrikeGen);
 	HeroSlot = INDEX_NONE;
 
@@ -123,7 +128,11 @@ void FYJJHorde::Reset(const FVector2f& FieldSize, int32 InCapacity)
 	HitCount = ShotCount = 0;
 	Rescued.Reset();
 	Promoted.Reset();
-	WallDamage = 0.f;
+	for (int32 Castle = 0; Castle < YJJCastle::Count; ++Castle)
+	{
+		CastleDamage[Castle] = 0.f;
+		CastleUp[Castle] = true;
+	}
 	Specials.Reset();
 	HighWaterMark = 0;
 	TeamCount[0] = TeamCount[1] = 0;
@@ -188,6 +197,7 @@ int32 FYJJHorde::Spawn(int32 InType, EYJJTeam InTeam, const FVector2f& InPos, co
 	FaceLeft[Slot] = InTeam == EYJJTeam::Enemy ? 1 : 0;
 	Target[Slot] = INDEX_NONE;
 	TargetGen[Slot] = 0;
+	Grudge[Slot] = 0.f;
 	Pending[Slot] = INDEX_NONE;
 	++TeamCount[TeamIndex(InTeam)];
 	if (Def.Radius >= Config.BigUnitRadius)
@@ -309,7 +319,7 @@ void FYJJHorde::Reorder()
 	};
 	Permute(Alive); Permute(Team); Permute(Type); Permute(Pos); Permute(Vel); Permute(HP); Permute(MaxHP);
 	Permute(Flash); Permute(AttackAnim); Permute(AttackLen); Permute(WalkPhase); Permute(FaceLeft); Permute(Gen); Permute(Target);
-	Permute(TargetGen); Permute(Cooldown); Permute(Damage); Permute(AttackInterval); Permute(Speed); Permute(Splash);
+	Permute(Grudge); Permute(TargetGen); Permute(Cooldown); Permute(Damage); Permute(AttackInterval); Permute(Speed); Permute(Splash);
 	Permute(Multishot); Permute(Impulse); Permute(SepPrev); Permute(PosNext); Permute(LastHitDir); Permute(KillImpact); Permute(StuckTime); Permute(DetourSide); Permute(Flags); Permute(Lane); Permute(Seed); Permute(Kills); Permute(AceTag); Permute(LifeKills); Permute(Windup); Permute(Strike); Permute(StrikeGen);
 	for (int32 Slot = Count; Slot < HighWaterMark; ++Slot)
 	{
@@ -425,6 +435,44 @@ int32 FYJJHorde::MoveLane(EYJJTeam InTeam, int32 From, int32 To, float Share, fl
 int32 FYJJHorde::LaneOf(float Y) const
 {
 	return FMath::Clamp(FMath::FloorToInt(Y / FMath::Max(Config.LaneHeight, NearZero)), 0, YJJLane::Count - 1);
+}
+
+FVector2f FYJJHorde::CastlePos(int32 Castle) const
+{
+	return FVector2f(Config.WallX, (Castle + 1) * Config.LaneHeight);
+}
+
+int32 FYJJHorde::NearestCastle(const FVector2f& From) const
+{
+	int32 Best = INDEX_NONE;
+	for (int32 Castle = 0; Castle < YJJCastle::Count; ++Castle)
+	{
+		if (CastleUp[Castle] && (Best == INDEX_NONE || FMath::Abs(CastlePos(Castle).Y - From.Y) < FMath::Abs(CastlePos(Best).Y - From.Y)))
+		{
+			Best = Castle;
+		}
+	}
+	return Best;
+}
+
+float FYJJHorde::CastleGap(const FVector2f& From, int32 Castle) const
+{
+	const FVector2f Off = From - CastlePos(Castle);
+	const float Scale = FVector2f(Off.X / FMath::Max(Config.CastleHalf.X, NearZero), Off.Y / FMath::Max(Config.CastleHalf.Y, NearZero)).Size();
+	return Scale > 1.f ? Off.Size() * (1.f - 1.f / Scale) : 0.f;
+}
+
+FVector2f FYJJHorde::PushOut(const FVector2f& At, const FVector4f& Block, float Radius)
+{
+	const float NX = (At.X - Block.X) / FMath::Max(Block.Z + Radius, NearZero);
+	const float NY = (At.Y - Block.Y) / FMath::Max(Block.W + Radius, NearZero);
+	const float Inside = NX * NX + NY * NY;
+	if (Inside >= 1.f || Inside <= NearZero)
+	{
+		return At;
+	}
+	const float Out = FMath::InvSqrt(Inside);
+	return FVector2f(Block.X + (At.X - Block.X) * Out, Block.Y + (At.Y - Block.Y) * Out);
 }
 
 float FYJJHorde::LaneCenter(int32 InLane) const
@@ -560,7 +608,28 @@ int32 FYJJHorde::CrowdAt(int32 TeamId, const FVector2f& At) const
 	return Count;
 }
 
-int32 FYJJHorde::FindNearestEnemy(int32 Slot, float Sight, float CrowdCost) const
+FVector2f FYJJHorde::SiegeDir(const FVector2f& From) const
+{
+	const int32 Castle = NearestCastle(From);
+	return Castle == INDEX_NONE || From.X > Config.WallX + Config.CastleApproach ? FVector2f(-1.f, 0.f) : (CastlePos(Castle) - From).GetSafeNormal();
+}
+
+int32 FYJJHorde::FindFoeAhead(int32 Slot, float CrowdCost) const
+{
+	const FYJJUnitDef& Def = YJJData::Unit(Type[Slot]);
+	const int32 Castle = NearestCastle(Pos[Slot]);
+	const float Reach = FMath::Min(FMath::Max(Def.Range, Config.FoeAheadRange) + Room[Type[Slot]], Def.Sight);
+	// 성보다 멀리 있는 병사는 길을 막은 것이 아니다
+	const float ToCastle = Castle != INDEX_NONE ? FVector2f::Distance(CastlePos(Castle), Pos[Slot]) : Reach;
+	return FindNearestEnemy(Slot, FMath::Min(Reach, ToCastle), CrowdCost, SiegeDir(Pos[Slot]));
+}
+
+bool FYJJHorde::CanChase(const FVector2f& Foe) const
+{
+	return Foe.X >= Config.WallX - Config.CastleHalf.X;
+}
+
+int32 FYJJHorde::FindNearestEnemy(int32 Slot, float Sight, float CrowdCost, const FVector2f& Ahead) const
 {
 	const int32 MyTeamId = Team[Slot];
 	const FYJJGrid& Grid = Grids[TeamIndex(Opponent(static_cast<EYJJTeam>(Team[Slot])))];
@@ -602,6 +671,11 @@ int32 FYJJHorde::FindNearestEnemy(int32 Slot, float Sight, float CrowdCost) cons
 					float DistSq = FVector2f::DistSquared(P, Pos[Other]);
 					if (DistSq < BestDistSq && (MyLane == INDEX_NONE || InLane(Pos[Other].Y, MyLane, Config.LaneChaseMargin)))
 					{
+						// 가는 쪽 앞에 있는 것만 (적이 성으로 가는 길)
+						if (!Ahead.IsZero() && (!CanChase(Pos[Other]) || FVector2f::DotProduct(Pos[Other] - P, Ahead) < FMath::Sqrt(DistSq) * Config.FoeAheadCos))
+						{
+							continue;
+						}
 						// 비어 있는 적 노리기: 아군이 많이 붙은 적은 그만큼 멀리 있는 셈. 거리만으로도 못 이기는 후보는 세지 않는다
 						// (늘 거리보다 크니 고리 끝내기도 그대로 맞다)
 						if (CrowdCost > 0.f)
@@ -716,13 +790,15 @@ void FYJJHorde::ThinkAndMove(int32 Slot, float Dt)
 	if (bTargetDied)
 	{
 		Target[Slot] = INDEX_NONE;
+		Grudge[Slot] = 0.f;
 	}
-	if (bTargetDied || (Steps + Slot) % Config.RetargetTicks == 0)
+	Grudge[Slot] = FMath::Max(Grudge[Slot] - Dt, 0.f);
+	// 나를 친 병사를 상대하는 동안에는 다시 고르지 않는다
+	if (bTargetDied || (Grudge[Slot] <= 0.f && (Steps + Slot) % Config.RetargetTicks == 0))
 	{
-		const bool bInsideWall = MyTeam == EYJJTeam::Player && Slot != HeroSlot && P.X < Config.WallX;
 		// 오래 막혔으면 아군이 덜 붙은 적을 노린다 (한 곳에 몰리지 않고 전선에 넓게 붙게)
 		const float CrowdCost = StuckTime[Slot] >= Config.StuckRetargetTime ? Config.OpenEnemyCrowdCost : 0.f;
-		int32 Found = bInsideWall ? INDEX_NONE : FindNearestEnemy(Slot, Def.Sight, CrowdCost);
+		int32 Found = MyTeam == EYJJTeam::Enemy && !Def.bCamp ? FindFoeAhead(Slot, CrowdCost) : FindNearestEnemy(Slot, Def.Sight, CrowdCost);
 		// 영웅은 자리를 지킨다: 자리에서 너무 먼 적은 쫓지 않는다
 		if (Slot == HeroSlot && Found != INDEX_NONE && FVector2f::DistSquared(Pos[Found], HeroHome) > HeroLeash * HeroLeash)
 		{
@@ -742,7 +818,7 @@ void FYJJHorde::ThinkAndMove(int32 Slot, float Dt)
 		Windup[Slot] -= Dt * AttackBuff[TeamId];
 		if (Windup[Slot] <= 0.f)
 		{
-			if (Strike[Slot] == WallTarget || IsValidTarget(Strike[Slot], StrikeGen[Slot]))
+			if (Strike[Slot] == WallTarget ? CastleUp[StrikeGen[Slot]] : IsValidTarget(Strike[Slot], StrikeGen[Slot]))
 			{
 				Pending[Slot] = Strike[Slot];
 			}
@@ -825,19 +901,33 @@ void FYJJHorde::ThinkAndMove(int32 Slot, float Dt)
 	}
 	else if (MyTeam == EYJJTeam::Enemy)
 	{
-		// 적: 싸울 상대가 없으면 성벽으로 간다. 닿으면 성벽을 때린다
+		// 적: 싸울 상대가 없으면 길을 따라오다가, 가까워지면 서 있는 성으로 곧장 가서 때린다
 		const float Drift = FMath::Sin(static_cast<float>(Steps) * Dt * DriftPhaseSpeed + Seed[Slot]) * Config.LateralDrift;
-		const bool bAtWall = P.X <= Config.WallX + Def.Radius + Def.Range + Config.WallReach;
-		Desired = FVector2f(bAtWall ? 0.f : -MoveSpeed, (Drift + LaneSteer(Slot) * LaneScale) * MoveSpeed);
-		FaceLeft[Slot] = 1;
-		if (bAtWall && Cooldown[Slot] <= 0.f && Strike[Slot] == INDEX_NONE)
+		const int32 Castle = NearestCastle(P);
+		if (Castle == INDEX_NONE || P.X > Config.WallX + Config.CastleApproach)
 		{
-			BeginStrike(Slot, WallTarget);
+			Desired = FVector2f(-MoveSpeed, (Drift + LaneSteer(Slot) * LaneScale) * MoveSpeed);
+			FaceLeft[Slot] = 1;
+		}
+		else
+		{
+			const FVector2f ToCastle = CastlePos(Castle) - P;
+			const bool bAtCastle = CastleGap(P, Castle) <= Def.Radius + Def.Range + Config.WallReach;
+			Desired = bAtCastle ? FVector2f::ZeroVector : ToCastle * (MoveSpeed / FMath::Max(ToCastle.Size(), NearZero));
+			if (FMath::Abs(ToCastle.X) > Config.FaceDeadZone)
+			{
+				FaceLeft[Slot] = ToCastle.X < 0.f ? 1 : 0;
+			}
+			if (bAtCastle && Cooldown[Slot] <= 0.f && Strike[Slot] == INDEX_NONE)
+			{
+				BeginStrike(Slot, WallTarget);
+				StrikeGen[Slot] = Castle;
+			}
 		}
 	}
 	else if (MyTeam == EYJJTeam::Player && P.X < Config.WallX)
 	{
-		// 성벽 안 아군: 성문으로 모여 밖으로 나간다
+		// 성 뒤 진지의 아군: 제 길로 모여 앞으로 나간다
 		const float GateY = LaneCenter(Lane[Slot]);
 		const FVector2f Gate(Config.WallX + Config.GateExit, FMath::Clamp(P.Y, GateY - Config.GateHalf * GateFunnel, GateY + Config.GateHalf * GateFunnel));
 		const FVector2f ToGate = Gate - P;
@@ -907,24 +997,21 @@ void FYJJHorde::ThinkAndMove(int32 Slot, float Dt)
 	{
 		for (const FVector4f& Block : Blockers)
 		{
-			const float NX = (Next.X - Block.X) / FMath::Max(Block.Z + Def.Radius, NearZero);
-			const float NY = (Next.Y - Block.Y) / FMath::Max(Block.W + Def.Radius, NearZero);
-			const float Inside = NX * NX + NY * NY;
-			if (Inside < 1.f && Inside > NearZero)
-			{
-				const float Out = FMath::InvSqrt(Inside);
-				Next = FVector2f(Block.X + (Next.X - Block.X) * Out, Block.Y + (Next.Y - Block.Y) * Out);
-			}
+			Next = PushOut(Next, Block, Def.Radius);
 		}
 	}
-	// 성벽: 적은 넘지 못하고, 아군은 성문으로만 드나든다
+	// 성: 서 있는 동안 누구도 뚫고 지나가지 못한다. 적은 성을 지나 진지 안까지 들어가지 않는다
+	for (int32 Castle = 0; Castle < YJJCastle::Count; ++Castle)
+	{
+		if (CastleUp[Castle])
+		{
+			const FVector2f At = CastlePos(Castle);
+			Next = PushOut(Next, FVector4f(At.X, At.Y, Config.CastleHalf.X, Config.CastleHalf.Y), Def.Radius);
+		}
+	}
 	if (MyTeam == EYJJTeam::Enemy)
 	{
-		Next.X = FMath::Max(Next.X, Config.WallX + Def.Radius);
-	}
-	else if (FMath::Abs(Next.Y - LaneCenter(LaneOf(Next.Y))) > Config.GateHalf - Def.Radius)
-	{
-		Next.X = P.X < Config.WallX ? FMath::Min(Next.X, Config.WallX - Def.Radius) : FMath::Max(Next.X, Config.WallX + Def.Radius);
+		Next.X = FMath::Max(Next.X, Config.WallX - Config.CastleHalf.X);
 	}
 	PosNext[Slot] = Next;
 	UpdateStuck(Slot, P, Next, Wanted, MoveSpeed, Dt, bCanDetour);
@@ -1021,6 +1108,17 @@ void FYJJHorde::Hit(int32 Victim, float Amount, const FVector2f& From, int32 Att
 	if (Attacker == INDEX_NONE || !Alive[Attacker])
 	{
 		return;
+	}
+	// 적은 성으로 가다가도 누가 치면 그 병사부터 상대한다 (여럿이 치면 가까운 쪽)
+	if (Team[Victim] == static_cast<uint8>(EYJJTeam::Enemy) && Team[Attacker] != Team[Victim] && !YJJData::Unit(Type[Victim]).bCamp && CanChase(Pos[Attacker]))
+	{
+		const bool bBusy = Target[Victim] != INDEX_NONE && IsValidTarget(Target[Victim], TargetGen[Victim]);
+		if (!bBusy || FVector2f::DistSquared(Pos[Attacker], Pos[Victim]) < FVector2f::DistSquared(Pos[Target[Victim]], Pos[Victim]))
+		{
+			Target[Victim] = Attacker;
+			TargetGen[Victim] = Gen[Attacker];
+		}
+		Grudge[Victim] = Target[Victim] == Attacker ? Config.GrudgeTime : Grudge[Victim];
 	}
 	// 영웅·보스의 큰 타격은 피해 숫자로 (수만 마리 난전 타격은 안 띄운다)
 	if (BigHits.Num() < MaxBigHits && (Attacker == HeroSlot || YJJData::Unit(Type[Attacker]).bBoss))
@@ -1276,7 +1374,7 @@ void FYJJHorde::ApplyAttacks()
 		}
 		if (Victim == WallTarget)
 		{
-			WallDamage += AttackDamage(Slot);
+			CastleDamage[StrikeGen[Slot]] += AttackDamage(Slot);
 			++HitCount;
 			continue;
 		}

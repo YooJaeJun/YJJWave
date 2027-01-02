@@ -181,8 +181,7 @@ void FYJJBattle::Reset(int32 InStage, const FYJJProgress& Progress)
 	SmackCharge = SmackMax();
 	ShakeRequests = 0;
 	ShakePower = 1.f;
-	WallMaxHP = WallHP = StageDef().WallHP;
-	WallFlash = 0.f;
+	SetWallHP(StageDef().WallHP);
 	HeroRespawnLeft = 0.f;
 	SpawnHero();
 	StartLevel(1);
@@ -237,7 +236,7 @@ void FYJJBattle::PreStep(float Dt)
 	TickEnemies(Dt);
 	TickPot(Dt);
 
-	// 성벽이 위태로우면 한 번 말한다
+	// 성이 위태로우면 한 번 말한다
 	if (!bHeroLowSaid && WallMaxHP > 0.f && WallHP < WallMaxHP * T.HeroLowShare)
 	{
 		bHeroLowSaid = true;
@@ -419,24 +418,7 @@ void FYJJBattle::PostStep(float Dt)
 	}
 	Horde.Promoted.Reset();
 	SlowMoLeft = FMath::Max(SlowMoLeft - Dt, 0.f);
-	// 성벽: 적이 때린 만큼 깎이고, 0이면 패배 (무너지는 먼지 + 흔들림)
-	WallFlash = FMath::Max(WallFlash - Dt, 0.f);
-	if (Horde.WallDamage > 0.f && !bGameOver && !bEnding)
-	{
-		WallHP = FMath::Max(WallHP - Horde.WallDamage, 0.f);
-		WallFlash = T.WallFlashTime;
-		if (WallHP <= 0.f)
-		{
-			for (int32 Index = 0; Index < T.WallBreakPuffs; ++Index)
-			{
-				const FVector2f Where(CampEdgeX, FieldHeight * (Index + Half) / T.WallBreakPuffs);
-				AddEffect(EYJJEffectKind::Build, Where, T.BuildEffectTime * T.BossBlastTimeScale, T.PlotSize * T.BossBlastScale);
-			}
-			Sounds.Add(SoundWallBreak);
-			Finish(false);
-		}
-	}
-	Horde.WallDamage = 0.f;
+	TickCastles(Dt);
 	for (const FYJJSlash& Slash : Horde.Slashes)
 	{
 		FYJJEffect& Effect = AddEffect(EYJJEffectKind::Slash, Slash.Pos, YJJData::Tune().SlashTime, Slash.Radius);
@@ -584,6 +566,16 @@ bool FYJJBattle::DebugCastUltimate()
 		}
 	}
 	return false;
+}
+
+void FYJJBattle::SetWallHP(float HP)
+{
+	WallMaxHP = WallHP = HP;
+	for (int32 Castle = 0; Castle < YJJCastle::Count; ++Castle)
+	{
+		CastleHP[Castle] = CastleMaxHP();
+		CastleFlash[Castle] = 0.f;
+	}
 }
 
 void FYJJBattle::DebugSpawnAtWall(int32 Unit, int32 Count)
@@ -906,7 +898,7 @@ void FYJJBattle::Finish(bool bWon)
 	Sounds.Add(bWon ? SoundVictory : SoundDefeat);
 	// 회귀 검사(Tools/Check/regress.ps1)가 이 줄의 성벽 남은 비율로 난이도가 목표 안인지 본다
 	UE_LOG(LogYJJWave, Display, TEXT("[Battle] 스테이지 %d %s: 웨이브 %d/%d, 처치 %d, 시간 %.0f초, 영혼 +%.0f, 성벽 %.3f"),
-		Stage + 1, bWon ? TEXT("돌파") : TEXT("패배 (성벽 무너짐)"), Level, NumWaves(), Kills, Time, SoulsEarned, WallMaxHP > 0.f ? WallHP / WallMaxHP : 0.f);
+		Stage + 1, bWon ? TEXT("돌파") : TEXT("패배 (성 둘 다 무너짐)"), Level, NumWaves(), Kills, Time, SoulsEarned, WallMaxHP > 0.f ? WallHP / WallMaxHP : 0.f);
 }
 
 void FYJJBattle::RollAce(int32 Slot)
@@ -1194,6 +1186,53 @@ void FYJJBattle::TickStall()
 		Sounds.Add(SoundBossAppear);
 		++ShakeRequests;
 		UE_LOG(LogYJJWave, Display, TEXT("[Battle] 늘어짐 %d단계 (%.0f초)"), StallLevel, Time);
+	}
+}
+
+void FYJJBattle::TickCastles(float Dt)
+{
+	const FYJJTuning& T = YJJData::Tune();
+	for (int32 Castle = 0; Castle < YJJCastle::Count; ++Castle)
+	{
+		CastleFlash[Castle] = FMath::Max(CastleFlash[Castle] - Dt, 0.f);
+		const float Taken = Horde.CastleDamage[Castle];
+		Horde.CastleDamage[Castle] = 0.f;
+		if (Taken <= 0.f || CastleHP[Castle] <= 0.f || bGameOver || bEnding)
+		{
+			continue;
+		}
+		CastleHP[Castle] = FMath::Max(CastleHP[Castle] - Taken, 0.f);
+		CastleFlash[Castle] = T.WallFlashTime;
+		WallHP = 0.f;
+		int32 Standing = 0;
+		for (const float HP : CastleHP)
+		{
+			WallHP += HP;
+			Standing += HP > 0.f ? 1 : 0;
+		}
+		if (CastleHP[Castle] > 0.f)
+		{
+			continue;
+		}
+		// 와르르: 성 너비를 따라 먼지, 흔들림. 적은 남은 성으로 몰려간다
+		Horde.CastleUp[Castle] = false;
+		const FVector2f At = Horde.CastlePos(Castle);
+		for (int32 Index = 0; Index < T.WallBreakPuffs; ++Index)
+		{
+			const float Side = (Index + Half) / T.WallBreakPuffs * Twice - 1.f;
+			AddEffect(EYJJEffectKind::Build, At + FVector2f(Side * T.CastleHalfW, T.CastleHalfH * Half), T.BuildEffectTime * T.BossBlastTimeScale, T.PlotSize * T.BossBlastScale);
+		}
+		Sounds.Add(SoundWallBreak);
+		++ShakeRequests;
+		UE_LOG(LogYJJWave, Display, TEXT("[Battle] 성 %d 무너짐 (%.0f초), 남은 성 %d"), Castle + 1, Time, Standing);
+		if (Standing == 0)
+		{
+			Finish(false);
+		}
+		else
+		{
+			AddEvent(EYJJTalkTrigger::CastleDown, Standing);
+		}
 	}
 }
 

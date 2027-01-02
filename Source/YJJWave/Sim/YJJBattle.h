@@ -114,6 +114,8 @@ public:
 	bool HasHero() const { return Horde.Hero() != INDEX_NONE; }
 	/** 시험용: 성벽 바로 앞에 그 유닛 Count 마리 (yjj.TestBreach) */
 	void DebugSpawnAtWall(int32 Unit, int32 Count);
+	/** 두 성 체력의 합을 정하고 가득 채운다 (판 시작, 시험 yjj.TestWallHP) */
+	void SetWallHP(float HP);
 	/** 녹화용: 영웅이 대기 시간 없이 궁극기를 오른쪽으로 쓴다. 다른 스킬을 쓰는 중이면 false */
 	bool DebugCastUltimate();
 	/** 이번 판 영웅 (Heroes.csv) */
@@ -284,11 +286,16 @@ public:
 	bool bEnding = false;
 	/** 이번 판 별 (이겼을 때 성벽 체력 비율로 1~3, 지면 0) */
 	int32 Stars = 0;
-	/** 성벽: 적이 때려 0이 되면 패배 */
+	/** 성마다 체력 (0이면 무너진다)·막 맞은 깜빡임 */
+	float CastleHP[YJJCastle::Count] = {};
+	float CastleFlash[YJJCastle::Count] = {};
+	/** 한 채의 처음 체력 */
+	float CastleMaxHP() const { return WallMaxHP / YJJCastle::Count; }
+	/** 성 체력 합: 0이 되면 (둘 다 무너지면) 패배 */
 	float WallHP = 0.f;
 	float WallMaxHP = 0.f;
-	/** 성벽을 막 맞았다 (HUD 깜빡임) */
-	float WallFlash = 0.f;
+	/** 성이 맞은 만큼 깎고, 무너지면 와르르. 둘 다 무너지면 패배 */
+	void TickCastles(float Dt);
 	/** 영웅이 쓰러지면 이만큼 뒤 성문 앞에서 다시 */
 	float HeroRespawnLeft = 0.f;
 	/** 보스가 쓰러질 때 잠깐 느리게 (게임 모드가 배속에 곱한다) */
@@ -469,6 +476,7 @@ private:
 	static constexpr float HeroBossWeight = 100000.f;
 	static constexpr float HeroEliteWeight = 10000.f;
 	static constexpr float Half = 0.5f;
+	static constexpr float Twice = 2.f;
 	/** 별 수: 성벽 체력이 StarThreeHealth 이상 / StarTwoHealth 이상 / 그 밖 */
 	static constexpr int32 StarsBest = 3;
 	static constexpr int32 StarsGood = 2;

@@ -10,8 +10,8 @@ FieldHeight,1300,전장 높이
 FieldMargin,30,유닛이 못 가는 위아래·양 끝 여백
 EdgeBand,90,위아래 끝에서 이 폭 안으로 들어오면 안쪽으로 밀려난다 (끝에 한 줄로 몰리지 않게)
 EdgePushSpeed,70,띠 맨 끝에서 안쪽으로 미는 속도 (띠 안쪽으로 갈수록 약해진다)
-CampEdgeX,520,진지 오른쪽 끝 x (유성은 이보다 오른쪽에만)
-HeroHomeX,640,영웅이 지키는 자리 x (세로는 가운데)
+CampEdgeX,760,우리 성이 선 x (유성은 이보다 오른쪽에만)
+HeroHomeX,960,영웅이 지키는 자리 x (세로는 가운데)
 HeroLeash,380,영웅이 자리에서 이만큼까지만 쫓아간다
 HeroArrive,16,영웅이 자리로 돌아왔다고 보는 거리
 HeroLeadAhead,140,영웅 자리 = 졸병 앞줄에서 이만큼 앞 (라인을 이끈다)
@@ -162,11 +162,17 @@ SmackImpact,5,국자 공격강도
 SmackDelay,0.16,국자가 내려오는 시간
 SmackDustScale,2.2,쾅 먼지 크기 (범위 배율)
 SmackRingTime,0.35,쾅 고리 시간
-GateHalf,110,성문 반 높이 (가운데 위아래로)
-GateExit,60,성문을 나와 모이는 거리
-WallReach,6,적이 성벽을 때리는 거리 여유
-WallFlashTime,0.2,성벽이 맞으면 붉게 깜빡이는 시간
-WallBreakPuffs,6,성벽이 무너질 때 먼지 수
+GateHalf,110,아군이 진지를 나설 때 모이는 길 반 높이
+GateExit,170,진지를 나와 모이는 거리
+CastleHalfW,150,성이 땅을 차지하는 타원 반 너비
+CastleHalfH,48,성이 땅을 차지하는 타원 반 높이
+CastleApproach,420,적이 성에서 이만큼 안으로 들어오면 길을 벗어나 성으로 곧장 간다
+FoeAheadRange,240,적은 성으로 가다가 앞쪽 이만큼 안의 병사부터 상대한다
+FoeAheadAngle,60,"앞쪽으로 치는 각도 (한쪽, 도)"
+GrudgeTime,2,"적이 저를 친 병사를 상대하는 시간 (초, 맞을 때마다 다시)"
+WallReach,30,적이 성을 때리는 거리 여유
+WallFlashTime,0.2,성이 맞으면 붉게 깜빡이는 시간
+WallBreakPuffs,6,성이 무너질 때 먼지 수
 HeroRespawnTime,8,영웅이 쓰러지면 다시 나오기까지
 AttackStrikeShare,0.5,공격 동작 중 이 비율에서 맞는다 (휘두르기 전에 맞지 않게)
 SkillRaiseShare,0.7,스킬 기 모으기: 맞기 전 동작의 이만큼을 천천히 들어 올리는 데 쓴다
@@ -233,6 +239,6 @@ StallBoost,0.1,늘어짐: 한 단계마다 적 체력·생산 배율 +
 FlankCheck,2,옆구리: 몇 초마다 살피나
 FlankCooldown,15,옆구리: 한 길에서 다시 터지기까지
 FlankShare,0.3,옆구리: 무너진 길 적 중 옆 길로 꺾여 드는 몫
-FlankWallShare,0.2,옆구리: 그 길 적 앞줄이 성벽에서 전장 너비 × 이 값 안까지 왔을 때만
+FlankWallShare,0.14,옆구리: 그 길 적 앞줄이 성벽에서 전장 너비 × 이 값 안까지 왔을 때만
 FlankGap,120,옆구리: 적 앞줄이 옆 길 아군 앞줄보다 이만큼 성벽 쪽이면 터진다
 HeroLaneTime,10,영웅 AI: 몇 초마다 지킬 길을 다시 고르나

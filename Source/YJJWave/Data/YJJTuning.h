@@ -213,12 +213,18 @@ struct FYJJTuning
 	UPROPERTY() float SmackDelay = 0.f;   // 국자가 내려오는 시간
 	UPROPERTY() float SmackDustScale = 0.f;   // 쾅 먼지 크기 (범위 배율)
 	UPROPERTY() float SmackRingTime = 0.f;   // 쾅 고리 시간
-	// ---- 성벽·성문 (적이 성벽을 때려 0이 되면 패배, 체력은 Stages.csv WallHP) ----
-	UPROPERTY() float GateHalf = 0.f;   // 성문 반 높이 (가운데 위아래로)
-	UPROPERTY() float GateExit = 0.f;   // 성문을 나와 모이는 거리
-	UPROPERTY() float WallReach = 0.f;   // 적이 성벽을 때리는 거리 여유
-	UPROPERTY() float WallFlashTime = 0.f;   // 성벽이 맞으면 붉게 깜빡이는 시간
-	UPROPERTY() float WallBreakPuffs = 0.f;   // 성벽이 무너질 때 먼지 수
+	// ---- 우리 성 두 채 (길과 길 사이, 적이 둘 다 부수면 패배, 체력은 Stages.csv WallHP 를 둘로 나눈 값) ----
+	UPROPERTY() float CastleHalfW = 0.f;   // 성이 땅을 차지하는 타원 반 너비
+	UPROPERTY() float CastleHalfH = 0.f;   // 성이 땅을 차지하는 타원 반 높이
+	UPROPERTY() float FoeAheadRange = 0.f;    // 적은 성으로 가다가 앞쪽 이만큼 안의 병사부터 상대한다
+	UPROPERTY() float FoeAheadAngle = 0.f;    // 앞쪽으로 치는 각도 (한쪽, 도)
+	UPROPERTY() float GrudgeTime = 0.f;       // 적이 저를 친 병사를 상대하는 시간 (초, 맞을 때마다 다시)
+	UPROPERTY() float CastleApproach = 0.f;   // 적이 성에서 이만큼 안으로 들어오면 길을 벗어나 성으로 곧장 간다
+	UPROPERTY() float GateHalf = 0.f;   // 아군이 진지를 나설 때 모이는 길 반 높이
+	UPROPERTY() float GateExit = 0.f;   // 진지를 나와 모이는 거리
+	UPROPERTY() float WallReach = 0.f;   // 적이 성을 때리는 거리 여유
+	UPROPERTY() float WallFlashTime = 0.f;   // 성이 맞으면 붉게 깜빡이는 시간
+	UPROPERTY() float WallBreakPuffs = 0.f;   // 성이 무너질 때 먼지 수
 	UPROPERTY() float HeroRespawnTime = 0.f;   // 영웅이 쓰러지면 다시 나오기까지
 	UPROPERTY() float AttackStrikeShare = 0.f;   // 공격 동작 중 이 비율에서 맞는다 (휘두르기 전에 맞지 않게)
 	UPROPERTY() float SkillRaiseShare = 0.f;   // 스킬 기 모으기: 천천히 들어 올리는 몫
@@ -410,26 +416,21 @@ struct FYJJUILayout
 	UPROPERTY() float ComboWindow = 0.f;   // 이 시간 안에 또 쓰러뜨리면 연속 처치가 이어진다
 	// ---- 성벽·금화·웨이브 예고 ----
 	UPROPERTY() float BuildingTiers = 0.f;   // Buildings.png 강화 단계 줄 수
-	UPROPERTY() float WallRow = 0.f;   // Buildings 줄: 성벽 조각·성문 탑
-	UPROPERTY() float WallStripRow = 0.f;   // Buildings 줄: 세로 성벽 칸
-	UPROPERTY() float WallStripMidCol = 0.f;   // 세로 성벽 몸통 칸 (위아래 이음매 없이 반복)
-	UPROPERTY() float WallStripBottomCol = 0.f;   // 세로 성벽 아래 끝 칸 (정면)
-	UPROPERTY() float WallStripTopCol = 0.f;   // 세로 성벽 위 끝 칸
-	UPROPERTY() float WallStripTopH = 0.f;   // 위 끝 그림 높이 (칸 비율)
-	UPROPERTY() float WallStripBottomH = 0.f;   // 아래 끝 그림 높이 (칸 비율)
-	UPROPERTY() float WallStripBottomGround = 0.f;   // 아래 끝 그림에서 땅에 닿는 높이 (칸 비율)
-	UPROPERTY() float WallStripFaceH = 0.f;   // 성벽 정면 높이 = 윗길이 떠 보이는 높이 (칸 너비 비율)
-	UPROPERTY() float GateCol = 0.f;   // Buildings 칸: 성문 탑
-	UPROPERTY() float WallSegment = 0.f;   // 성벽 조각 간격 (월드)
-	UPROPERTY() float WallDrawSize = 0.f;   // 성벽 조각 그림 크기 (월드)
-	UPROPERTY() float WallShadowW = 0.f;   // 성벽 그림자 띠 너비 (성벽 그림 크기 비율)
-	UPROPERTY() float WallShadowH = 0.f;   // 성벽 그림자 한 조각 높이 (조각 간격 비율, 1 넘어야 이어진다)
-	UPROPERTY() float WallShadowShift = 0.f;   // 그림자가 성벽보다 오른쪽으로 비껴 드리우는 정도 (그림 크기 비율)
-	UPROPERTY() float WallShadowAlpha = 0.f;   // 성벽 그림자 진하기
-	UPROPERTY() float GateTowerSize = 0.f;   // 성문 탑 그림 크기 (월드)
-	UPROPERTY() float WallAnchor = 0.f;   // 성벽 그림 바닥 자리 (칸 높이 비율)
-	UPROPERTY() float WallBarW = 0.f;   // 성문 위 체력 너비
-	UPROPERTY() float WallBarGap = 0.f;   // 성문 탑과 체력 사이
+	UPROPERTY() float CastleDrawH = 0.f;   // 성 그림 높이 (월드)
+	UPROPERTY() float CastleAspect = 0.f;   // Castle.png 한 칸 너비/높이
+	UPROPERTY() float CastleAnchor = 0.f;   // 성 그림에서 바닥 자리 (칸 높이 비율)
+	UPROPERTY() float CastleHurtShare = 0.f;   // 체력이 이 비율 아래면 금 간 그림
+	UPROPERTY() float CastleShadowW = 0.f;   // 성 그림자 너비 (그림 너비 비율)
+	UPROPERTY() float CastleShadowH = 0.f;   // 성 그림자 높이 (그림 너비 비율)
+	UPROPERTY() float CastleShadowShift = 0.f;   // 그림자가 오른쪽으로 비끼는 정도 (그림 너비 비율)
+	UPROPERTY() float CastleShadowAlpha = 0.f;   // 성 그림자 진하기
+	UPROPERTY() float CastleTagW = 0.f;   // 성 위 종이표 너비
+	UPROPERTY() float CastleTagH = 0.f;   // 종이표 높이
+	UPROPERTY() float CastleTagHeadW = 0.f;   // 종이표 왼쪽 빨간 칸 너비
+	UPROPERTY() float CastleTagText = 0.f;   // 종이표 숫자 글자
+	UPROPERTY() float CastleTagBarH = 0.f;   // 종이표 가는 줄 높이
+	UPROPERTY() float CastleTagPad = 0.f;   // 종이표 안 여백
+	UPROPERTY() float CastleTagGap = 0.f;   // 종이표와 성 지붕 사이
 	UPROPERTY() float WallLabelW = 0.f;   // 좌측 패널 '성벽' 글자 칸
 	UPROPERTY() float CoinPopsPerSecond = 0.f;   // 처치 금화 튀기는 초당 이만큼까지
 	UPROPERTY() float CoinPopTime = 0.f;   // 금화가 튀었다 사라지는 시간

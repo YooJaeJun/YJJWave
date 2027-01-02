@@ -62,15 +62,11 @@ struct FYJJScorch
 	float Age = 0.f;
 };
 
-/** 성벽 조각 하나 (유닛과 앞뒤를 맞춰 그린다: 뒤에 선 유닛은 성벽·성문 탑에 가려진다) */
+/** 성 한 채 (유닛과 앞뒤를 맞춰 그린다: 뒤에 선 유닛은 성에 가려진다) */
 struct FYJJWallPiece
 {
-	FVector2f Feet = FVector2f::ZeroVector;   // 밑동 가운데 (월드). 성벽 칸은 Y = 앞뒤 정렬 높이
-	bool bTower = false;                       // 성문 탑 (아니면 성벽 조각)
-	bool bFlip = false;
-	int32 Col = 0;                             // 성벽 칸 (Buildings 칸, UILayout WallStrip*)
-	float Top = 0.f;                           // 성벽 칸 그림 위 (월드 y)
-	float Height = 0.f;                        // 성벽 칸 그림 높이 (월드)
+	FVector2f Feet = FVector2f::ZeroVector;   // 밑동 가운데 (월드)
+	int32 Castle = 0;
 };
 
 /** 전체 화면 창(주문·병영·도감·랭킹·특성) 배치. 화면이 좁으면 양옆 폭을 줄인다 (LayoutBook) */
@@ -442,11 +438,11 @@ private:
 	void DrawResultStars(float CenterX, float CenterY, float Start, int32 Stars, float K);
 	/** 결과 창 Start 초부터 0→1 (한 칸이 나타나는 진행) */
 	float ResultStep(float Start) const;
-	/** 성벽과 성문 (진지 오른쪽 끝, 세로로 길게): 그림자를 깔고 조각들을 WallPieces 에 모은다 (조각은 DrawUnits 가 유닛과 앞뒤를 맞춰 그린다) */
+	/** 우리 성 두 채: 그림자를 깔고 WallPieces 에 모은다 (성은 DrawUnits 가 유닛과 앞뒤를 맞춰 그린다) */
 	void DrawWall();
-	/** 성벽 조각 하나 (성문 탑 포함) */
+	/** 성 한 채 (성함·금 감·무너짐) */
 	void DrawWallPiece(const FYJJWallPiece& Piece);
-	/** 성문 위 체력 (유닛 위에) */
+	/** 성 위 종이표 체력 (유닛 위에) */
 	void DrawWallBar();
 	void DrawBlockers();
 	/** 땅 위 전선 띠: 아군 앞줄·적 앞줄 자리, 아군 띠 위에 "전선 +N%" (밀어낸 만큼 금화·영혼) */
@@ -711,6 +707,8 @@ private:
 	/** 스테이지별 바닥 (파일 이름 → 텍스처) */
 	UPROPERTY() TMap<FString, TObjectPtr<UTexture2D>> GroundTextures;
 	UPROPERTY() TObjectPtr<UTexture2D> SpotTexture;
+	/** 우리 성 (성함·금 감·무너짐 칸) */
+	UPROPERTY() TObjectPtr<UTexture2D> CastleTexture;
 	/** 바닥을 구운 스테이지 (바뀌면 다시 굽는다) */
 	int32 GroundStage = INDEX_NONE;
 	/** 결과 창이 뜬 지 (실제 시간, 별 연출) */
@@ -851,7 +849,8 @@ private:
 	inline static const TCHAR* const RankHeadKeys[RankColumnCount] = { TEXT("Rank.ColPlace"), TEXT("Rank.ColScore"), TEXT("Rank.ColKills"), TEXT("Rank.ColStars"), TEXT("Rank.ColHeat"), TEXT("Rank.ColHero"), TEXT("Rank.ColTime"), TEXT("Rank.ColDate") };
 	static constexpr int32 SecondsPerMinute = 60;
 	/** 성문 하나의 탑 수 (위·아래) */
-	static constexpr int32 GateTowerSides = 2;
+	/** Castle.png 칸: 성함, 금 감, 무너짐 */
+	enum ECastleArt : int32 { CastleWhole, CastleHurt, CastleRuin, NumCastleArt };
 	/** 길 이름 번역 키 (YJJLane 순서) */
 	inline static const TCHAR* LaneKeys[] = { TEXT("Lane.Top"), TEXT("Lane.Mid"), TEXT("Lane.Bot") };
 	int32 HoverPerk = INDEX_NONE;
@@ -931,7 +930,6 @@ private:
 	static constexpr float ParabolaPeak = 4.f; // 4t(1-t): t = 0.5 에서 1이 되는 포물선
 	static constexpr float DamagePopSpeed = 3.f;   // 피해 숫자 부풂이 사라지는 빠르기 (수명의 1/이 값 안에)
 	static constexpr int32 SideCardColumns = 2;    // 왼쪽 패널 병영 카드 열 수
-	static constexpr int32 WallExtraSegments = 2;  // 성벽 위아래 끝에 덧붙이는 칸 (둘레 배경 끝까지)
 	static constexpr int32 TipExtraLines = 2;      // 특성 말풍선: 본문 말고 제목·상태 줄
 	/** 결과 창 버튼 (다음 스테이지가 없으면 마지막 하나를 뺀다) */
 	static constexpr EButton ResultButtonKinds[] = { EButton::ResultMap, EButton::Restart, EButton::NextStage };
@@ -1014,8 +1012,8 @@ private:
 	float PinchStartZoom = 1.f;
 	FVector2f PinchLastMid = FVector2f::ZeroVector;
 	/** 늘 쓰는 밉 그림 (LoadArt) */
-	enum EMipArt : int32 { MipUnits, MipFx, MipBuildings, MipUi, MipProps, MipSmoothUnits, MipBuildingShadows, MipCampShadows, MipShop, MipPoster, MipSpots, NumMipArt };
-	inline static const TCHAR* const MipArtFiles[NumMipArt] = { TEXT("Units.png"), TEXT("Fx.png"), TEXT("Buildings.png"), TEXT("UI.png"), TEXT("Props.png"), TEXT("SmoothUnits.png"), TEXT("BuildingShadows.png"), TEXT("CampShadows.png"), TEXT("Shop.png"), TEXT("HeroPoster.png"), TEXT("MapSpots.png") };
+	enum EMipArt : int32 { MipUnits, MipFx, MipBuildings, MipUi, MipProps, MipSmoothUnits, MipBuildingShadows, MipCampShadows, MipShop, MipPoster, MipSpots, MipCastle, NumMipArt };
+	inline static const TCHAR* const MipArtFiles[NumMipArt] = { TEXT("Units.png"), TEXT("Fx.png"), TEXT("Buildings.png"), TEXT("UI.png"), TEXT("Props.png"), TEXT("SmoothUnits.png"), TEXT("BuildingShadows.png"), TEXT("CampShadows.png"), TEXT("Shop.png"), TEXT("HeroPoster.png"), TEXT("MapSpots.png"), TEXT("Castle.png") };
 	static constexpr const TCHAR* GameFontFace = TEXT("Regular");
 	/** 스크린샷·확인용: "X Y 확대" 를 넣으면 카메라를 그 자리에 고정한다 (비우면 평소대로). 예: yjj.ShotCam "520 650 1.6" */
 	static TAutoConsoleVariable<FString> ShotCamVar;

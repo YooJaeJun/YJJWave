@@ -265,7 +265,7 @@ struct FYJJHordeConfig
 	float WalkStrideMax = 0.f;
 	/** 아군이 나아가는 끝 x (적 진영을 남겨 두고 그 앞에서 밀고 당긴다) */
 	float PlayerAdvanceX = 0.f;
-	/** 성벽 x, 성문 가운데 y와 반 높이, 성문을 나와 모이는 거리 */
+	/** 성이 선 x, 아군이 진지를 나설 때 모이는 길 반 높이와 나와 모이는 거리 */
 	float WallX = 0.f;
 	float GateHalf = 0.f;
 	float GateExit = 0.f;
@@ -273,8 +273,14 @@ struct FYJJHordeConfig
 	float StrikeShare = 0.f;
 	float SkillRaiseShare = 0.f;
 	float SkillSlamPower = 0.f;
-	/** 적이 성벽을 때리는 거리 여유 */
+	/** 적이 성을 때리는 거리 여유 */
 	float WallReach = 0.f;
+	/** 성이 땅을 차지하는 타원 반지름, 적이 길을 벗어나 성으로 곧장 가는 거리 */
+	FVector2f CastleHalf = FVector2f::ZeroVector;
+	float CastleApproach = 0.f;
+	float FoeAheadRange = 0.f;  // 적: 앞쪽 이만큼 안의 병사부터 상대한다
+	float FoeAheadCos = 0.f;
+	float GrudgeTime = 0.f;     // 적: 나를 친 병사를 이만큼 상대한다 (맞을 때마다 다시)
 	/** 그 끝보다 이만큼 더 안쪽 적은 쫓지 않는다 */
 	float PlayerChaseMargin = 0.f;
 	/** 길 띠 높이, 띠 밖으로 나갔을 때 돌아가는 힘 (속도 비율), 띠 가운데 몫 (여기선 안 당긴다), 띠 밖 적을 쫓는 여유 */
@@ -393,8 +399,12 @@ public:
 	/** 이번 틱까지 죽은 유닛. 쓰는 쪽(FYJJBattle)이 비운다 */
 	TArray<FYJJDeath> Deaths;
 	TArray<FYJJProjectile> Projectiles;
-	/** 적이 성벽에 준 피해 (FYJJBattle이 가져가 0으로) */
-	float WallDamage = 0.f;
+	/** 적이 성마다 준 피해 (FYJJBattle이 가져가 0으로) */
+	float CastleDamage[YJJCastle::Count] = {};
+	/** 아직 서 있는 성 (FYJJBattle 이 무너지면 끈다) */
+	bool CastleUp[YJJCastle::Count] = {};
+	/** 성 자리: 길과 길 사이 */
+	FVector2f CastlePos(int32 Castle) const;
 	/** 이번 걸음의 근접 타격 자리 (난전 불꽃, MaxSparks까지. 전투가 가져가고 비운다) */
 	TArray<FVector2f> HitSparks;
 	int32 MaxSparks = 0;
@@ -423,7 +433,14 @@ private:
 	void Reorder();
 	void ThinkAndMove(int32 Slot, float Dt);
 	/** CrowdCost > 0 이면 둘레에 아군이 많이 붙은 적일수록 멀게 친다 (비어 있는 적 노리기) */
-	int32 FindNearestEnemy(int32 Slot, float Sight, float CrowdCost = 0.f) const;
+	/** 가장 가까운 상대. Ahead 가 있으면 그 방향 앞쪽에 있는 것만 */
+	int32 FindNearestEnemy(int32 Slot, float Sight, float CrowdCost = 0.f, const FVector2f& Ahead = FVector2f::ZeroVector) const;
+	/** 적이 성으로 가는 길 앞을 막은 병사 (없으면 INDEX_NONE) */
+	int32 FindFoeAhead(int32 Slot, float CrowdCost) const;
+	/** 적이 가는 쪽: 멀면 왼쪽, 가까우면 서 있는 성 */
+	FVector2f SiegeDir(const FVector2f& From) const;
+	/** 적이 쫓아갈 수 있는 자리인가 (성 뒤 진지는 못 들어간다) */
+	bool CanChase(const FVector2f& Foe) const;
 	/** At 둘레 3x3 칸에 있는 그 편 유닛 수 */
 	int32 CrowdAt(int32 TeamId, const FVector2f& At) const;
 	FVector2f Separation(int32 Slot) const;
@@ -458,6 +475,7 @@ private:
 	TArray<uint32> Gen;
 	TArray<int32> Target;
 	TArray<uint32> TargetGen;
+	TArray<float> Grudge;       // 나를 친 병사를 상대하는 남은 시간 (적만)
 	TArray<float> Cooldown;
 	TArray<float> Damage;
 	TArray<float> AttackInterval;
@@ -487,7 +505,7 @@ private:
 	int32 LookOf(int32 Slot) const;
 	/** 이 유닛이 쓰러뜨린 적 수 (진급) */
 	TArray<uint16> Kills;
-	/** 휘두르는 중: 맞기까지 남은 시간과 맞을 대상 (WallTarget = 성벽) */
+	/** 휘두르는 중: 맞기까지 남은 시간과 맞을 대상 (WallTarget = 성, StrikeGen 이 몇 번째 성인지) */
 	TArray<float> Windup;
 	TArray<int32> Strike;
 	TArray<uint32> StrikeGen;
@@ -554,6 +572,12 @@ private:
 	static constexpr float BigGridSpan = 2.f;
 	/** Pending·Strike 대상이 성벽 */
 	static constexpr int32 WallTarget = -2;
+	/** 세로로 가장 가까운 서 있는 성 (없으면 INDEX_NONE) */
+	int32 NearestCastle(const FVector2f& From) const;
+	/** 성 둘레까지 남은 거리 (안이면 0) */
+	float CastleGap(const FVector2f& From, int32 Castle) const;
+	/** 타원(가운데 x y, 반지름 z w) 안이면 가장자리로 민 자리 */
+	static FVector2f PushOut(const FVector2f& At, const FVector4f& Block, float Radius);
 	/** 성문 안쪽 줄을 이 비율 안으로 모은다 (가장자리에 걸리지 않게) */
 	static constexpr float GateFunnel = 0.7f;
 	static constexpr float NearZero = 1.e-4f;

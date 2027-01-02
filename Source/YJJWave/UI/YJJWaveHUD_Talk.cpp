@@ -48,6 +48,10 @@ void AYJJWaveHUD::TakeEvents()
 		{
 			AddBanner(YJJLoc::Format(TEXT("UI.Flank"), { YJJLoc::Get(LaneKeys[Event.Unit]) }), EYJJNotice::Urgent);
 		}
+		else if (Event.Trigger == EYJJTalkTrigger::CastleDown)
+		{
+			AddBanner(YJJLoc::Get(TEXT("UI.CastleDown")), EYJJNotice::Urgent);
+		}
 		else if (Event.Trigger == EYJJTalkTrigger::MiniBossAppear && YJJData::Units().IsValidIndex(Event.Unit))
 		{
 			AddBanner(YJJLoc::Format(TEXT("UI.MiniBoss"), { YJJLoc::Get(YJJData::Unit(Event.Unit).NameKey) }), EYJJNotice::Urgent);

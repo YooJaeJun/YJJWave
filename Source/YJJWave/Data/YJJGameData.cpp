@@ -1368,6 +1368,7 @@ const TCHAR* YJJData::TriggerKey(EYJJTalkTrigger Trigger)
 	case EYJJTalkTrigger::Flank: return TEXT("Flank");
 	case EYJJTalkTrigger::MiniBossAppear: return TEXT("MiniBossAppear");
 	case EYJJTalkTrigger::RecipeFound: return TEXT("RecipeFound");
+	case EYJJTalkTrigger::CastleDown: return TEXT("CastleDown");
 	default: return TEXT("");
 	}
 }

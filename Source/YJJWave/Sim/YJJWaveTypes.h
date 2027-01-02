@@ -245,6 +245,12 @@ namespace YJJLane
 	inline constexpr int32 Count = 3;
 }
 
+/** 우리 성: 길과 길 사이마다 한 채. 적이 둘 다 부수면 패배 */
+namespace YJJCastle
+{
+	inline constexpr int32 Count = YJJLane::Count - 1;
+}
+
 /** 유닛 등급: 엘리트 = 강한 잡몹, 미니 보스 = 몇 웨이브마다 나오는 상징 몬스터, 보스 = 스테이지 보스 (잡아야 이긴다) */
 enum class EYJJRank : uint8
 {
@@ -631,7 +637,7 @@ struct FYJJStageDef
 	FVector2f MapPos = FVector2f::ZeroVector;   // 월드맵 위 스테이지 자리 (화면 비율 0~1)
 	FString Ground;                              // 바닥 그림 파일 (Content/YJJWave/Art)
 	TArray<int32> StartBuild;                    // 처음부터 지어져 있는 병영 (시작하자마자 병사가 쏟아진다)
-	float WallHP = 0.f;                          // 성벽 체력 (0이 되면 패배)
+	float WallHP = 0.f;                          // 성 두 채 체력 합 (한 채 = 나눈 값, 둘 다 0이면 패배)
 	TArray<FYJJCampSpot> Camps;                  // 적 방어선·진지: 길(세로 자리)마다 x 순서로 1겹, 2겹, … 마지막 겹이 진지
 	int32 MiniBoss = INDEX_NONE;                 // 미니 보스 (없으면 INDEX_NONE)
 	int32 MiniBossEvery = 0;                     // 이 웨이브마다 하나
@@ -728,6 +734,7 @@ enum class EYJJTalkTrigger : uint8
 	Flank,        // 무너진 길의 적이 옆 길 옆구리로 파고든다 (Unit = 무너진 길)
 	MiniBossAppear, // 미니 보스 등장 (Unit = 유닛)
 	RecipeFound,  // 양념 두 개로 새 요리를 찾았다 (Unit = Recipes.csv 번호)
+	CastleDown,   // 우리 성 한 채가 무너졌다 (Unit = 남은 성 수)
 	Count
 };
 
