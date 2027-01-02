@@ -17,6 +17,8 @@ import pa_anim as P
 import puppet
 import bear
 import boneking
+import general
+import veteran
 
 ROOT = os.path.join(HERE, "..", "..", "..")
 ART = os.path.join(ROOT, "Content", "YJJWave", "Art")
@@ -51,6 +53,19 @@ def gaps(pick, total):
     return [b - a for a, b in zip(pick, pick[1:] + [total])]
 
 
+def even_strike(motion):
+    """때리는 장이 꼭 절반에 오게: 모자란 쪽은 가장 오래 멈추는 자세(들고 버티기, 다 휘두른 뒤)를 늘린다"""
+    def hold(pick, total):
+        out = gaps(pick, total)
+        hit = pick.index(motion.HIT)
+        more = sum(out[hit:]) - sum(out[:hit])
+        side = range(hit - 6, hit - 2) if more > 0 else range(len(pick) - 5, len(pick) - 1)
+        for n in range(abs(more)):
+            out[side[n % len(side)]] += 1
+        return out
+    return hold
+
+
 def soldier(A):
     """손으로 짠 병사 동작 (kong_anim·pa_anim 은 동작 길이가 같다)"""
     return [
@@ -78,14 +93,14 @@ MONSTER = (("Walk", steps((0, 24, 1)), gaps), ("Attack", steps((0, 6, 3), (5, 19
            ("Death", [0, 1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 23, 26, 29, 32, 36, 41, 48, 71], gaps))
 for monster in puppet.CAST:         # 몬스터: 인형(puppet.py) 하나에 세 줄 (96칸)
     CAST[monster] = [(action, (lambda n, a: lambda: puppet.states(n, a))(monster, action), pick, hold) for action, pick, hold in MONSTER]
-BOSSES = {"BearChief": bear, "BoneKing": boneking}      # 승인받은 그림을 관절마다 나눠 움직이는 보스
+BOSSES = {"BearChief": bear, "BoneKing": boneking, "Veteran": veteran, "General": general}      # 승인받은 그림을 관절마다 나눠 움직이는 배우
 for boss, motion in BOSSES.items():
-    CAST[boss] = [(action, make, motion.PICK[action], gaps) for action, make in motion.STATES.items()]
+    CAST[boss] = [(action, make, motion.PICK[action], even_strike(motion) if action == "Attack" and hasattr(motion, "HIT") else gaps) for action, make in motion.STATES.items()]
 import recruits                     # noqa: E402  (불러오면 puppet.CAST 에 병사 열둘이 더해진다: 위 줄보다 뒤에)
 recruits.FAR = .45                  # 던지고 쏘는 것은 코앞의 적에게 떨어진다
 for base, looks in LOOKS.items():
     for look in looks:
-        CAST[look] = [(action, (lambda n, a: lambda: recruits.states(n, a, K.idle if base == "Grunt" and a == "Idle" else None))(look, action), pick, hold) for action, _, pick, hold in CAST[base]]
+        CAST[look] = [(action, (lambda n, a: lambda: recruits.states(n, a, K.idle if base == "Grunt" and a == "Idle" else None))(look, action), pick, hold) for action, pick, hold in (MONSTER if base in BOSSES else [(a, p, h) for a, _, p, h in CAST[base]])]
 
 
 def actor(name):
