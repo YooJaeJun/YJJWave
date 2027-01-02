@@ -14,7 +14,11 @@
   - 벤치는 다시 재야 한다: 사용자가 게임을 켜 둔 채라 138·133fps 로 나왔다 (시뮬 틱 4.87ms 는 예전 범위 4.3~5.8ms).
 - **베테랑과 장군이 새 그림과 동작으로 바뀌었다** (채용): `Tools/Art/Cast/` 의 ink.py 붓, bones.py 뼈대와 용수철, veteran.py, general.py. `bake.py General Veteran` 이 굽는다 (약 20분, 베테랑 판에 모습 열하나가 같이 있다). 크기·발 자리는 Units.csv. 장군은 홍도보다 작게 보이도록 줄였다.
 - **나머지 베테랑 모습 열의 시안** (사용자: "베테랑 잘 만들었고 애니는 토큰 많이 드니까 나중에"): Saved/PixelTest/Next/looks10.py → Looks10.png. 게임에는 아직 옛 그림. 시키면 그때 동작을 만든다.
-- **별 눈 영웅 "번개" (철가방 배달부)** (사용자: "추가 및 애니 제작"): 영웅 창에 "준비 중" 으로 들어갔다 (Heroes.csv `HeroBolt`, 포스터 Approved/Poster_5.png). 이름은 내가 붙였다 (번개 배달). 동작 여섯은 만들었지만 아직 전장에 못 나간다: 능력치·스킬이 없고 그림판도 안 구웠다. 인물은 Z-Image (Approved/HeroBolt_raw.png) 를 `bolt_parts.py` 가 조각내고 `bolt_draw.py` 가 그리고 `bolt.py` 가 움직인다 (공격 = 쫄병이 던져 올린 철가방을 공중에서 한 바퀴 돌려 밟고 내리찍기, 46장 중 22번째에 때림). 보기: Saved/PixelTest/Bolt.gif (Next/bolt_gif.py). 전장에 내보낼 때는 `bake_hero.py` 의 CAST 에 넣는다.
+- **별 눈 영웅 "번개" 가 전장에 나간다** (사용자: "내보내"). Heroes.csv 둘째라 첫 스테이지를 깨면 열린다. 홍도보다 빠르고 체력이 낮다. 스킬 셋 (Skills.csv): 총알 배달 = `DashSpeed` 로 내달리며 밀치기, 곱빼기 투하 = 그릇이 떨어지고 `SlowTime`·`SlowScale` 웅덩이 (밟은 적은 이동·공격이 느려짐), 서비스 군만두 = `SummonLook` 만두 모습 졸병.
+  - 그림: 인물은 Z-Image (Approved/HeroBolt_raw.png) 를 `bolt_parts.py` 가 조각내고 `bolt_draw.py` 가 그리고 `bolt.py` 가 움직인다. 동작 일곱 (내달리기 `Dash` 포함). 굽기 `bake_hero.py HeroBolt`.
+  - **공격 효과는 Z-Image 먹 폭발** (사용자: "이펙트가 너무 허접한데 그 AI 한테 공격모션 하나 만들어달라고 해봐"). Approved/BoltFx_raw.png·BoltHit_raw.png 를 `bolt_fx_parts.py` 가 일곱 조각으로 자르고, 차례·크기·기울기는 `bolt.py` 가. 공격 그림에 폭발이 있어 Units.csv `SwingFx` = -1. 그릇이 떨어진 자리의 먹 기둥은 Fx.png 72~77칸.
+  - 세기: 씨앗 5·6 으로 세 스테이지를 번개 462/379/475초·401/371/266초, 홍도 414/354/263초·390/482/305초에 돌파 (홍도와 비슷, 씨앗마다 오르내림). 쓴 스킬은 기록에 `[Hero] 스킬` 로 남는다. 한 영웅만 시험하려면 `-Exec "yjj.TestHero HeroBolt"`.
+- **뒤에 남은 진지를 되돌아가 부순다** (버그 13): 전선이 한 진지를 한참 지나치면 아무도 안 돌아와 1스테이지가 끝나지 않았다 (번개 세 판 모두). 이제 아군 앞줄이 `LeftBehindGap` 600 넘게 지나치면 싸울 적이 없는 병사와 영웅이 돌아가 부순다 (`TickLeftBehind`).
 - **튕김**: 기록 셋을 다 봤다 (Docs/QA/Bugs.md 14~16). 가장 최근 것은 텅 빈 3D 장면을 엔진이 뒷정리하다 난 것이라 그 장면을 아예 안 그린다 (HUD `BeginPlay`). 게임 셋을 동시에 돌려 다시 안 남. 사용자가 본 튕김이 이것인지는 모른다.
 - **불바다가 땅에서 탄다**: 불꽃 네 장(`fx.py` fire, 밑동은 숯)을 유닛과 앞뒤를 맞춰 세우고 (`DrawBurnGround` → `DrawUnits`), 밑에 달아오른 땅(`embers`)을 깐다. 효과 칸만 다시 굽기: `fx.py --bake 20 21 22 23 30`. **에이스 별은 왼쪽 발치에 작게** (UILayout AceStar…).
 - 캐릭터는 그림 생성기로 만들지 않고 코드로 직접 그린다 (제미나이 그림은 "AI 느낌남"). 예외: 사람 모습 영웅은 홍도처럼 인물만 Z-Image, 나머지는 직접.
