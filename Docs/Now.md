@@ -14,7 +14,7 @@
   - 벤치는 다시 재야 한다: 사용자가 게임을 켜 둔 채라 138·133fps 로 나왔다 (시뮬 틱 4.87ms 는 예전 범위 4.3~5.8ms).
 - **베테랑과 장군이 새 그림과 동작으로 바뀌었다** (채용): `Tools/Art/Cast/` 의 ink.py 붓, rig.py 뼈대와 용수철, veteran.py, general.py. `bake.py General Veteran` 이 굽는다 (약 20분, 베테랑 판에 모습 열하나가 같이 있다). 크기·발 자리는 Units.csv. 장군은 홍도보다 작게 보이도록 줄였다.
 - **나머지 베테랑 모습 열의 시안** (사용자: "베테랑 잘 만들었고 애니는 토큰 많이 드니까 나중에"): Saved/PixelTest/Next/looks10.py → Looks10.png. 게임에는 아직 옛 그림. 시키면 그때 동작을 만든다.
-- **별 눈 영웅 시안, 답 기다림** (사용자가 냥코 소녀 그림을 주며 "이런 눈의 영웅 캐릭터 하나 만들어줘"): 철가방 배달 소녀. Saved/PixelTest/Next/baedal.py → Baedal.png, BaedalSheet.png. 이름·스킬·동작은 아직.
+- **별 눈 영웅 시안, 답 기다림** (사용자가 냥코 소녀 그림을 주며 "이런 눈의 영웅 캐릭터 하나 만들어줘"): 철가방 배달 소녀. Saved/PixelTest/Next/baedal.py → Baedal.png, BaedalSheet.png. 이름·스킬·동작은 아직. 사용자가 "홍도 만든 AI 한테 그리게 시켜" 라 해서 인물은 Z-Image (시드 5) 로 다시 그리고 철가방·졸병은 붓으로 합쳤다: zbaedal.py 주문, zcomp.py 합치기 → Baedal2.png, Baedal2Sheet.png. 이쪽이 지금 시안.
 - **튕김**: 기록 셋을 다 봤다 (Docs/QA/Bugs.md 14~16). 가장 최근 것은 텅 빈 3D 장면을 엔진이 뒷정리하다 난 것이라 그 장면을 아예 안 그린다 (HUD `BeginPlay`). 게임 셋을 동시에 돌려 다시 안 남. 사용자가 본 튕김이 이것인지는 모른다.
 - **불바다가 땅에서 탄다**: 불꽃 네 장(`fx.py` fire, 밑동은 숯)을 유닛과 앞뒤를 맞춰 세우고 (`DrawBurnGround` → `DrawUnits`), 밑에 달아오른 땅(`embers`)을 깐다. 효과 칸만 다시 굽기: `fx.py --bake 20 21 22 23 30`. **에이스 별은 왼쪽 발치에 작게** (UILayout AceStar…).
 - 캐릭터는 그림 생성기로 만들지 않고 코드로 직접 그린다 (제미나이 그림은 "AI 느낌남"). 예외: 사람 모습 영웅은 홍도처럼 인물만 Z-Image, 나머지는 직접.
